@@ -7,6 +7,7 @@ import {
 	driveWaitsWith,
 	waitFor,
 	waitForSome,
+	waitPastDeadline,
 } from "./harness/wait.js";
 import { describeWindow } from "./harness/window-text.js";
 
@@ -60,7 +61,7 @@ describe("a wait that times out", () => {
 	});
 
 	it("names what it was waiting for", async () => {
-		const expired = waitFor("the stash in the graph", never, 0);
+		const expired = waitPastDeadline("the stash in the graph");
 
 		await expect(expired).rejects.toThrow("the stash in the graph");
 	});
@@ -68,7 +69,7 @@ describe("a wait that times out", () => {
 	it("reports the outstanding host commands when a source is registered", async () => {
 		describeTimeout(() => "invoke #7 list_commits, outstanding 4200ms");
 
-		const expired = waitFor("the graph", never, 0);
+		const expired = waitPastDeadline("the graph");
 
 		await expect(expired).rejects.toThrow(
 			"invoke #7 list_commits, outstanding 4200ms",
@@ -80,7 +81,7 @@ describe("a wait that times out", () => {
 			throw new Error("diagnostics blew up");
 		});
 
-		const expired = waitFor("the graph", never, 0);
+		const expired = waitPastDeadline("the graph");
 
 		await expect(expired).rejects.toThrow("the graph");
 	});

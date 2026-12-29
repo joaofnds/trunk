@@ -65,7 +65,7 @@ describe("history search", () => {
 				app.search.matchCount() === "1 of 1" &&
 				app.commitDetail.files().includes("A root.txt"),
 		);
-		expect(app.repo.commitRows().join("\n")).not.toContain("topic change");
+		expect(app.repo.commitRows()).not.toContain("topic change");
 		expect(app.toasts()).toEqual([]);
 	});
 });

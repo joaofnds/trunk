@@ -66,18 +66,18 @@ function diagnostics(): string {
 	}
 }
 
-export async function waitFor<T>(
+/** Takes no deadline, since a test that sets one decides by a duration what the
+ *  application has not done, and passes on a machine too slow to have done it. */
+export function waitFor<T>(
 	description: string,
 	read: () => T | NotYet,
-	timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
-	const wait = new Wait(description);
-	going.add(wait);
-	try {
-		return await poll(wait, read, Date.now() + timeoutMs);
-	} finally {
-		going.delete(wait);
-	}
+	return waitUntil(Date.now() + TIMEOUT_MS, description, read);
+}
+
+/** What `waitFor` does once its deadline has passed, without the wait. */
+export function waitPastDeadline(description: string): Promise<never> {
+	return waitUntil<never>(0, description, () => null);
 }
 
 export async function waitForSome<T>(
@@ -93,6 +93,20 @@ export async function waitForSome<T>(
 
 export function isNotYet(value: unknown): value is NotYet {
 	return value === null || value === undefined || value === false;
+}
+
+async function waitUntil<T>(
+	deadline: number,
+	description: string,
+	read: () => T | NotYet,
+): Promise<T> {
+	const wait = new Wait(description);
+	going.add(wait);
+	try {
+		return await poll(wait, read, deadline);
+	} finally {
+		going.delete(wait);
+	}
 }
 
 async function poll<T>(

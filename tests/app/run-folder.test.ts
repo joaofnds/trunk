@@ -35,10 +35,10 @@ describe(RunFolder, () => {
 	it("leaves nothing behind once the run is over", async () => {
 		const program = join(built, "trunk");
 		writeFileSync(program, "built before the run");
-		const own = run.ownCopyOf(program);
+		run.ownCopyOf(program);
 
 		await run.remove();
 
-		expect(existsSync(own)).toBe(false);
+		expect(existsSync(run.homePrefix)).toBe(false);
 	});
 });

@@ -29,16 +29,16 @@ describe("ref visibility", () => {
 		await waitFor("the topic pill", () =>
 			app.refPills.labels().includes("topic"),
 		);
-		expect(app.repo.commitRows().join("\n")).toContain("Topic two");
+		expect(app.repo.commitRows()).toContain("Topic two");
 
 		await app.branches.toggleVisibility("topic");
 
 		await app.elapseUntil(
 			"the topic commits to leave the graph",
-			() => !app.repo.commitRows().join("\n").includes("Topic two"),
+			() => !app.repo.commitRows().includes("Topic two"),
 		);
 
-		const rows = app.repo.commitRows().join("\n");
+		const rows = app.repo.commitRows();
 		expect(rows).not.toContain("Topic one");
 		expect(app.refPills.labels()).not.toContain("topic");
 		expect(rows).toContain("Main one");
@@ -65,12 +65,12 @@ describe("ref visibility", () => {
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil(
 			"the topic commits to leave",
-			() => !app.repo.commitRows().join("\n").includes("Topic two"),
+			() => !app.repo.commitRows().includes("Topic two"),
 		);
 
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil("the topic commits to come back", () =>
-			app.repo.commitRows().join("\n").includes("Topic two"),
+			app.repo.commitRows().includes("Topic two"),
 		);
 
 		expect(app.refPills.labels()).toContain("topic");
@@ -88,7 +88,7 @@ describe("ref visibility", () => {
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil(
 			"the topic commits to leave the graph",
-			() => !app.repo.commitRows().join("\n").includes("Topic two"),
+			() => !app.repo.commitRows().includes("Topic two"),
 		);
 		await app.settled();
 
@@ -131,7 +131,7 @@ describe("ref visibility", () => {
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil(
 			"the topic commits to leave",
-			() => !app.repo.commitRows().join("\n").includes("Topic two"),
+			() => !app.repo.commitRows().includes("Topic two"),
 		);
 
 		await app.branches.create("another");
@@ -140,7 +140,7 @@ describe("ref visibility", () => {
 		);
 		await app.settled();
 
-		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
+		expect(app.repo.commitRows()).not.toContain("Topic two");
 		expect(app.refPills.labels()).not.toContain("topic");
 	});
 
@@ -151,7 +151,7 @@ describe("ref visibility", () => {
 		await app.branches.toggleVisibility("topic");
 		await app.elapseUntil(
 			"the topic commits to leave",
-			() => !app.repo.commitRows().join("\n").includes("Topic two"),
+			() => !app.repo.commitRows().includes("Topic two"),
 		);
 		await app.settled();
 
@@ -159,11 +159,11 @@ describe("ref visibility", () => {
 		await app.repo.open();
 
 		await app.elapseUntil("the graph to come back", () =>
-			app.repo.commitRows().join("\n").includes("Main one"),
+			app.repo.commitRows().includes("Main one"),
 		);
 		await app.settled();
 
-		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
+		expect(app.repo.commitRows()).not.toContain("Topic two");
 		expect(app.refPills.labels()).not.toContain("topic");
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
@@ -233,49 +233,29 @@ describe("ref visibility", () => {
 		expect(app.branches.isHidden("topic")).toBe(true);
 	});
 
-	// The sidebar's read of the stored visibility and the graph's first page load have no
-	// order between them. Holding the read open is what makes an unfiltered first frame
-	// observable.
 	it("never paints the hidden branch's commits or pill while its stored visibility is still loading", async () => {
 		const app = await setup({ repo: DIVERGED });
 		await app.seedPref("ref_visibility", {
 			[app.repo.path]: { hiddenRefs: ["refs/heads/topic"], hiddenStashes: [] },
 		});
+		const visibility = app.holdNextCommand("prefs_get", {
+			key: "ref_visibility",
+		});
 
-		const release = app.holdPrefsGet("ref_visibility");
 		await app.repo.pick();
+		await visibility.entered();
+		await app.settled();
 
-		// The gated read is recorded the instant BranchSidebar's mount effect issues
-		// it, before this promise blocks -- so by the time it shows up here,
-		// open_repo has resolved and every effect mounted.
-		await waitFor("BranchSidebar's visibility read to be gated", () =>
-			app
-				.invokes()
-				.some((i) => i.cmd === "prefs_get" && i.args.key === "ref_visibility"),
-		);
-		// Gives the first page every chance to arrive. The graph never asks for it before
-		// release(), so this wait times out, and the assertion below is what tells the two
-		// apart.
-		await waitFor(
-			"the graph's first page to paint",
-			() => app.repo.commitRows().length > 0,
-			500,
-		).catch(() => undefined);
-
-		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
+		expect(app.repo.commitRows()).not.toContain("Topic two");
 		expect(app.refPills.labels()).not.toContain("topic");
 
-		release();
-		await waitFor(
-			"the repository's commits",
-			() => app.repo.commitRows().length > 0,
-		);
-		await app.elapseUntil("the graph to settle", () =>
-			app.repo.commitRows().join("\n").includes("Main one"),
+		visibility.release();
+		await app.elapseUntil("the graph to be drawn", () =>
+			app.repo.commitRows().includes("Main one"),
 		);
 		await app.settled();
 
-		expect(app.repo.commitRows().join("\n")).not.toContain("Topic two");
+		expect(app.repo.commitRows()).not.toContain("Topic two");
 		expect(app.refPills.labels()).not.toContain("topic");
 	});
 });
