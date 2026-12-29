@@ -11,6 +11,7 @@ such as a spec, a plan or a review report, stays in the gitignored `.boris/` tre
 | [updater-release.md](updater-release.md) | How a release feeds the in-app updater, and what to check before you turn on a target or touch the signing key. |
 | [../GLOSSARY.md](../GLOSSARY.md) | What the project's domain terms mean, to read first and add to when you learn one. |
 | [development-terms.md](development-terms.md) | What the words for the project's own machinery mean when code or a test uses one. |
+| [code-style.md](code-style.md) | How the code is written, which check refuses what is not, and what only a reader can judge, to read before you write any. |
 | [design-system.md](design-system.md) | Which tokens, primitives and rules to build UI from, to read before you write markup or a `<style>` block. |
 | [architecture/commit-graph.md](architecture/commit-graph.md) | How the graph goes from Git history to SVG, to read before you change lanes, edges or how a commit is drawn. |
 | [architecture/diff-highlighting.md](architecture/diff-highlighting.md) | What coloring a diff costs and what bounds it, to read before you touch `syntax.rs` or how a diff gets its colors. |
