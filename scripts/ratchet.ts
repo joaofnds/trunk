@@ -27,7 +27,7 @@ const RULES: readonly Rule[] = [
 	},
 	{
 		name: "mock-functions",
-		why: "A mocked callback says that it was called and not what else happened, and one with an answer stands in for code of ours. Hand in a callback that records what it was given, as the helpers in src/__tests__/helpers do, or a Fake where the callback keeps state.",
+		why: "A mocked callback says that it was called and not what else happened, and one with an answer stands in for code of ours. Hand in a callback that records what it was given, as the helpers in src/__tests__/helpers do, or a Fake where the callback keeps state. For what the browser answers, replaceUntilTestEnds puts a function of yours in its place.",
 		covers: isTestCode,
 		count: mockFunctionsIn,
 	},
@@ -83,7 +83,7 @@ const RULES: readonly Rule[] = [
 ];
 
 const MODULE_MOCK = /\bvi\s*\.\s*(?:doMock|mock)\(/g;
-const MOCK_FUNCTION = /\bvi\s*\.\s*fn\b/g;
+const MOCK_FUNCTION = /\bvi\s*\.\s*(?:fn|spyOn)\b/g;
 const CITATIONS =
 	/\bTRUNK-\d+|\bD\d+\b|\bmilestone \d+|(?<![\w/])\/tmp\/|\b[\w-]+\.(?:rs|ts|svelte|css|md):\d+|\bdoc-\d+|\.boris\//g;
 const EM_DASH = /\u2014/g;

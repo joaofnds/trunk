@@ -1,8 +1,5 @@
-import { onTestFinished, vi } from "vitest";
+import { redefineUntilTestEnds } from "./replace-until-test-ends.js";
 
 export function runOnPlatform(platform: string): void {
-	const spy = vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
-	onTestFinished(() => {
-		spy.mockRestore();
-	});
+	redefineUntilTestEnds(navigator, "platform", { get: () => platform });
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { replaceUntilTestEnds } from "../../__tests__/helpers/replace-until-test-ends.js";
 import {
 	body,
 	pressAt,
@@ -204,21 +205,19 @@ describe(Dialog, () => {
 	});
 
 	it("opens an anchored dialog with show, which leaves the rest of the app live", () => {
-		const show = vi.spyOn(HTMLDialogElement.prototype, "show");
-		const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
-		onTestFinished(() => {
-			vi.restoreAllMocks();
-		});
+		const opened: string[] = [];
+		replaceUntilTestEnds(HTMLDialogElement.prototype, "show", () =>
+			opened.push("show"),
+		);
+		replaceUntilTestEnds(HTMLDialogElement.prototype, "showModal", () =>
+			opened.push("showModal"),
+		);
 
 		render(Dialog, {
 			props: { title: "Reword", variant: "anchored", children: body },
 		});
 
-		expect(screen.getByRole("dialog", { name: "Reword" })).toHaveAttribute(
-			"open",
-		);
-		expect(show).toHaveBeenCalledOnce();
-		expect(showModal).not.toHaveBeenCalled();
+		expect(opened).toEqual(["show"]);
 	});
 
 	it("mutes an anchored dialog's title", () => {

@@ -46,8 +46,8 @@ describe(mockFunctionsIn, () => {
 		expect(mockFunctionsIn(source)).toBe(3);
 	});
 
-	it("leaves out a spy on what the browser answers", () => {
-		expect(mockFunctionsIn('vi.spyOn(navigator, "platform", "get")')).toBe(0);
+	it("counts a spy on what the browser answers", () => {
+		expect(mockFunctionsIn('vi.spyOn(navigator, "platform", "get")')).toBe(1);
 	});
 });
 

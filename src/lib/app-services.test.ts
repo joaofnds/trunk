@@ -1,5 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { replaceUntilTestEnds } from "../__tests__/helpers/replace-until-test-ends.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { startAppServices } from "./app-services.js";
 
@@ -9,11 +10,10 @@ describe(startAppServices, () => {
 	beforeEach(() => {
 		host = RepositoryReadHost.untilTestEnds();
 		logged = [];
-		vi.spyOn(console, "info").mockImplementation((line) => logged.push(line));
+		replaceUntilTestEnds(console, "info", (line) => logged.push(line));
 	});
 	afterEach(() => {
 		vi.unstubAllEnvs();
-		vi.restoreAllMocks();
 	});
 
 	it("logs where perf samples land when VITE_PERF is enabled", async () => {

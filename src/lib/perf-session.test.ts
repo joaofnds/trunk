@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { perfLinesWritten } from "../__tests__/helpers/perf-lines.js";
+import { replaceUntilTestEnds } from "../__tests__/helpers/replace-until-test-ends.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { disablePerf, record } from "./perf.js";
 import { startPerfSession } from "./perf-session.js";
@@ -12,7 +13,7 @@ describe(startPerfSession, () => {
 		host = RepositoryReadHost.untilTestEnds();
 		host.seedResponse("perf_reset", "/tmp/trunk-perf/samples.jsonl");
 		host.accepts("perf_append");
-		vi.spyOn(console, "info").mockReturnValue();
+		replaceUntilTestEnds(console, "info", () => {});
 		vi.stubEnv("VITE_PERF", "1");
 
 		clock = new FakeScheduler();
@@ -21,7 +22,6 @@ describe(startPerfSession, () => {
 	afterEach(() => {
 		disablePerf();
 		vi.unstubAllEnvs();
-		vi.restoreAllMocks();
 	});
 
 	it("writes what was measured every two seconds", () => {

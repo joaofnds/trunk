@@ -1,5 +1,5 @@
 import { waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	drawTall,
 	standAt,
@@ -15,7 +15,6 @@ describe(trackTooltips, () => {
 		page = TooltipPage.untilTestEnds();
 	});
 	afterEach(() => {
-		vi.restoreAllMocks();
 		document.body.replaceChildren();
 	});
 

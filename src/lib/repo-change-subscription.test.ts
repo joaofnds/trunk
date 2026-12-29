@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { replaceUntilTestEnds } from "../__tests__/helpers/replace-until-test-ends.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { CoalescedTask } from "./coalesced-task.js";
 import type { WhatChanged } from "./event-payloads.js";
@@ -8,9 +9,6 @@ import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-});
-afterEach(() => {
-	vi.restoreAllMocks();
 });
 
 describe(subscribeToRepoChanges, () => {
@@ -123,7 +121,7 @@ describe(subscribeToRepoChanges, () => {
 	});
 
 	it("reports the listener settled when its registration fails", async () => {
-		vi.spyOn(console, "error").mockImplementation(() => {});
+		replaceUntilTestEnds(console, "error", () => {});
 		const registration = host.holdNextReply("plugin:event|listen");
 		const reports: string[] = [];
 		const dispose = subscribeToRepoChanges("/repo", {

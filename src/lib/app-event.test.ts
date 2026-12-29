@@ -1,13 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { subscribeToAppEvent } from "./app-event.js";
 
 let host: RepositoryReadHost;
 beforeEach(() => {
 	host = RepositoryReadHost.untilTestEnds();
-});
-afterEach(() => {
-	vi.restoreAllMocks();
 });
 
 describe(subscribeToAppEvent, () => {

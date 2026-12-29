@@ -1,7 +1,11 @@
-import { onTestFinished, vi } from "vitest";
+import { onTestFinished } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip/tooltip.js";
 import { trackTooltips } from "../../lib/tooltip/tooltips.js";
+import {
+	redefineUntilTestEnds,
+	replaceUntilTestEnds,
+} from "./replace-until-test-ends.js";
 
 const TOOLTIP = '[role="tooltip"]';
 
@@ -103,11 +107,11 @@ export function tooltipOver(trigger: Element): string | null {
 }
 
 export function standAt(element: Element, box: DOMRect): void {
-	vi.spyOn(element, "getBoundingClientRect").mockReturnValue(box);
+	replaceUntilTestEnds(element, "getBoundingClientRect", () => box);
 }
 
 export function drawTall(height: number): void {
-	vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
-		height,
-	);
+	redefineUntilTestEnds(HTMLElement.prototype, "offsetHeight", {
+		get: () => height,
+	});
 }
