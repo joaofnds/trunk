@@ -218,7 +218,7 @@ fn unstaging_no_files_leaves_every_change_staged() {
     commit_files(&repo, &[("a", Some("1\n"))]);
     stage(&repo, &[("a", "2\n")]);
 
-    unstage_paths(&repo, &[] as &[&str]).unwrap();
+    unstage_paths(&repo, &Vec::<&str>::new()).unwrap();
 
     assert_eq!(
         working_tree(&repo).unwrap(),

@@ -20,7 +20,7 @@ impl WebViewAddress {
     pub(super) const fn webview(self, _main: MainThreadMarker) -> &'static WKWebView {
         // SAFETY: the address is the live WKWebView, which outlives every
         // request, and AppKit objects are read on the main thread alone.
-        unsafe { &*(self.0 as *const WKWebView) }
+        unsafe { &*std::ptr::with_exposed_provenance(self.0) }
     }
 }
 

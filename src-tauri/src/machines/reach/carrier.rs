@@ -5,6 +5,7 @@ use futures_util::{SinkExt, StreamExt};
 use tokio::net::TcpStream;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
+use trunk_git::widen;
 
 use super::Failure;
 use crate::machines::Cut;
@@ -99,7 +100,7 @@ pub(super) struct Arriving {
 
 impl Read for Arriving {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        while self.unread.position() == self.unread.get_ref().len() as u64 {
+        while self.unread.position() == widen::size(self.unread.get_ref().len()) {
             let Ok(bytes) = self.arriving.recv() else {
                 return Ok(0);
             };

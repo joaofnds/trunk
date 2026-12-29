@@ -90,7 +90,7 @@ fn a_repository_closed_while_a_try_at_its_machine_waits_is_closed_at_once() {
     let closed = delta.answer("close_repo", "/repository");
 
     assert_eq!(closed, Ok(Value::Null));
-    assert_eq!(delta.told().split_off(1), [] as [Value; 0]);
+    assert_eq!(delta.told().split_off(1), Vec::<Value>::new());
 }
 
 #[test]

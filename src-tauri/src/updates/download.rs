@@ -25,7 +25,7 @@ pub(crate) async fn download<R: Runtime>(
     download_with(app, version, |update, cancel| async move {
         let gate = ProgressGate::default();
         let bounds = Bounds {
-            bytes: usize::try_from(MAX_PACKAGE_BYTES).expect("a package fits in memory"),
+            bytes: MAX_PACKAGE_BYTES,
             time: Duration::from_secs(300),
         };
 

@@ -20,7 +20,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 
 pub(crate) fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
-        .setup(|app, _api| start(app).map_err(|error| error as Box<dyn std::error::Error>))
+        .setup(|app, _api| start(app).map_err(|error| -> Box<dyn std::error::Error> { error }))
         .on_webview_ready(|webview| record_webview(&webview))
         .on_window_ready(|window| keep_clear_of_the_user(&window))
         .build()
@@ -57,7 +57,7 @@ fn record_webview<R: Runtime>(webview: &Webview<R>) {
             eprintln!("drive: the page stops drawing while covered: {e}");
         }
 
-        let _ = WEBVIEW.set(native::WebViewAddress(platform.inner() as usize));
+        let _ = WEBVIEW.set(native::WebViewAddress(platform.inner().expose_provenance()));
     });
     if let Err(e) = recorded {
         eprintln!(

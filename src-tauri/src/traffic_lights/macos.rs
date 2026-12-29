@@ -59,7 +59,7 @@ pub(crate) fn observe_resize() {
         // `object` is the NSWindow that resized.
         let notification = unsafe { notification.as_ref() };
         if let Some(window) = notification.object() {
-            reposition(&raw const *window as *mut c_void);
+            reposition((&raw const *window).cast_mut().cast());
         }
     });
 

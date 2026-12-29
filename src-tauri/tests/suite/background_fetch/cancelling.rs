@@ -115,7 +115,7 @@ mod while_git_writes_branches {
 
         let report = fetching.join().unwrap().unwrap();
         assert_eq!(report["outcome"], "cancelled");
-        assert_eq!(fixture.locked_branches(), [] as [String; 0]);
+        assert_eq!(fixture.locked_branches(), Vec::<String>::new());
     }
 }
 

@@ -104,10 +104,9 @@ fn printed(name: &str, held: Held) -> Option<Key> {
 
     let shift = held.shift || asked == shifted;
     let label = if shift { shifted } else { plain };
-    let typed = if held.ctrl && plain.is_ascii_lowercase() {
-        char::from(plain as u8 & CONTROL)
-    } else {
-        label
+    let typed = match u8::try_from(plain) {
+        Ok(letter) if held.ctrl && letter.is_ascii_lowercase() => char::from(letter & CONTROL),
+        _ => label,
     };
 
     Some(Key {

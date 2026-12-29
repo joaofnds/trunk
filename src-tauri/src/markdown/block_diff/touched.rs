@@ -1,5 +1,6 @@
 use super::super::blocks::Block;
 use super::lines::{ChangedLines, LineDiff, Sides};
+use trunk_git::widen;
 
 pub(super) struct Touched {
     pub(super) blocks: Sides<Vec<bool>>,
@@ -41,7 +42,7 @@ fn touched_by(blocks: &[Block], changed: &ChangedLines, text: &str) -> (Vec<bool
     let mut lost_an_edit = false;
 
     for line in changed.iter() {
-        if block_at(blocks, line).is_some() || lines[line as usize - 1].trim().is_empty() {
+        if block_at(blocks, line).is_some() || lines[widen::index(line) - 1].trim().is_empty() {
             continue;
         }
 

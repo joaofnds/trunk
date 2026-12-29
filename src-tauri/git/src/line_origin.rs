@@ -2,6 +2,7 @@ use crate::changed_run::ChangedRun;
 use crate::diff::new_diff_options;
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
+use crate::widen;
 
 mod refusal;
 mod version;
@@ -41,7 +42,7 @@ impl LineOrigins {
     pub fn iter(&self) -> impl Iterator<Item = LineOrigin> + '_ {
         self.lines.iter().map(|origin| match *origin {
             Origin::Held { start, line } => LineOrigin::Held {
-                start: self.starts[start as usize].clone(),
+                start: self.starts[widen::index(start)].clone(),
                 line,
             },
             Origin::Written(change) => LineOrigin::Written(change),
@@ -54,7 +55,7 @@ impl LineOrigins {
         self.lines
             .iter()
             .filter_map(|origin| match origin {
-                Origin::Held { start, .. } => starts[*start as usize].take(),
+                Origin::Held { start, .. } => starts[widen::index(*start)].take(),
                 Origin::Written(_) => None,
             })
             .collect()
@@ -81,7 +82,7 @@ fn uncommitted_origins(
     options: OriginOptions,
 ) -> Result<LineOrigins, TrunkError> {
     let mut starts = Vec::new();
-    let mut lines: Vec<Option<Origin>> = vec![None; line_count(&version.text) as usize];
+    let mut lines: Vec<Option<Origin>> = vec![None; widen::index(line_count(&version.text))];
 
     for below in &version.below {
         let kept = kept_lines(below.text(), &version.text, options)?;
@@ -90,7 +91,7 @@ fn uncommitted_origins(
         starts.extend(below_origins.starts);
         for (origin, kept_as) in lines.iter_mut().zip(kept) {
             if let (None, Some(line)) = (&origin, kept_as) {
-                *origin = Some(match below_origins.lines[line as usize - 1] {
+                *origin = Some(match below_origins.lines[widen::index(line) - 1] {
                     Origin::Held { start, line } => Origin::Held {
                         start: start + shift,
                         line,
@@ -129,7 +130,7 @@ fn kept_lines(
     let runs = changed_runs(old, new, options)?;
 
     let new_count = line_count(new);
-    let mut kept = Vec::with_capacity(new_count as usize);
+    let mut kept = Vec::with_capacity(widen::index(new_count));
     let mut old_line = 1;
     let mut new_line = 1;
     for run in &runs {

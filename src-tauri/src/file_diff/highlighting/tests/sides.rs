@@ -77,8 +77,8 @@ fn a_side_that_could_not_be_read_leaves_only_the_changed_words() {
         SideContent::none(),
     );
 
-    assert_eq!(syntax_classes(&lines[0]), [] as [&str; 0]);
-    assert_eq!(syntax_classes(&lines[1]), [] as [&str; 0]);
+    assert_eq!(syntax_classes(&lines[0]), Vec::<&str>::new());
+    assert_eq!(syntax_classes(&lines[1]), Vec::<&str>::new());
     assert!(lines[0].spans.iter().any(|span| span.emphasized));
     assert!(lines[1].spans.iter().any(|span| span.emphasized));
 }
@@ -92,5 +92,5 @@ fn a_line_that_differs_from_its_file_is_the_only_one_left_plain() {
     );
 
     assert!(syntax_classes(&lines[0]).contains(&"syn-keyword"));
-    assert_eq!(syntax_classes(&lines[1]), [] as [&str; 0]);
+    assert_eq!(syntax_classes(&lines[1]), Vec::<&str>::new());
 }

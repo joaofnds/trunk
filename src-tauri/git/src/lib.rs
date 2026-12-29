@@ -81,6 +81,7 @@ pub mod tracked_files;
 pub mod tree_entry;
 pub mod undo;
 pub mod user_config;
+pub mod widen;
 pub mod working_text;
 pub mod working_tree_diff;
 pub mod working_tree_file;

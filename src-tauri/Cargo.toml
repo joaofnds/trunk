@@ -216,6 +216,9 @@ mod_module_files = "deny"
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 
+# An `as` between numbers drops bits in silence, and one between pointers drops the type.
+as_conversions = "deny"
+
 # Dropping a failure is written `let _ =`, where a reader sees that something was dropped.
 unused_result_ok = "deny"
 

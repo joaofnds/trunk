@@ -9,6 +9,7 @@ use crate::syntax::{FileName, SyntaxToken};
 use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
 use trunk_git::diff::Origin;
+use trunk_git::widen;
 
 mod opening;
 
@@ -130,7 +131,7 @@ fn windows_of<'text, 'needed>(
     }
 
     let lines: Vec<_> = text.split('\n').collect();
-    let line_at = |number: u32| (number as usize).min(lines.len());
+    let line_at = |number: u32| widen::index(number).min(lines.len());
     let last_start = ranges.last().map_or(0, |&(first, _)| line_at(first - 1));
     let source = Source::new(&lines, file_name, last_start);
 

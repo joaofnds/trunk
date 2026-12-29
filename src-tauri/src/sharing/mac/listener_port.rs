@@ -70,7 +70,7 @@ fn listener_from(printed: &Output) -> Result<Option<u32>, TrunkError> {
 
 #[cfg(target_os = "macos")]
 fn executable(pid: u32) -> Option<PathBuf> {
-    let mut path = vec![0_u8; libc::PROC_PIDPATHINFO_MAXSIZE.unsigned_abs() as usize];
+    let mut path = vec![0_u8; usize::try_from(libc::PROC_PIDPATHINFO_MAXSIZE).ok()?];
     // SAFETY: proc_pidpath writes at most `path.len()` bytes into `path`, which
     // lives until it returns, and reports how many it wrote.
     let written = unsafe {

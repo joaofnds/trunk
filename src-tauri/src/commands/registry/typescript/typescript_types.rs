@@ -143,7 +143,7 @@ pub(super) type Add = fn(&mut Types, &str);
 
 macro_rules! by_signature {
     ($($written:ty),+ $(,)?) => {
-        &[$((stringify!($written), Types::add::<$written> as Add)),+]
+        &[$((stringify!($written), Types::add::<$written>)),+]
     };
 }
 

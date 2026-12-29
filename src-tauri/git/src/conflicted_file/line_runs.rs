@@ -3,6 +3,7 @@ use std::ops::Range;
 use git2::DiffOptions;
 
 use crate::changed_run::ChangedRun;
+use crate::widen;
 
 /// Lines count from 0.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +46,6 @@ fn each_ending_in_a_newline<L: AsRef<str>>(lines: &[L]) -> Vec<u8> {
     text
 }
 
-const fn indexes(lines: &Range<u32>) -> Range<usize> {
-    lines.start as usize - 1..lines.end as usize - 1
+fn indexes(lines: &Range<u32>) -> Range<usize> {
+    widen::index(lines.start) - 1..widen::index(lines.end) - 1
 }

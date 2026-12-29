@@ -3,6 +3,8 @@ use super::shared_ends::SharedEnds;
 use super::whitespace::ChangedWhitespace;
 use std::ops::Range;
 
+use trunk_git::widen;
+
 const GAP_BRIDGE_MAX: u32 = 2;
 
 pub(super) struct EditedLine<'a> {
@@ -84,10 +86,7 @@ impl<'a> EditedLine<'a> {
     }
 
     pub(super) fn marked_bytes(&self) -> usize {
-        self.spans
-            .iter()
-            .map(|span| (span.end - span.start) as usize)
-            .sum()
+        self.spans.iter().map(|span| span.bytes().len()).sum()
     }
 
     /// Takes the marks off what both lines start and end with.
@@ -120,16 +119,13 @@ impl<'a> EditedLine<'a> {
 
         let (mut end, mut other_end) = (0, 0);
         for (span, other_span) in self.spans.iter_mut().zip(&mut other.spans) {
-            let between = &self.text[end..span.start as usize];
-            if between != &other.text[other_end..other_span.start as usize] {
+            let between = &self.text[end..span.bytes().start];
+            if between != &other.text[other_end..other_span.bytes().start] {
                 break;
             }
 
-            (end, other_end) = (span.end as usize, other_span.end as usize);
-            let shared = SharedEnds::of(
-                &self.text[span.start as usize..end],
-                &other.text[other_span.start as usize..other_end],
-            );
+            (end, other_end) = (span.bytes().end, other_span.bytes().end);
+            let shared = SharedEnds::of(&self.text[span.bytes()], &other.text[other_span.bytes()]);
             for span in [span, other_span] {
                 span.start += byte_len(shared.before);
                 span.end -= byte_len(shared.after);
@@ -149,7 +145,7 @@ impl<'a> EditedLine<'a> {
     pub(super) fn trim_marks(&mut self) {
         let text = self.text;
         self.spans.retain_mut(|span| {
-            let marked = &text[span.start as usize..span.end as usize];
+            let marked = &text[span.bytes()];
             let from_its_text = marked.trim_start();
             span.start += byte_count(marked) - byte_count(from_its_text);
             span.end = span.start + byte_count(from_its_text.trim_end());
@@ -175,7 +171,7 @@ fn span_over(bytes: Range<usize>) -> WordSpan {
 }
 
 fn is_blank(text: &str, start: u32, end: u32) -> bool {
-    text[start as usize..end as usize].trim().is_empty()
+    text[widen::indexes(start..end)].trim().is_empty()
 }
 
 fn word_bytes(text: &str) -> usize {

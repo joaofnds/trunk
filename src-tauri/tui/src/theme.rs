@@ -2,6 +2,7 @@
 //! translucent colour laid over the panel.
 
 use ratatui::style::Color;
+use trunk_git::widen;
 
 /// `--color-surface`, `--bg-1`.
 pub(crate) const PANEL: Color = Color::Rgb(PANEL_RGB.0, PANEL_RGB.1, PANEL_RGB.2);
@@ -51,17 +52,17 @@ pub(crate) const fn lane(index: usize) -> Color {
 /// The lane's colour at the GUI pill's `fill-opacity` of 0.14 over the panel, for the
 /// inside of a ref pill.
 #[must_use]
-pub(crate) const fn lane_tint(index: usize) -> Color {
+pub(crate) fn lane_tint(index: usize) -> Color {
     over_panel(lane(index), 14)
 }
 
 /// The GUI's status badge, its letter's colour at 6% behind the letter.
 #[must_use]
-pub(crate) const fn badge_tint(color: Color) -> Color {
+pub(crate) fn badge_tint(color: Color) -> Color {
     over_panel(color, 6)
 }
 
-const fn over_panel(color: Color, percent: u16) -> Color {
+fn over_panel(color: Color, percent: u16) -> Color {
     let Color::Rgb(r, g, b) = color else {
         return color;
     };
@@ -91,12 +92,11 @@ struct Channel {
 }
 
 impl Channel {
-    const fn at(self, percent: u16) -> u8 {
-        let mixed = (percent * self.color as u16 + (100 - percent) * self.base as u16 + 50) / 100;
-        #[expect(clippy::cast_possible_truncation, reason = "a mix of two u8 values")]
-        let mixed = mixed as u8;
+    fn at(self, percent: u16) -> u8 {
+        let (color, base) = (u16::from(self.color), u16::from(self.base));
+        let mixed = (percent * color + (100 - percent) * base + 50) / 100;
 
-        mixed
+        u8::try_from(mixed).expect("a mix of two bytes is a byte")
     }
 }
 
@@ -118,7 +118,7 @@ pub(crate) fn prefix(kind: &str) -> Color {
             let hash = unmapped.encode_utf16().fold(0_i32, |hash, unit| {
                 hash.wrapping_mul(31).wrapping_add(i32::from(unit))
             });
-            lane(NEUTRAL_LANES[hash.unsigned_abs() as usize % NEUTRAL_LANES.len()])
+            lane(NEUTRAL_LANES[widen::index(hash.unsigned_abs()) % NEUTRAL_LANES.len()])
         }
     }
 }

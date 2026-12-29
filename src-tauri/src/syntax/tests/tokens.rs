@@ -1,5 +1,6 @@
 use crate::syntax::merged_spans::spans_of;
 use crate::syntax::{FileName, SyntaxToken, highlight_line_with};
+use trunk_git::widen;
 
 const LINE: &str = r#"const style = { colors: { accent: "accent", fontSize: 15 }, [field]: source.value }; // accent"#;
 
@@ -15,7 +16,7 @@ pub(super) fn drawn_as<'line>(scope: &str, line: &'line str, extension: &str) ->
     tokens_of(line, extension)
         .iter()
         .filter(|token| token.scope == scope)
-        .map(|token| &line[token.start as usize..token.end as usize])
+        .map(|token| &line[widen::indexes(token.start..token.end)])
         .collect()
 }
 

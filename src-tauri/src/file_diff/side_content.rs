@@ -1,4 +1,5 @@
 use trunk_git::diff::{Hunk, hidden_whitespace_changes};
+use trunk_git::widen;
 use trunk_git::working_tree_file;
 
 use crate::syntax;
@@ -58,7 +59,8 @@ fn unstaged_source(
         let preceding = hunk
             .old_start
             .saturating_sub(u32::from(hunk.old_lines != 0));
-        while let Some((_, line)) = original.next_if(|(index, _)| *index < preceding as usize) {
+        let preceding = widen::index(preceding);
+        while let Some((_, line)) = original.next_if(|(index, _)| *index < preceding) {
             bytes.extend_from_slice(line);
         }
         for line in &hunk.lines {

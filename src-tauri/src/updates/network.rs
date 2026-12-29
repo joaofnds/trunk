@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use reqwest::{Client, Response, Url};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::widen;
 
 use super::cancellation::Cancellation;
 use public_address::is_public;
@@ -181,7 +182,7 @@ async fn read_body(
     }
 
     let total = response.content_length();
-    if total.is_some_and(|length| length > limit as u64) {
+    if total.is_some_and(|length| length > widen::size(limit)) {
         return Err(untrusted("Update download exceeds its size limit"));
     }
 
@@ -200,7 +201,7 @@ async fn read_body(
             undelivered(format!("Could not allocate the update buffer: {error}"))
         })?;
         bytes.extend_from_slice(&chunk);
-        progress(bytes.len() as u64, total);
+        progress(widen::size(bytes.len()), total);
     }
 
     Ok(bytes)

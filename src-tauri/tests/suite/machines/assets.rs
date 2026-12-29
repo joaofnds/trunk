@@ -28,7 +28,7 @@ fn an_asset_of_a_repository_the_window_has_not_opened_reaches_no_machine() {
     let served = delta.asset("/repository", "logo.png");
 
     assert_eq!(served, Err(not_open("tailnet://delta/repository")));
-    assert_eq!(delta.heard(), [] as [&str; 0]);
+    assert_eq!(delta.heard(), Vec::<&str>::new());
 }
 
 #[test]

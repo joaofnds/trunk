@@ -1,4 +1,5 @@
 use trunk_git::test_repo::{TestRepository, conflict};
+use trunk_git::widen;
 
 use super::PATH;
 use crate::syntax::MergedSpan;
@@ -28,6 +29,6 @@ pub(super) fn text_of(
     spans
         .iter()
         .filter(keep)
-        .map(|span| String::from_utf16(&units[span.start as usize..span.end as usize]).unwrap())
+        .map(|span| String::from_utf16(&units[widen::indexes(span.start..span.end)]).unwrap())
         .collect()
 }

@@ -5,6 +5,7 @@ use crate::changed_run::ReportedLines;
 use crate::diff::{Hunk, Origin};
 use crate::error::{Code, TrunkError};
 use crate::git_path::display_git_path;
+use crate::widen;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineSelection<'a> {
@@ -73,7 +74,7 @@ impl SelectedLines {
         let mut lines = text.split_inclusive(|&byte| byte == b'\n');
         let mut laid = LaidLines::default();
         let mut open_end = None;
-        laid.extend(lines.by_ref().take(side.held.start as usize - 1));
+        laid.extend(lines.by_ref().take(widen::index(side.held.start) - 1));
 
         for (at, shown) in (0..).zip(&self.hunk.lines) {
             match shown.origin {

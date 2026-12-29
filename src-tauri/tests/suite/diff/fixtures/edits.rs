@@ -1,4 +1,5 @@
 use trunk_git::diff::DiffRequestOptions;
+use trunk_git::widen;
 use trunk_lib::file_diff::DiffLine;
 
 use crate::common::context::TestContext;
@@ -60,5 +61,5 @@ pub(crate) fn assert_spans_cover(line: &DiffLine) {
         assert_eq!(span.start, covered, "a gap in {line:?}");
         covered = span.end;
     }
-    assert_eq!(covered as usize, line.content.encode_utf16().count());
+    assert_eq!(widen::index(covered), line.content.encode_utf16().count());
 }

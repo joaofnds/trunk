@@ -42,10 +42,12 @@ fn is_monospace(family: &objc2_core_foundation::CFString) -> bool {
         CTFont, CTFontDescriptor, CTFontOrientation, kCTFontFamilyNameAttribute,
     };
 
-    const SAMPLE: [u16; 4] = [b'i' as u16, b'W' as u16, b'm' as u16, b'0' as u16];
+    const SAMPLE: [u8; 4] = *b"iWm0";
     const COUNT: isize = SAMPLE.len().cast_signed();
     /// How far apart two widths may be, in points, and still be the same one rounded.
     const SAME_WIDTH: f64 = 0.01;
+
+    let sample = SAMPLE.map(u16::from);
     let mut glyphs = [0; SAMPLE.len()];
     let mut advances = [CGSize::ZERO; SAMPLE.len()];
 
@@ -57,7 +59,7 @@ fn is_monospace(family: &objc2_core_foundation::CFString) -> bool {
         let font = CTFont::with_font_descriptor(&descriptor, 12.0, null());
 
         let drawn = font.glyphs_for_characters(
-            NonNull::from(&SAMPLE).cast(),
+            NonNull::from(&sample).cast(),
             NonNull::from(&mut glyphs).cast(),
             COUNT,
         );

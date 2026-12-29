@@ -2,6 +2,7 @@ use super::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use crate::filter_list::{ALLOW_UNSAFE, FilterList};
+use crate::widen;
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
@@ -68,7 +69,7 @@ pub(crate) fn read_working_tree_bytes_without_links(
         .read_to_end(&mut bytes)
         .map_err(|error| io_error(path.input, error))?;
 
-    Ok(if bytes.len() as u64 <= limit {
+    Ok(if widen::size(bytes.len()) <= limit {
         BoundedRead::Bytes(bytes)
     } else {
         BoundedRead::OverLimit

@@ -59,8 +59,9 @@ impl Repo {
     /// branch that was fetched; libgit2 leaves that to the caller.
     pub fn fetch(&mut self, remote: &str) {
         let mut handle = self.repo.find_remote(remote).expect("find the remote");
+        let configured: [&str; 0] = [];
         handle
-            .fetch(&[] as &[&str], None, None)
+            .fetch(&configured, None, None)
             .expect("fetch the remote");
         let remote_head = format!("refs/remotes/{remote}/HEAD");
         if self.repo.find_reference(&remote_head).is_ok() {

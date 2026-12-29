@@ -1,5 +1,7 @@
 use std::fmt::Write as _;
 
+use trunk_git::widen;
+
 /// One cell, 60 by 135: the ratio of a 13px monospace cell at a line height of 1.35.
 const WIDTH: f32 = 60.0;
 const HEIGHT: f32 = 135.0;
@@ -31,7 +33,7 @@ enum Sprite {
 }
 
 impl Sprite {
-    const fn of(glyph: char) -> Option<Self> {
+    fn of(glyph: char) -> Option<Self> {
         Some(match glyph {
             '─' | '\u{F5D0}' => Self::Lines(&["LR"]),
             '│' | '\u{F5D1}' => Self::Lines(&["UD"]),
@@ -59,8 +61,8 @@ impl Sprite {
     }
 }
 
-const fn offset(glyph: char, first: char) -> usize {
-    (glyph as u32 - first as u32) as usize
+fn offset(glyph: char, first: char) -> usize {
+    widen::index(u32::from(glyph) - u32::from(first))
 }
 
 /// From U+F5DA, in kitty's order.

@@ -1,3 +1,5 @@
+use crate::widen;
+
 const LINES: [&[u8]; 8] = [
     b"a\n",
     b"b\n",
@@ -66,6 +68,6 @@ impl Generated {
         self.state ^= self.state << 17;
         let bits = u32::try_from(self.state >> 32).expect("half of the bits are left");
 
-        bits as usize % limit
+        widen::index(bits) % limit
     }
 }

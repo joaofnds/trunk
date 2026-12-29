@@ -153,7 +153,7 @@ fn a_first_try_at_a_machine_that_outlasts_its_grace_tells_the_window_nothing() {
 
     delta.grace_for_a_try_passes();
 
-    assert_eq!(delta.told(), [] as [Value; 0]);
+    assert_eq!(delta.told(), Vec::<Value>::new());
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn a_try_the_window_asked_for_that_outlasts_its_grace_tells_the_window_nothing_m
 
     delta.grace_for_a_try_passes();
 
-    assert_eq!(delta.told().split_off(1), [] as [Value; 0]);
+    assert_eq!(delta.told().split_off(1), Vec::<Value>::new());
 }
 
 #[test]
@@ -171,5 +171,5 @@ fn the_grace_of_a_try_that_is_over_tells_the_window_nothing_of_the_try_made_afte
 
     delta.grace_for_its_first_try_passes();
 
-    assert_eq!(delta.told(), [] as [Value; 0]);
+    assert_eq!(delta.told(), Vec::<Value>::new());
 }

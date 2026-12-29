@@ -1,3 +1,4 @@
+use crate::widen;
 use git2::{Commit, Oid, Repository, Signature};
 use tempfile::TempDir;
 
@@ -13,7 +14,7 @@ impl Seeded {
     }
 
     fn index(&mut self, length: usize) -> usize {
-        usize::try_from(self.below(length as u64)).unwrap()
+        usize::try_from(self.below(widen::size(length))).unwrap()
     }
 }
 

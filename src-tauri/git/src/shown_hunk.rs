@@ -3,6 +3,7 @@ use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use crate::diff::{Hunk, Origin};
+use crate::widen;
 
 /// An editor can write during discard confirmation, and distinct byte sequences can have
 /// identical display text.
@@ -51,7 +52,7 @@ fn fingerprint_of(hunk: &Hunk) -> String {
             Origin::Context => b' ',
             Origin::NoNewline => b'\\',
         }]);
-        hash.update((line.content.len() as u64).to_le_bytes());
+        hash.update(widen::size(line.content.len()).to_le_bytes());
         hash.update(&line.content);
     }
 

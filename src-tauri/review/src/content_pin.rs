@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::line_span::LineSpan;
+use trunk_git::widen;
 use trunk_git::working_tree_file::{
     WorkingTreeFile, read_tracked_working_tree_file, read_working_tree_file_without_links,
 };
@@ -86,8 +87,8 @@ impl TextFile<'_> {
         let normalized = normalize_endings(self.text);
         let lines: Vec<&str> = normalized.lines().collect();
         let (first, last) = (run.first(), run.last());
-        let start = first as usize - 1;
-        let Some(selected) = lines.get(start..last as usize) else {
+        let start = widen::index(first) - 1;
+        let Some(selected) = lines.get(start..widen::index(last)) else {
             return Err(TrunkError::new(
                 Code::InvalidRange,
                 format!("{} has no lines {first}..{last}", self.path),
@@ -128,7 +129,7 @@ impl ContentPin {
         let block = normalize_endings(&self.block);
         let lines: Vec<&str> = text.lines().collect();
         let starts = occurrences(&lines, &block);
-        let index = (self.ordinal as usize).min(starts.len().checked_sub(1)?);
+        let index = widen::index(self.ordinal).min(starts.len().checked_sub(1)?);
 
         u32::try_from(starts[index] + 1).ok()
     }

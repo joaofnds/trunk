@@ -96,7 +96,7 @@ mod in_a_file_longer_than_a_side_may_parse {
 
         let [first, ..] = classes_of(shown, &rust_file(40_000));
 
-        assert_eq!(first, [] as [&str; 0]);
+        assert_eq!(first, Vec::<&str>::new());
     }
 }
 

@@ -180,6 +180,7 @@ fn channel(weights: [f64; 3], cones: [f64; 3]) -> u8 {
 
 fn byte(share: f64) -> u8 {
     #[expect(
+        clippy::as_conversions,
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "a channel in 0 to 1 scales to a byte"

@@ -144,10 +144,11 @@ pub fn mark_seen(
         placeholders(ids.len())
     );
     let repo = repo_key(repo_path);
+    let repo: &dyn rusqlite::ToSql = &repo;
     let params = ids
         .iter()
-        .map(|id| id as &dyn rusqlite::ToSql)
-        .chain(std::iter::once(&repo as &dyn rusqlite::ToSql));
+        .map(|id| -> &dyn rusqlite::ToSql { id })
+        .chain(std::iter::once(repo));
 
     conn.run(&sql, rusqlite::params_from_iter(params))
 }

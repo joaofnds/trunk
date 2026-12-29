@@ -5,6 +5,7 @@ use std::path::Path;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::widen;
 
 const FILE_NAME: &str = "trunk-updater.json";
 const MAX_RECORD_BYTES: u64 = 8 * 1024;
@@ -36,7 +37,7 @@ pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {
     file.take(MAX_RECORD_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(|error| unusable(format!("Update state could not be read: {error}")))?;
-    if bytes.len() as u64 > MAX_RECORD_BYTES {
+    if widen::size(bytes.len()) > MAX_RECORD_BYTES {
         return Err(unusable("Update state exceeds its supported size"));
     }
 
@@ -48,7 +49,7 @@ pub(super) fn save(dir: &Path, record: &Record) -> Result<(), TrunkError> {
     load(dir)?;
     let json =
         serde_json::to_string(record).map_err(|_| unusable("Update state could not be encoded"))?;
-    if json.len() as u64 > MAX_RECORD_BYTES {
+    if widen::size(json.len()) > MAX_RECORD_BYTES {
         return Err(unusable("Update state exceeds its supported size"));
     }
 

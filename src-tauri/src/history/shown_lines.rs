@@ -6,6 +6,7 @@ use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, Version, line_o
 use trunk_git::line_span::LineSpan;
 use trunk_git::object_id::ObjectId;
 use trunk_git::shown_file::{ShownFile, version_of};
+use trunk_git::widen;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ShownLines {
@@ -31,7 +32,7 @@ impl ShownLines {
 
         let origins = line_origins(&version, self.origin)?
             .iter()
-            .skip(self.lines.first() as usize - 1)
+            .skip(widen::index(self.lines.first()) - 1)
             .take(self.lines.range().count())
             .collect();
 

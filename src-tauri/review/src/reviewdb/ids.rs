@@ -71,7 +71,7 @@ fn mint() -> String {
 
     bytes
         .iter()
-        .map(|b| ALPHABET[(*b as usize) % ALPHABET.len()] as char)
+        .map(|b| char::from(ALPHABET[usize::from(*b) % ALPHABET.len()]))
         .collect()
 }
 

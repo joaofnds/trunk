@@ -11,6 +11,7 @@ use crate::head;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
 use crate::tree_entry;
+use crate::widen;
 use crate::working_text::cleaned;
 use crate::working_tree_file::{BoundedRead, read_working_tree_bytes_without_links};
 
@@ -85,7 +86,7 @@ impl Chains<'_> {
 
     fn blob_text(&self, id: Oid) -> Result<Vec<u8>, Stop> {
         let (size, _) = self.repo.odb()?.read_header(id)?;
-        if size as u64 > self.limit {
+        if widen::size(size) > self.limit {
             return Err(Refusal::TooLarge.into());
         }
 

@@ -12,7 +12,7 @@ pub(super) fn word_diff(lines: &[DiffLine]) -> HunkWordDiff {
 pub(super) fn emphasized(line: &DiffLine, spans: &[WordSpan]) -> Vec<String> {
     spans
         .iter()
-        .map(|s| line.content[s.start as usize..s.end as usize].to_string())
+        .map(|s| line.content[s.bytes()].to_string())
         .collect()
 }
 

@@ -64,7 +64,7 @@ fn a_try_at_a_machine_nothing_is_open_on_says_it_is_connected_and_makes_no_conne
     delta.reconnect();
 
     assert_eq!(delta.told(), [connected()]);
-    assert_eq!(delta.heard(), [] as [&str; 0]);
+    assert_eq!(delta.heard(), Vec::<&str>::new());
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn a_machine_too_far_away_for_another_command_is_not_waited_for() {
 
     delta.answer("get_status", "/repository").unwrap_err();
 
-    assert_eq!(delta.told(), [] as [Value; 0]);
+    assert_eq!(delta.told(), Vec::<Value>::new());
 }
 
 #[test]

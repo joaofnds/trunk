@@ -1,5 +1,5 @@
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol};
+use objc2::runtime::NSObjectProtocol;
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSWindow};
 use objc2_core_foundation::CGPoint;
@@ -53,7 +53,7 @@ fn event(window: &NSWindow, at: CGPoint, turn: Turn) -> Result<Retained<NSEvent>
     // SAFETY: NSEvent answered that it responds to this selector, which takes a
     // window and returns the event with its location in that window.
     let wheel: Option<Retained<NSEvent>> =
-        unsafe { msg_send![&wheel, _eventRelativeToWindow: window as &AnyObject] };
+        unsafe { msg_send![&wheel, _eventRelativeToWindow: window] };
 
     wheel.ok_or_else(|| "the wheel event is in no window".into())
 }

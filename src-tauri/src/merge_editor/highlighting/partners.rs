@@ -1,4 +1,5 @@
 use trunk_git::conflicted_file::{LineRun, MergeRegion};
+use trunk_git::widen;
 
 use crate::word_spans::{self, HunkWordDiff, LinePairing, WordDiffBudget};
 
@@ -50,7 +51,7 @@ pub(super) fn found_by(diff: &HunkWordDiff, ours_count: usize) -> Option<Partner
         diff.pairing[..ours_count]
             .iter()
             .map(|verdict| match verdict {
-                LinePairing::Partner { line } => Some(*line as usize - ours_count),
+                LinePairing::Partner { line } => Some(widen::index(*line) - ours_count),
                 _ => None,
             })
             .collect(),

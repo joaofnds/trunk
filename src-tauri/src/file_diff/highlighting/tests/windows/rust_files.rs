@@ -1,13 +1,14 @@
 use super::LET_LINE;
 use crate::file_diff::highlighting::tests::shown::{added, highlighted, new_side, syntax_classes};
+use trunk_git::widen;
 
 pub(super) fn rust_file(count: u32) -> String {
-    vec![LET_LINE; count as usize].join("\n")
+    vec![LET_LINE; widen::index(count)].join("\n")
 }
 
 pub(super) fn rust_file_with(count: u32, at: u32, line: &str) -> String {
-    let mut lines = vec![LET_LINE; count as usize];
-    lines[at as usize - 1] = line;
+    let mut lines = vec![LET_LINE; widen::index(count)];
+    lines[widen::index(at) - 1] = line;
 
     lines.join("\n")
 }

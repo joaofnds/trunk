@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use super::{Hunk, Line, Origin};
+use crate::widen;
 
 /// `hunks` come from a diff that ignores whitespace, so a line it calls unchanged can
 /// still differ from the line it is paired with.
@@ -30,7 +31,7 @@ fn unchanged<'a>(
         .flat_map(|hunk| &hunk.lines)
         .filter(|line| line.origin == changed)
         .filter_map(number)
-        .map(|number| number as usize)
+        .map(widen::index)
         .collect();
 
     content

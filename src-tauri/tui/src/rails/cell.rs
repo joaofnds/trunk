@@ -55,17 +55,13 @@ impl Cell {
     }
 
     #[must_use]
-    pub const fn glyph(self, glyphs: Glyphs) -> char {
+    pub fn glyph(self, glyphs: Glyphs) -> char {
         match (self.shape, glyphs) {
             (Shape::Empty, _) => ' ',
             (Shape::Node { marker, edges }, Glyphs::Branch) => branch_node(marker, edges),
             (Shape::Node { marker, .. }, Glyphs::Box) => marker_glyph(marker),
-            (Shape::Lines { pairs, ends, solid }, Glyphs::Branch) => {
-                match branch_lines(pairs, solid) {
-                    Some(glyph) => glyph,
-                    None => box_lines(directions(pairs) | ends, solid),
-                }
-            }
+            (Shape::Lines { pairs, ends, solid }, Glyphs::Branch) => branch_lines(pairs, solid)
+                .unwrap_or_else(|| box_lines(directions(pairs) | ends, solid)),
             (Shape::Lines { pairs, ends, solid }, Glyphs::Box) => {
                 box_lines(directions(pairs) | ends, solid)
             }
@@ -169,7 +165,7 @@ const fn box_lines(directions: u8, solid: bool) -> char {
 
 /// The set orders its sixteen edge combinations so each has a filled glyph then a hollow
 /// one, from U+F5EE. A stash and the WIP row keep their own shapes, which the set lacks.
-const fn branch_node(marker: Marker, edges: u8) -> char {
+fn branch_node(marker: Marker, edges: u8) -> char {
     const ORDER: [u8; 16] = [
         0,
         RIGHT,
@@ -194,17 +190,13 @@ const fn branch_node(marker: Marker, edges: u8) -> char {
         Marker::Merge => 1,
         Marker::Stash | Marker::Wip => return marker_glyph(marker),
     };
-    let mut index = 0;
-    while ORDER[index] != edges {
-        index += 1;
-    }
-    #[expect(clippy::cast_possible_truncation, reason = "index is below 16")]
-    let offset = (2 * index) as u32 + hollow;
+    let (filled, _) = (0xF5EE..)
+        .step_by(2)
+        .zip(ORDER)
+        .find(|(_, combination)| *combination == edges)
+        .expect("the order holds every combination of four edges");
 
-    match char::from_u32(0xF5EE + offset) {
-        Some(glyph) => glyph,
-        None => marker_glyph(marker),
-    }
+    char::from_u32(filled + hollow).unwrap_or_else(|| marker_glyph(marker))
 }
 
 const fn marker_glyph(marker: Marker) -> char {

@@ -1,4 +1,5 @@
 use trunk_git::conflicted_file::MergeRegion;
+use trunk_git::widen;
 
 use crate::merge_editor::highlighting::{MergeLineSpans, MergePresentation, sides};
 use crate::word_spans::{FakeClock, WordDiffBudget};
@@ -29,7 +30,7 @@ pub(super) fn emphasis<'a>(lines: &MergeLineSpans, number: usize, ascii: &'a str
     lines[&number]
         .iter()
         .filter(|span| span.emphasized)
-        .map(|span| &ascii[span.start as usize..span.end as usize])
+        .map(|span| &ascii[widen::indexes(span.start..span.end)])
         .collect()
 }
 

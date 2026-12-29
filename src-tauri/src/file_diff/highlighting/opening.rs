@@ -138,7 +138,7 @@ fn block_openings(lines: &[&str]) -> Vec<Option<usize>> {
         openings.push(open.map(|(_, opened_at)| opened_at));
 
         let mut rest = line.as_bytes();
-        while let Some(at) = rest.iter().position(|&byte| MARKS[usize::from(byte)]) {
+        while let Some(at) = rest.iter().position(|&byte| is_mark(byte)) {
             rest = &rest[at..];
             let skipped = if rest[0] == b'\\' {
                 2
@@ -167,16 +167,12 @@ fn block_openings(lines: &[&str]) -> Vec<Option<usize>> {
     openings
 }
 
-static MARKS: [bool; 256] = {
-    let mut marks = [false; 256];
-    let bytes = b"/*`\"'<-\\";
-    let mut index = 0;
-    while index < bytes.len() {
-        marks[bytes[index] as usize] = true;
-        index += 1;
-    }
-    marks
-};
+const fn is_mark(byte: u8) -> bool {
+    matches!(
+        byte,
+        b'/' | b'*' | b'`' | b'"' | b'\'' | b'<' | b'-' | b'\\'
+    )
+}
 
 fn quoted_length(rest: &[u8]) -> Option<usize> {
     let quote = *rest

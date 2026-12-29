@@ -4,6 +4,7 @@ use trunk_git::git_path::{display_git_path, display_old_git_path};
 use trunk_git::intent_to_add;
 use trunk_git::object_id::ObjectId;
 use trunk_git::status::Change;
+use trunk_git::widen;
 
 use super::highlighting::enrich_file_diff;
 use super::side_content::{DiffSource, SideContent, can_highlight, side_content};
@@ -53,7 +54,7 @@ fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> 
 
     let stored = repo.odb().and_then(|odb| odb.read_header(file.id()));
 
-    Some(stored.map_or(0, |(length, _)| length as u64))
+    Some(stored.map_or(0, |(length, _)| widen::size(length)))
 }
 
 fn side_id(file: &git2::DiffFile<'_>) -> Option<ObjectId> {

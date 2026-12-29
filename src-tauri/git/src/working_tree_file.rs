@@ -2,6 +2,7 @@ mod edit;
 mod resolution_file;
 mod without_links;
 
+use crate::widen;
 pub use edit::WorkingTreeEdit;
 pub use resolution_file::ResolutionFile;
 pub(crate) use without_links::{
@@ -23,7 +24,7 @@ impl WorkingTreeFile {
     fn classify(bytes: Vec<u8>) -> Self {
         if is_binary(&bytes) {
             Self::Binary {
-                size: bytes.len() as u64,
+                size: widen::size(bytes.len()),
             }
         } else {
             Self::Text(bytes)

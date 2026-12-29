@@ -63,9 +63,7 @@ fn a_package_changed_after_signing_is_refused() {
 #[test]
 fn a_package_larger_than_the_app_downloads_is_refused() {
     let mut oversized = mac();
-    oversized
-        .bytes
-        .resize(usize::try_from(MAX_PACKAGE_BYTES).unwrap() + 1, 0);
+    oversized.bytes.resize(MAX_PACKAGE_BYTES + 1, 0);
 
     let feed = release("2.0.0", KEY).feed(&[oversized]);
 

@@ -1,5 +1,6 @@
 use crate::file_diff::DiffLine;
 use crate::file_diff::highlighting::tests::shown::{added, both_sides, deleted, highlighted};
+use trunk_git::widen;
 
 pub(super) fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
     highlighted(
@@ -11,7 +12,7 @@ pub(super) fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
 
 pub(super) fn utf16_slice(content: &str, start: u32, end: u32) -> String {
     let units: Vec<u16> = content.encode_utf16().collect();
-    String::from_utf16_lossy(&units[start as usize..end as usize])
+    String::from_utf16_lossy(&units[widen::indexes(start..end)])
 }
 
 pub(super) fn emphasized(line: &DiffLine) -> Vec<String> {

@@ -5,6 +5,7 @@ use std::str::Chars;
 use crate::syntax::SyntaxToken;
 use crate::word_spans::WordSpan;
 use serde::{Deserialize, Serialize};
+use trunk_git::widen;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq, Eq, TS)]
@@ -45,14 +46,10 @@ pub(crate) fn classed_text<'a>(
     tokens: &'a [SyntaxToken],
     words: &'a [WordSpan],
 ) -> impl Iterator<Item = ClassedText<'a>> {
-    stretches(line, tokens, words).map(|stretch| {
-        let bytes = stretch.bytes.start as usize..stretch.bytes.end as usize;
-
-        ClassedText {
-            text: &line[bytes],
-            class: stretch.class,
-            emphasized: stretch.emphasized,
-        }
+    stretches(line, tokens, words).map(|stretch| ClassedText {
+        text: &line[widen::indexes(stretch.bytes)],
+        class: stretch.class,
+        emphasized: stretch.emphasized,
     })
 }
 

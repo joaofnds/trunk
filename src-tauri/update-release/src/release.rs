@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 use crate::signature::{decoded, decoded_signature, signed_for};
 use crate::{Error, Target};
 
-pub const MAX_PACKAGE_BYTES: u64 = 128 * 1024 * 1024;
+pub const MAX_PACKAGE_BYTES: usize = 128 * 1024 * 1024;
 
 const DOWNLOADS: &str = "https://github.com/joaofnds/trunk/releases/download";
 
@@ -40,7 +40,7 @@ impl Release<'_> {
 
     fn verify(&self, key: &PublicKey, package: &Package) -> Result<(), Error> {
         let target = package.target;
-        if package.bytes.len() as u64 > MAX_PACKAGE_BYTES {
+        if package.bytes.len() > MAX_PACKAGE_BYTES {
             return Err(Error::TooLarge(target));
         }
 

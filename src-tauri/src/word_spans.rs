@@ -16,13 +16,22 @@ pub(crate) use budget::WORD_DIFF_BUDGET;
 pub(crate) use budget::tests::fake_clock::FakeClock;
 pub(crate) use budget::{WordDiffBudget, WordDiffDeadline};
 pub(crate) use refinement::Replacement;
+use std::ops::Range;
+
 use serde::{Deserialize, Serialize};
+use trunk_git::widen;
 use ts_rs::TS;
 
 #[derive(Debug, Clone)]
 pub(crate) struct WordSpan {
     pub start: u32,
     pub end: u32,
+}
+
+impl WordSpan {
+    pub(crate) fn bytes(&self) -> Range<usize> {
+        widen::indexes(self.start..self.end)
+    }
 }
 
 /// `Partner` holds the hunk-line index of the opposite side's line, `Alone` a line the

@@ -133,7 +133,7 @@ fn discarding_an_untracked_file_alone_puts_no_tracked_file_back() {
 fn discarding_no_files_leaves_every_change() {
     let repository = edited("a", "committed", "edited");
 
-    discard_paths(&repository.repo(), &[] as &[&str]).unwrap();
+    discard_paths(&repository.repo(), &Vec::<&str>::new()).unwrap();
 
     repository.assert_file_content("a", "edited");
 }

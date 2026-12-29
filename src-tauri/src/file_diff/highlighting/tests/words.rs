@@ -46,6 +46,6 @@ fn markdown_is_emphasized_and_never_colored() {
         "the value is **bold** `code` here",
     );
 
-    assert_eq!(syntax_classes(&lines[1]), [] as [&str; 0]);
+    assert_eq!(syntax_classes(&lines[1]), Vec::<&str>::new());
     assert_eq!(emphasized(&lines[1]).concat(), "**bold** `code`");
 }

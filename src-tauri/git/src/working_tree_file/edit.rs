@@ -3,6 +3,7 @@ use super::without_links::{
     open_regular_file_with,
 };
 use crate::error::{Code, TrunkError};
+use crate::widen;
 use cap_std::fs::{Dir, File, Permissions};
 use std::io::{self, Read, Seek, Write};
 
@@ -105,7 +106,7 @@ fn write_over(file: &mut File, bytes: &[u8]) -> io::Result<()> {
     file.rewind()?;
     file.write_all(bytes)?;
 
-    file.set_len(bytes.len() as u64)
+    file.set_len(widen::size(bytes.len()))
 }
 
 #[cfg(all(test, unix))]
