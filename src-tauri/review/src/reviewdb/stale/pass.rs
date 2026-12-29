@@ -1,3 +1,9 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::checkout::SnapshotStanding;
 use super::generation::{Clock, Looked};
 use super::thread::{self, Change, Marked};
@@ -6,10 +12,6 @@ use crate::content_pin::ContentPin;
 use crate::reviewdb::Store;
 use crate::reviewdb::minted::Provenance;
 use crate::target::{Scope, Target};
-use std::collections::HashMap;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 /// `standing` must not touch the store: it is called from inside a store read, and
 /// calling back would deadlock on the store's mutex.

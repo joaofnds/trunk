@@ -1,7 +1,8 @@
 //! On Darwin even a renamed file can receive saves through a previous open.
-use cap_std::fs::Dir;
 use std::ffi::OsStr;
 use std::io;
+
+use cap_std::fs::Dir;
 
 pub(super) fn unlink_if_idle(parent: &Dir, name: &OsStr) -> io::Result<()> {
     use rustix::fs::{AtFlags, unlinkat};

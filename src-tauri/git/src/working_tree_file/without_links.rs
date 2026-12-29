@@ -1,3 +1,12 @@
+use std::ffi::OsStr;
+use std::io::{self, Read};
+use std::path::Path;
+
+#[cfg(unix)]
+use cap_fs_ext::OpenOptionsSyncExt;
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::fs::{Dir, File, OpenOptions};
+
 use super::WorkingTreeFile;
 use crate::error::{Code, TrunkError};
 use crate::file_mode;
@@ -5,13 +14,6 @@ use crate::filter_list::{ALLOW_UNSAFE, FilterList};
 use crate::git_path::GitPath;
 use crate::repository::working_tree;
 use crate::widen;
-#[cfg(unix)]
-use cap_fs_ext::OpenOptionsSyncExt;
-use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
-use cap_std::fs::{Dir, File, OpenOptions};
-use std::ffi::OsStr;
-use std::io::{self, Read};
-use std::path::Path;
 
 /// Following an in-repository link could expose ignored or Git-internal content.
 ///

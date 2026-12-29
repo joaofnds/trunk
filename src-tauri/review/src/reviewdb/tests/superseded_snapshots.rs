@@ -3,10 +3,6 @@
 
 mod commented_line;
 
-use commented_line::{
-    a_thread_on, a_thread_on_the_changed_line, a_thread_written_over, commit_and_edit_another_file,
-    the_replaced_line,
-};
 use trunk_git::test_repo::delete_loose_object;
 
 use crate::anchor::Anchor;
@@ -17,6 +13,10 @@ use crate::snapshot::SnapshotKind;
 use crate::target::{Scope, Target};
 use crate::test_context::TestContext;
 use crate::test_review::{Comment, ReviewRepo, diff_lines, lines_of};
+use commented_line::{
+    a_thread_on, a_thread_on_the_changed_line, a_thread_written_over, commit_and_edit_another_file,
+    the_replaced_line,
+};
 
 const COMMITTED: &str = "one\ntwo\nthree\nfour\n";
 const EDITED: &str = "one\ntwo\nTHREE\nfour\n";

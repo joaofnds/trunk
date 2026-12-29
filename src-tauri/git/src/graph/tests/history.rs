@@ -1,6 +1,7 @@
-use crate::widen;
 use git2::{Commit, Oid, Repository, Signature};
 use tempfile::TempDir;
+
+use crate::widen;
 
 struct Seeded(u64);
 

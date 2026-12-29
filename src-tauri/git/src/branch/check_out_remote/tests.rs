@@ -1,14 +1,13 @@
 mod fixtures;
 mod when_a_local_branch_has_its_name;
 
-use fixtures::{remote_branch, upstream_of};
-
 use super::check_out_remote;
 use crate::error::Code;
 use crate::ref_name::RefName;
 use crate::test_repo::checkouts::REFUSING_EDITS;
 use crate::test_repo::histories::{with_feature_fetched_as, with_topic_on};
 use crate::test_repo::{branch, git, settings, told_of_the_failed_hook, unstage_everything};
+use fixtures::{remote_branch, upstream_of};
 
 #[test]
 fn a_new_local_branch_tracks_it_and_an_unrelated_edit_is_carried() {

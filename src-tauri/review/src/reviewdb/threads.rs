@@ -3,6 +3,13 @@ mod state;
 
 pub use state::{last_action, set_state, set_state_at_commit};
 
+use std::collections::HashSet;
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::{Code, TrunkError};
+
 use super::anchor::{self, Columns};
 use super::ids::{ReviewId, ThreadId};
 use super::replies::{self, Reply};
@@ -14,11 +21,6 @@ use crate::channel::Channel;
 use crate::delivery::Delivery;
 use crate::target::Target;
 use crate::thread_state::ThreadState;
-use rusqlite::Connection;
-use std::collections::HashSet;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Clone)]
 pub struct Thread {

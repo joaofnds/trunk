@@ -1,6 +1,7 @@
+use trunk_git::widen;
+
 use super::super::blocks::Block;
 use super::lines::{ChangedLines, LineDiff, Sides};
-use trunk_git::widen;
 
 pub(super) struct Touched {
     pub(super) blocks: Sides<Vec<bool>>,

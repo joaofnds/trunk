@@ -1,3 +1,9 @@
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::super::ids::ThreadId;
 use crate::anchor::Side;
 use crate::comment_lines::CommentLines;
@@ -7,10 +13,6 @@ use crate::reviewdb::stale::SnapshotStanding;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::stored_commit::StoredCommit;
 use crate::target::{Scope, Target};
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 #[derive(Clone)]
 pub(crate) struct Lines {

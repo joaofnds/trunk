@@ -1,5 +1,6 @@
-use super::*;
 use tempfile::TempDir;
+
+use super::*;
 
 #[test]
 fn a_second_quarantine_preserves_the_first_sidecar() {

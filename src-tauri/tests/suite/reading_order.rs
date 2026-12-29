@@ -2,9 +2,8 @@ mod cases;
 mod misplaced;
 mod words;
 
-use misplaced::{misplaced_in, misplaced_in_the_workspace};
-
 use cases::finds;
+use misplaced::{misplaced_in, misplaced_in_the_workspace};
 
 #[test]
 fn every_helper_stands_below_the_first_function_that_calls_it() {

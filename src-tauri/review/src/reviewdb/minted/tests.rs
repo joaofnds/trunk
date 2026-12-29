@@ -1,11 +1,13 @@
 mod mints;
 
+use std::path::Path;
+
+use tempfile::TempDir;
+
 use super::{Provenance, Snapshots, record};
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{open, repo_key};
 use mints::{oid, provenance};
-use std::path::Path;
-use tempfile::TempDir;
 
 #[test]
 fn names_a_minted_oid_minted() {

@@ -1,6 +1,7 @@
+use trunk_git::widen;
+
 use crate::file_diff::DiffLine;
 use crate::file_diff::highlighting::tests::shown::{added, both_sides, deleted, highlighted};
-use trunk_git::widen;
 
 pub(super) fn edited(path: &str, old: &str, new: &str) -> Vec<DiffLine> {
     highlighted(

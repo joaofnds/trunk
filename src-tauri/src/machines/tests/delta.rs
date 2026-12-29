@@ -2,7 +2,6 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
-
 use trunk_git::test_repo::write_program;
 
 use crate::machines::connection::Connection;

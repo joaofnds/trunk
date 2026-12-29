@@ -1,6 +1,7 @@
+use std::ops::Range;
+
 use super::tokens::{Token, tag_name, tokenize};
 use crate::markup::{FOLD_NOTE_CLASS, MD_TINT_CLASSES, MD_WORD_CLASSES};
-use std::ops::Range;
 
 pub(super) fn tinted(html: &str) -> bool {
     MD_TINT_CLASSES

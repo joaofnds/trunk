@@ -1,11 +1,12 @@
 mod commits;
 mod line_credits;
 
+use trunk_git::shown_file::ShownFile;
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit, stage, stage_move};
+
 use super::*;
 use commits::mia_then_leo;
 use line_credits::{authors, credits, query};
-use trunk_git::shown_file::ShownFile;
-use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit, stage, stage_move};
 
 #[tokio::test]
 async fn credits_each_line_at_head_to_the_commit_that_wrote_it() {

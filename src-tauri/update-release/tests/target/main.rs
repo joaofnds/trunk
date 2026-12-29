@@ -1,7 +1,8 @@
 mod published_packages;
 
-use published_packages::assert_published_as;
 use trunk_update_release::Target;
+
+use published_packages::assert_published_as;
 
 #[test]
 fn the_apple_silicon_app_is_published_as_an_archive() {

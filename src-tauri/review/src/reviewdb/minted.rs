@@ -4,15 +4,17 @@
 //! `pins::reconcile` must not write here: it adopts any ref under the keepalive
 //! namespace, and a mirror clone or a `+refs/*:refs/*` fetch can put one there.
 
+use std::collections::HashSet;
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::repo_key;
 use super::statements::Statements;
 use super::stored_commit::StoredCommit;
 use crate::snapshot::carries_snapshot_author;
-use rusqlite::Connection;
-use std::collections::HashSet;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Provenance {

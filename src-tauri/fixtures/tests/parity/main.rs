@@ -3,8 +3,9 @@ mod scenarios;
 mod sides;
 mod verbs;
 
-use sides::{assert_same_fingerprint, build_both};
 use trunk_fixtures::repo::{Identity, Repo};
+
+use sides::{assert_same_fingerprint, build_both};
 
 const FIXTURE: Identity = Identity {
     name: "Trunk Fixture",

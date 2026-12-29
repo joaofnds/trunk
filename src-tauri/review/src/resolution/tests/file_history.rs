@@ -8,12 +8,11 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::test_repo::{commit_files, delete_loose_object, head_commit};
 use trunk_git::tree_entry;
 
+use super::super::{OrphanReason, resolve_all};
 use crate::anchor::{FileLines, Side};
 use crate::reviewdb::ids::ThreadId;
 use crate::target::Target;
 use crate::test_review::{diff_lines, lines_of};
-
-use super::super::{OrphanReason, resolve_all};
 
 pub(super) const FILE: &str = "src/foo.rs";
 

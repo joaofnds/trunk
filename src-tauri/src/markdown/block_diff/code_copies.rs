@@ -1,6 +1,8 @@
 //! Code is compared line by line, as the source view compares a file, since its line
 //! breaks are part of what it says.
 
+use std::ops::Range;
+
 use super::super::code::Code;
 use super::super::mark::Mark;
 use super::View;
@@ -10,7 +12,6 @@ use super::lines::{LineDiff, Sides};
 use crate::word_spans::{
     HunkWordDiff, Replacement, WordDiffBudget, WordDiffDeadline, worth_refining,
 };
-use std::ops::Range;
 
 /// `None` when no line changed, as when only the language named above the code did.
 pub(super) fn code_copies(

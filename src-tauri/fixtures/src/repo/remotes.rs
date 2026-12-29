@@ -1,5 +1,6 @@
-use git2::{Repository, RepositoryInitOptions};
 use std::path::Path;
+
+use git2::{Repository, RepositoryInitOptions};
 
 use super::Repo;
 

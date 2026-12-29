@@ -2,13 +2,13 @@ mod patch;
 
 use std::ffi::OsString;
 use std::path::Path;
-use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_span::LineSpan;
+use ts_rs::TS;
 
 use crate::history::file_history::page::Page;
 use crate::history::file_history::{

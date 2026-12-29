@@ -1,12 +1,12 @@
 use serde::Serialize;
 use trunk_git::conflict_resolution::{ConflictSides, MergeReadPurpose};
 use trunk_git::error::TrunkError;
+use trunk_git::git_path::GitPath;
 use ts_rs::TS;
 
 use super::highlighting::{self, MergePresentation};
 use crate::syntax::FileName;
 use crate::word_spans::WordDiffBudget;
-use trunk_git::git_path::GitPath;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct MergeSides {

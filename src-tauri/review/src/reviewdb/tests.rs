@@ -26,9 +26,10 @@ mod superseded_snapshots;
 mod threads;
 mod transitions;
 
+use tempfile::TempDir;
+
 use super::test_store::{count_reviews, insert_review};
 use super::*;
-use tempfile::TempDir;
 
 #[test]
 fn a_read_sees_one_snapshot_while_another_connection_commits() {

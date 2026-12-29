@@ -1,8 +1,7 @@
-use crate::target::Target;
-
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
 use crate::reviewdb::tests::fixtures::objects;
 use crate::reviewdb::tests::fixtures::snapshots::NO_PINS;
+use crate::target::Target;
 use crate::test_review::Comment;
 use crate::test_review::ReviewRepo;
 

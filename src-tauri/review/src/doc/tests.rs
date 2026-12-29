@@ -2,12 +2,13 @@ pub(super) mod fixtures;
 mod headings;
 mod threads_on_lines;
 
+use std::path::PathBuf;
+
 use super::render;
 use crate::doc::DocThread;
 use crate::thread_state::ThreadState;
 use fixtures::{base, edit, on_code, on_commit, on_current_file, on_nothing, review};
 use headings::headings;
-use std::path::PathBuf;
 use threads_on_lines::on_line;
 
 #[test]

@@ -3,14 +3,15 @@ mod histories;
 
 use std::path::Path;
 
-use crate::common::conflicts::conflicted_file_txt;
-use crate::common::context::TestContext;
-use commits::commit_file;
-use histories::{feature_diverged_from_main, one_commit, two_branches};
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::OperationKind;
 use trunk_git::operation::merge::MergeBeginResult;
 use trunk_git::test_repo::head_commit;
+
+use crate::common::conflicts::conflicted_file_txt;
+use crate::common::context::TestContext;
+use commits::commit_file;
+use histories::{feature_diverged_from_main, one_commit, two_branches};
 
 mod committing {
     use super::*;

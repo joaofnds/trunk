@@ -4,13 +4,15 @@ mod timeline;
 pub(crate) use thread::{AnchoredThread, Landed, Lines, Move, re_anchor};
 pub use timeline::{Followed, list_for_threads};
 
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::commits::Rewrite;
 use super::minted::Snapshots;
 use super::{commits, history};
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 pub(crate) struct References {
     pub(crate) threads: Vec<AnchoredThread>,

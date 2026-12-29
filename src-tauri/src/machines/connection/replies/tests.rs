@@ -3,9 +3,9 @@ mod reply_cases;
 mod waiting;
 
 use std::sync::Mutex;
-use trunk_git::error::Code;
 
 use serde_json::json;
+use trunk_git::error::Code;
 
 use super::*;
 use crate::machines::connection::fixture::Written;

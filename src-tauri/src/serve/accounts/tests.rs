@@ -1,8 +1,9 @@
-use super::*;
 #[cfg(any(feature = "test-util", target_os = "macos"))]
 use printed_records::named;
 #[cfg(feature = "test-util")]
 use printed_records::{printed_records, this_macs};
+
+use super::*;
 
 #[cfg(feature = "test-util")]
 #[tokio::test]

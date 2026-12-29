@@ -5,18 +5,21 @@
 //! The connection must stay in autocommit: a read transaction held open under WAL freezes
 //! its snapshot, and `data_version` stops moving.
 
-use super::{DB_FILE, revision, schema, sqlite_error};
-use rusqlite::Connection;
+#[cfg(test)]
+mod manual_ticker;
+
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
+
+use rusqlite::Connection;
 use trunk_git::error::TrunkError;
 
-#[cfg(test)]
-mod manual_ticker;
+use super::{DB_FILE, revision, schema, sqlite_error};
+
 #[cfg(test)]
 pub(crate) use manual_ticker::{ManualTicker, PollDriver};
 

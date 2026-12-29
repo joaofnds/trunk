@@ -1,11 +1,13 @@
-use super::output::print;
 use std::io::Write;
 use std::path::Path;
+
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::{Store, now_secs, threads, visible};
 use trunk_review::thread_state::ThreadState;
+
+use super::output::print;
 
 pub(super) fn address(
     store: &Store,

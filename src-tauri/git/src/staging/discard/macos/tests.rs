@@ -1,6 +1,7 @@
-use super::super::{DiscardBatch, EmptyParent};
 use std::fs;
 use std::path::Path;
+
+use super::super::{DiscardBatch, EmptyParent};
 
 #[test]
 fn an_untracked_file_opened_after_selection_can_be_discarded_after_close() {

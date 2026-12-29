@@ -2,12 +2,13 @@ mod file_histories;
 
 use std::fmt::Write as _;
 
-use super::*;
-use file_histories::{events, history_at_head, history_result};
 use git2::Repository;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
+
+use super::*;
+use file_histories::{events, history_at_head, history_result};
 
 #[tokio::test]
 async fn reads_each_commit_as_stored_where_a_replace_ref_stands_in_for_it() {

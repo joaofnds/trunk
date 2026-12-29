@@ -1,11 +1,12 @@
+use std::fmt::Write;
+use std::ops::Range;
+
 use super::super::code::Code;
 use super::super::mark::Mark;
 use super::super::rendering::write_classed;
 use crate::markup::{FOLD_NOTE_CLASS, Markup};
 use crate::syntax::{self, ClassedText, SyntaxToken};
 use crate::word_spans::WordSpan;
-use std::fmt::Write;
-use std::ops::Range;
 
 #[derive(Clone)]
 pub(super) struct CodeLine {

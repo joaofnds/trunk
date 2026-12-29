@@ -6,11 +6,6 @@ mod walk_order;
 
 use std::sync::Arc;
 
-pub use commit_memo::CommitMemo;
-use commit_memo::{WalkedCommit, WalkedCommits};
-use stashes::Stashes;
-use walk_order::walk_order;
-
 use crate::error::TrunkError;
 use crate::graph_input::{CommitFacts, GraphSource};
 #[cfg(any(test, feature = "test-util"))]
@@ -19,6 +14,11 @@ use crate::head;
 use crate::oid_map::OidMap;
 use crate::placement::PlacementInput;
 use crate::status;
+use commit_memo::{WalkedCommit, WalkedCommits};
+use stashes::Stashes;
+use walk_order::walk_order;
+
+pub use commit_memo::CommitMemo;
 
 /// # Errors
 ///

@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::{App, Manager};
 use trunk_git::commit_id::CommitId;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
 use trunk_git::graph_layout::{RefLabel, RefType};
 use trunk_git::oid_map::{OidMap, OidSet};
@@ -13,7 +14,6 @@ use crate::repo_path::fixture::REPO;
 use crate::state::{
     CommitStatsCache, GraphCache, GraphRevision, OpenRepos, PublishedGraphs, RepoState, StatsCache,
 };
-use trunk_git::diff_stat::DiffStat;
 
 pub(super) fn activity() -> crate::activity::Activity {
     crate::activity::ActivityState::default().acquire().unwrap()

@@ -2,8 +2,8 @@ mod publications;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use trunk_git::error::Code;
 
+use trunk_git::error::Code;
 use trunk_git::graph_input::GraphSource;
 
 use super::*;

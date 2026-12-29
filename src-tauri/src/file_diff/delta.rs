@@ -3,6 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::git_path::{GitPath, display_git_path, display_old_git_path};
 use trunk_git::intent_to_add;
 use trunk_git::object_id::ObjectId;
+use trunk_git::shown_hunk::ShownHunk;
 use trunk_git::status::Change;
 use trunk_git::widen;
 
@@ -11,7 +12,6 @@ use super::side_content::{DiffSource, SideContent, can_highlight, side_content};
 use super::{DiffHunk, DiffLine, FileDiff, FileMode};
 use crate::syntax::FileName;
 use crate::word_spans::LinePairing;
-use trunk_git::shown_hunk::ShownHunk;
 
 /// libgit2's `pathspec` drops a rename's old path before `paired_diff` sees it, so this
 /// diffs the whole tree and selects the delta afterwards. `Patch::from_diff` on that

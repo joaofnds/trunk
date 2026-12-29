@@ -1,7 +1,8 @@
+use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
+
 use super::alignment::align;
 use super::budget::WordDiffDeadline;
 use super::edited_line::EditedLine;
-use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 
 /// Past this share of an edit's changed lines emphasized, the edit reads as a
 /// rewrite: plain add/delete coloring says that better than near-total marks. One

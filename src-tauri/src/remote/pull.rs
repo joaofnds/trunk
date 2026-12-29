@@ -14,13 +14,12 @@ use ts_rs::TS;
 
 use super::command::{RemoteCommand, Slot};
 use super::fetch;
-use safety_copy::Guard;
-
 use crate::background_fetch::{BackgroundFetch, FetchReport};
 use crate::remote_ops;
 use crate::state::{PublishedGraphs, RepoSession};
 use crate::user_git;
 use crate::watcher::WatcherState;
+use safety_copy::Guard;
 
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "kebab-case")]

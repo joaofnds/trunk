@@ -16,22 +16,23 @@ pub(crate) use rules::{
 };
 pub use thread_section::stale_marker;
 
-use crate::reviewdb::ids::{ReviewId, ThreadId};
-use instructions::emit_header;
-use thread_section::{emit_thread_section, render_thread_section};
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::environment::Environment;
+use trunk_git::error::{Code, TrunkError};
 
 use crate::channel::Channel;
+use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::{self, Thread};
 use crate::reviewdb::{Store, reviews};
 use crate::target::Target;
-use rusqlite::Connection;
-use std::collections::BTreeMap;
-use std::fmt::Write;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::environment::Environment;
-use trunk_git::error::{Code, TrunkError};
+use instructions::emit_header;
+use thread_section::{emit_thread_section, render_thread_section};
 
 pub enum Shown<'a> {
     Every,

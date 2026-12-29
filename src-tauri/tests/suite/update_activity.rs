@@ -3,12 +3,13 @@ mod executor_guard;
 
 use std::path::{Path, PathBuf};
 
+use trunk_git::error::Code;
+use trunk_lib::activity::ActivityState;
+
 use crate::commands::command_sites;
 use crate::shipped_code::shipped_files;
 use activity_leases::is_an_activity_lease;
 use executor_guard::unowned_executors;
-use trunk_git::error::Code;
-use trunk_lib::activity::ActivityState;
 
 #[test]
 fn active_work_defers_preparation() {

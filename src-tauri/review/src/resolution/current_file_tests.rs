@@ -1,9 +1,10 @@
 mod repositories;
 mod threads;
 
+use std::os::unix::fs::PermissionsExt as _;
+
 use super::*;
 use repositories::a_repo_holding;
-use std::os::unix::fs::PermissionsExt as _;
 use threads::{a_thread_about_the_whole_of, a_thread_pinned_to};
 
 #[test]

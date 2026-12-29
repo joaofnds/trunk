@@ -1,5 +1,6 @@
-use super::*;
 use serde_json::json;
+
+use super::*;
 
 #[test]
 fn a_rejection_with_no_words_says_it_failed_without_saying_why() {

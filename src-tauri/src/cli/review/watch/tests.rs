@@ -1,6 +1,7 @@
 mod watch_changes;
 
 use std::path::Path;
+
 use watch_changes::{changes_that_ask_for_an_answer, event_name};
 
 #[test]

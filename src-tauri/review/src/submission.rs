@@ -1,4 +1,3 @@
-use crate::reviewdb::ids::ThreadId;
 use std::path::Path;
 
 use trunk_git::commit_id::CommitId;
@@ -6,6 +5,7 @@ use trunk_git::error::TrunkError;
 
 use crate::content_pin::{self, Selection};
 use crate::delivery::Delivery;
+use crate::reviewdb::ids::ThreadId;
 use crate::reviewdb::threads::NewThread;
 use crate::reviewdb::{Store, drafts, minted, pins, reviews, threads};
 use crate::snapshot;

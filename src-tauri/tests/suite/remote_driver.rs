@@ -1,9 +1,5 @@
 use std::sync::mpsc;
 
-use crate::common::application::{ApplicationHarness, announced_changes};
-use crate::common::context::TestContext;
-#[cfg(unix)]
-use crate::common::process::wait_for_exit;
 use tauri::Manager;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
@@ -17,6 +13,11 @@ use trunk_lib::remote::{self, ConfirmedPush, PullStrategy, Pushed, RemoteCommand
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{PublishedGraphs, RepoState, RunningOp};
+
+use crate::common::application::{ApplicationHarness, announced_changes};
+use crate::common::context::TestContext;
+#[cfg(unix)]
+use crate::common::process::wait_for_exit;
 
 pub(crate) struct RemoteDriver<'a> {
     context: &'a TestContext,

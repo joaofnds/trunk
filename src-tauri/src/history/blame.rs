@@ -2,25 +2,25 @@
 //! settings as their terminal does
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
-use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf};
-use ts_rs::TS;
-
-use serde::{Deserialize, Serialize};
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
-use trunk_git::history_start::HistoryStart;
-
-use crate::history::git::HistoryGit;
-use crate::off_the_runtime::off_the_runtime;
-use crate::user_git::{ReadCommand, refusal};
-
 pub(crate) mod line_credit;
 mod porcelain;
 mod ranges;
 mod remembered;
 mod runs;
 mod settings;
+
+use std::ops::RangeInclusive;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::{Code, TrunkError};
+use trunk_git::history_start::HistoryStart;
+use ts_rs::TS;
+
+use crate::history::git::HistoryGit;
+use crate::off_the_runtime::off_the_runtime;
+use crate::user_git::{ReadCommand, refusal};
 
 pub(crate) use ranges::ranges;
 pub(crate) use remembered::RememberedBlames;

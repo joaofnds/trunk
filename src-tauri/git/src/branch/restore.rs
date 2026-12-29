@@ -1,11 +1,10 @@
+use super::deletions::Deletions;
+use super::settings_edit::SettingsEdit;
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::head;
 use crate::refs;
-
-use super::deletions::Deletions;
-use super::settings_edit::SettingsEdit;
 
 /// # Errors
 ///

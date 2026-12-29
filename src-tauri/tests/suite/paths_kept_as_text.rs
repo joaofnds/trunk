@@ -1,9 +1,8 @@
 mod cases;
 mod declarations;
 
-use declarations::{text_paths_in, text_paths_in_the_workspace};
-
 use cases::finds;
+use declarations::{text_paths_in, text_paths_in_the_workspace};
 
 #[test]
 fn no_shipped_code_keeps_a_files_path_as_text() {

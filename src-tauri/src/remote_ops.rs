@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use crate::repo_path::RepoPath;
 use tokio::sync::Notify;
 use trunk_git::child::ProcessGroup;
 use trunk_git::error::{Code, TrunkError};
+
+use crate::repo_path::RepoPath;
 
 pub(crate) use fetch_held_off::hold_fetch_off;
 pub use reservation::RemoteReservation;

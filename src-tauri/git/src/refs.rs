@@ -2,15 +2,15 @@ mod ahead_behind;
 
 use git2::{Branch, BranchType, ErrorCode, Repository};
 
-pub use ahead_behind::AheadBehindMemo;
-use ahead_behind::{AheadBehind, Tips};
-
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
 use crate::error::TrunkError;
 use crate::remote_name::RemoteName;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
 use crate::stash::{self, Stash};
+use ahead_behind::{AheadBehind, Tips};
+
+pub use ahead_behind::AheadBehindMemo;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Head {

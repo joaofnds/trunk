@@ -1,12 +1,14 @@
-use super::super::ids::ThreadId;
-use crate::reviewdb::statements::{Statements, by_id, placeholders};
-use crate::reviewdb::stored_commit::StoredCommit;
+use std::collections::HashMap;
+
 use rusqlite::Connection;
 use serde::Serialize;
-use std::collections::HashMap;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
+
+use super::super::ids::ThreadId;
+use crate::reviewdb::statements::{Statements, by_id, placeholders};
+use crate::reviewdb::stored_commit::StoredCommit;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 #[ts(rename = "ThreadFollow")]

@@ -1,9 +1,10 @@
 //! The files a sparse checkout leaves out of the working tree, which libgit2 reports as
 //! deleted and git does not report at all.
 
-use git2::{Index, IndexEntry, IndexEntryExtendedFlag};
 use std::collections::HashSet;
 use std::path::Path;
+
+use git2::{Index, IndexEntry, IndexEntryExtendedFlag};
 
 #[must_use]
 pub fn leaves_out(index: &Index, path: &Path) -> bool {

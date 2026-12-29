@@ -9,15 +9,16 @@ mod lines;
 mod touched;
 mod walk;
 
+use serde::Serialize;
+use ts_rs::TS;
+
 use super::blocks::extract_blocks;
 use super::diff_request::MarkdownDiffRequest;
 use super::front_matter::{SourceLineRewrite, prepare_diff_source};
 use crate::markup::Markup;
 use folding::Window;
 use lines::{LineDiff, Sides};
-use serde::Serialize;
 use touched::touched_blocks;
-use ts_rs::TS;
 
 /// Every row carries its 1-based inclusive source-line span, so the frontend can budget
 /// hunk context by line distance as the Source view does.

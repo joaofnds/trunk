@@ -13,17 +13,19 @@ mod thread;
 mod threads;
 pub mod watch;
 
-use crate::cli::lookup::discover_repo;
-use crate::data_folder;
-use clap::Subcommand;
-use output::Format;
-use reply::{Given, ReplyText};
 use std::io::Write;
 use std::path::PathBuf;
+
+use clap::Subcommand;
 use trunk_git::environment::Environment;
 use trunk_git::error::{Code, TrunkError};
 use trunk_review::reviewdb;
 use trunk_review::thread_state::ThreadState;
+
+use crate::cli::lookup::discover_repo;
+use crate::data_folder;
+use output::Format;
+use reply::{Given, ReplyText};
 
 #[derive(Subcommand, Debug, PartialEq, Eq)]
 pub(crate) enum ReviewCmd {

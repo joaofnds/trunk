@@ -11,15 +11,17 @@ mod sync;
 
 pub use doorbell::ring;
 
-use super::schema;
-use caller::Caller;
-use rusqlite::Connection;
 use std::ops::ControlFlow;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
+
+use rusqlite::Connection;
 use trunk_git::error::{Code, TrunkError};
+
+use super::schema;
+use caller::Caller;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreEvent {

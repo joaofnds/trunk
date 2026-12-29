@@ -1,5 +1,6 @@
-use super::defer_startup_windows;
 use tauri::utils::config::WindowConfig;
+
+use super::defer_startup_windows;
 
 #[test]
 fn preserves_main_before_secondary_in_the_creation_order() {

@@ -1,8 +1,6 @@
 mod autostash;
 mod edited_files;
 
-use edited_files::refusal_over_edits_to;
-
 use super::commit;
 use crate::error::Code;
 use crate::test_repo::checkouts::REFUSING_EDITS;
@@ -10,6 +8,7 @@ use crate::test_repo::histories::{TwoCommits, two_commits};
 #[cfg(unix)]
 use crate::test_repo::interrupted::stop_rebasing_to_edit;
 use crate::test_repo::{stage, told_of_the_failed_hook, unstage_everything};
+use edited_files::refusal_over_edits_to;
 
 #[test]
 fn detaches_head_at_the_commit() {

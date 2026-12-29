@@ -1,5 +1,6 @@
 mod cache;
 
+use trunk_git::diff::Origin;
 use trunk_git::git_path::{GitPath, ShownOldPath, ShownPath};
 use trunk_git::object_id::ObjectId;
 
@@ -8,7 +9,6 @@ use super::side_content::SideContent;
 use super::{DiffHunk, DiffLine, FileDiff};
 use crate::syntax;
 use crate::word_spans::LinePairing;
-use trunk_git::diff::Origin;
 
 pub(crate) use cache::CurrentSourceCache;
 

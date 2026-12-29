@@ -8,15 +8,15 @@ use git2::Repository;
 use serde::Serialize;
 use ts_rs::TS;
 
-pub use removal::WorktreeRemoval;
-pub use removal::remove;
-pub use risk::RemovalRisk;
-use risk::risks;
-use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
-
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 use crate::reported_size::read_reported_size;
+use risk::risks;
+use uses::{BranchUse, LinkedWorktree, User, Worktree, points_back, users};
+
+pub use removal::WorktreeRemoval;
+pub use removal::remove;
+pub use risk::RemovalRisk;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]

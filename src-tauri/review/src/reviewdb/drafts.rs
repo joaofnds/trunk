@@ -2,17 +2,19 @@
 //! from the first keystroke while the review is still created at submit, so a cancelled
 //! composer strands nothing.
 
+use std::path::Path;
+
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+use ts_rs::TS;
+
 use super::anchor::{self, Columns};
 use super::statements::Statements;
 use super::stored_commit::StoredCommit;
 use super::{Store, repo_key};
 use crate::anchor::FileLines;
-use rusqlite::Connection;
-use serde::{Deserialize, Serialize};
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-use ts_rs::TS;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct Draft {

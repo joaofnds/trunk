@@ -1,5 +1,6 @@
-use super::*;
 use trunk_git::test_repo::{add_to_config, fixture};
+
+use super::*;
 
 #[test]
 fn a_remote_marked_as_a_promisor_with_no_value_makes_a_partial_clone() {

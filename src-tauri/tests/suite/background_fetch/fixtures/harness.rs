@@ -1,6 +1,7 @@
-use serde_json::{Value, json};
 use std::path::Path;
 use std::time::Duration;
+
+use serde_json::{Value, json};
 use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::headless::{self, Caller, Headless};

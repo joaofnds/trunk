@@ -15,9 +15,9 @@ use std::convert::Infallible;
 use std::io::BufRead;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
-use trunk_git::error::Code;
 
 use serde_json::{Map, Value, json};
+use trunk_git::error::Code;
 
 use super::reach::{Carrier, Failure};
 use super::{Answer, Deadline, Heard, Listened, OutOfGrace, Settings, Timed};

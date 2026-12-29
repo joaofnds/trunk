@@ -1,9 +1,10 @@
 mod offers;
 
+use trunk_git::error::Code;
+
 use super::*;
 use crate::updates::fixture::{PACKAGE, released_feed};
 use offers::{code, offer};
-use trunk_git::error::Code;
 
 #[test]
 fn the_targets_in_the_repository_are_ones_a_release_publishes() {

@@ -1,10 +1,12 @@
-use super::output::print;
 use std::fmt::Write as _;
 use std::io::Write;
 use std::path::Path;
+
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::reviews::{self, Review, ReviewState};
+
+use super::output::print;
 
 pub(super) fn list(store: &Store, canonical: &Path, out: &mut dyn Write) -> Result<(), TrunkError> {
     let listed = store.read(|connection| reviews::list(connection, canonical))?;

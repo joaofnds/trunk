@@ -1,16 +1,18 @@
+use std::path::Path;
+
+use serde::Serialize;
+use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+use trunk_git::tree_entry;
+use ts_rs::TS;
+
 use crate::anchor::{Anchor, Side};
 use crate::channel::Channel;
 use crate::content_pin::{self, ContentPin};
 use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::reviewdb::{Store, reviews, threads};
 use crate::target::{Scope, Target};
-use serde::Serialize;
-use std::path::Path;
-use trunk_git::commit;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-use trunk_git::tree_entry;
-use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum OrphanReason {

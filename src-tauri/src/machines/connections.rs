@@ -1,3 +1,7 @@
+mod attempt;
+mod remake;
+mod route;
+
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Condvar, Mutex};
@@ -9,10 +13,6 @@ use super::notice::Tell;
 use super::reached::{Locked, Reached};
 use super::{AssetRequest, Deadline, Name, Refused, Settings};
 use crate::repo_path::RepoPath;
-
-mod attempt;
-mod remake;
-mod route;
 
 pub(super) use route::Route;
 

@@ -1,5 +1,7 @@
 mod edits;
 
+use trunk_git::test_repo::conflict;
+
 use crate::repository_manifest::repository_manifest;
 use crate::reviewdb::stale;
 use crate::reviewdb::tests::fixtures::anchored_threads::{
@@ -7,7 +9,6 @@ use crate::reviewdb::tests::fixtures::anchored_threads::{
     a_thread_on_the_uncommitted_changes_as_a_whole,
 };
 use crate::test_review::{Comment, ReviewRepo, diff_lines, lines_of, writing_elsewhere};
-use trunk_git::test_repo::conflict;
 
 mod when_the_file_was_edited {
     use super::edits::edited_since_the_comment;

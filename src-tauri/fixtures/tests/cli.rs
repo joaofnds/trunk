@@ -1,7 +1,7 @@
+mod common;
+
 use trunk_fixtures::cases::CASES;
 use trunk_fixtures::fingerprint;
-
-mod common;
 
 use common::{build, case, fixtures};
 

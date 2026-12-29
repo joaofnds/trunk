@@ -1,13 +1,13 @@
 mod staged_changes;
 
 use serde_json::{Value, json};
+use trunk_git::test_repo::PausedHook;
 use trunk_lib::repo_changed::{RepoChanged, WhatChanged};
 
 use crate::common::application::{announced_changes, invoke};
 use crate::host::fixtures::application::graph_revision;
 use crate::host::fixtures::repositories::diverged_on_one_line;
 use staged_changes::{break_the_graph_in, commit, open, with_a_staged_file};
-use trunk_git::test_repo::PausedHook;
 
 mod when_the_graph_will_not_read_after_the_change {
     use super::*;

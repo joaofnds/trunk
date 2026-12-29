@@ -1,9 +1,10 @@
 mod headers;
 
+use std::path::PathBuf;
+
 use crate::doc::tests::fixtures::{bare_review, on_nothing, review};
 use crate::thread_state::ThreadState;
 use headers::{assert_leaves_out, assert_says, header, in_state};
-use std::path::PathBuf;
 
 mod the_count_of_comments {
     use super::*;

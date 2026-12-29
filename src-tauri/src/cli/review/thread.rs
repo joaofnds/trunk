@@ -1,8 +1,7 @@
-use super::json::{self, ThreadLine};
-use super::output::{Format, print};
-use serde::Serialize;
 use std::io::Write;
 use std::path::Path;
+
+use serde::Serialize;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::doc;
@@ -11,6 +10,9 @@ use trunk_review::reviewdb::replies::{self, Reply};
 use trunk_review::reviewdb::threads::{self, Thread};
 use trunk_review::reviewdb::{Store, visible};
 use trunk_review::thread_state::ThreadState;
+
+use super::json::{self, ThreadLine};
+use super::output::{Format, print};
 
 pub(super) fn thread(
     store: &Store,

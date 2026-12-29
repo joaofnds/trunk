@@ -10,14 +10,11 @@ mod common;
 mod protocol;
 mod seed;
 
-use common::context::TestContext;
-use common::deadlines::Deadlines;
-use protocol::{Output, Request, Verb, request_id};
-use seed::{RepoSpec, seed};
-use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::PathBuf;
+
+use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tauri::{Emitter, Listener, Manager};
 use trunk_git::environment::Environment;
@@ -27,6 +24,11 @@ use trunk_lib::headless::{self, Headless};
 use trunk_lib::repo_changed::{RepoChanged, publish_worktree_change};
 use trunk_lib::traffic_lights::TrafficLights;
 use trunk_lib::watcher::WatcherState;
+
+use common::context::TestContext;
+use common::deadlines::Deadlines;
+use protocol::{Output, Request, Verb, request_id};
+use seed::{RepoSpec, seed};
 
 const LISTEN_COMMAND: &str = "plugin:event|listen";
 

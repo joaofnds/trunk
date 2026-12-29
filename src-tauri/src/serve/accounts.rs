@@ -5,11 +5,6 @@
 //! A directory server's accounts cannot be counted, so a Mac that signs accounts in from
 //! one does not share either.
 
-use std::future::Future;
-use std::io;
-#[cfg(feature = "test-util")]
-use std::path::PathBuf;
-
 mod counting;
 mod directory_servers;
 mod dscl;
@@ -18,8 +13,14 @@ mod login_window;
 mod printed_records;
 mod sign_ins;
 
+use std::future::Future;
+use std::io;
+#[cfg(feature = "test-util")]
+use std::path::PathBuf;
+
 use crate::off_the_runtime::off_the_runtime;
 use counting::{counted, with_the_guest};
+
 pub(crate) use sign_ins::{Account, OthersSignIn, SignIns};
 
 pub(crate) enum Directory {

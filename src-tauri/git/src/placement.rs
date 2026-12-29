@@ -1,13 +1,12 @@
+mod head_lane;
+mod lanes;
+
 use std::hash::BuildHasherDefault;
 
 use git2::Oid;
 
 use crate::graph_layout::{EdgeType, GraphEdge};
 use crate::oid_map::{OidMap, OidSet};
-
-mod head_lane;
-mod lanes;
-
 use head_lane::{head_chain, head_lane_extension};
 use lanes::{Awaited, Lanes, Preference};
 

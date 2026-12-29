@@ -1,10 +1,11 @@
 mod hunks;
 
+use trunk_git::diff::DiffRequestOptions;
+use trunk_git::diff::Origin;
+
 use super::*;
 use crate::file_diff::unstaged_file;
 use hunks::{origins, workdir_hunks};
-use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff::Origin;
 
 #[test]
 fn the_no_newline_marker_reads_as_its_own_origin_not_as_context() {

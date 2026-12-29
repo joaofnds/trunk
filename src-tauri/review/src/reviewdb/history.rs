@@ -1,3 +1,12 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use rusqlite::Connection;
+use serde::Serialize;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+use ts_rs::TS;
+
 use super::commits::Rewrite;
 use super::ids::ThreadId;
 use super::repo_key;
@@ -5,13 +14,6 @@ use super::statements::{Statements, by_id, placeholders};
 use super::stored_commit::StoredCommit;
 use crate::channel::Channel;
 use crate::thread_state::ThreadState;
-use rusqlite::Connection;
-use serde::Serialize;
-use std::collections::HashMap;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct StateChange {

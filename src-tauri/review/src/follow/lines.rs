@@ -1,14 +1,16 @@
-use crate::anchor::Side;
-use crate::comment_lines::CommentLines;
-use crate::reviewdb::follows::{Landed, Lines};
-use crate::target::Scope;
-use git2::{Commit, Repository, Tree};
 use std::ops::Range;
 use std::path::Path;
+
+use git2::{Commit, Repository, Tree};
 use trunk_git::changed_run::ChangedRun;
 use trunk_git::error::TrunkError;
 use trunk_git::line_span::LineSpan;
 use trunk_git::tree_entry;
+
+use crate::anchor::Side;
+use crate::comment_lines::CommentLines;
+use crate::reviewdb::follows::{Landed, Lines};
+use crate::target::Scope;
 
 #[derive(Clone, Copy)]
 pub(super) struct Replaced<'a, 'r> {

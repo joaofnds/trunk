@@ -1,7 +1,10 @@
+mod reading;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use trunk_git::commit_id::CommitId;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 
@@ -10,9 +13,6 @@ use super::graph_cache::{GraphCache, GraphTicket};
 use super::ref_visibility::RefVisibilityState;
 use super::repo_session::RepoSession;
 use crate::repo_path::RepoPath;
-use trunk_git::diff_stat::DiffStat;
-
-mod reading;
 
 pub(crate) use reading::VersionedGraph;
 

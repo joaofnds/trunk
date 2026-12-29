@@ -1,13 +1,14 @@
 mod line_histories;
 
-use super::*;
-use crate::history::file_history::Change;
 use git2::Repository;
-use line_histories::{events, followed, history_at_head, history_at_head_result, paths};
 use trunk_git::error::Code;
 #[cfg(unix)]
 use trunk_git::test_repo::signed_head_shown_in_log;
 use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
+
+use super::*;
+use crate::history::file_history::Change;
+use line_histories::{events, followed, history_at_head, history_at_head_result, paths};
 
 #[tokio::test]
 async fn the_commits_that_changed_the_lines_come_newest_first() {

@@ -1,12 +1,14 @@
 mod captured_trees;
 mod repositories;
 
+use std::fs;
+
+use tempfile::TempDir;
+use trunk_git::tree_entry;
+
 use super::*;
 use captured_trees::{blob_at, tree_contains};
 use repositories::repo_with_initial_commit;
-use std::fs;
-use tempfile::TempDir;
-use trunk_git::tree_entry;
 
 #[test]
 fn untracked_file_is_included_in_snapshot() {

@@ -1,10 +1,12 @@
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::error::{Code, TrunkError};
+
 use super::super::ids::ReviewId;
 use super::{belongs_to, create, get};
 use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::error::{Code, TrunkError};
 
 /// # Errors
 ///

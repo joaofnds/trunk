@@ -16,8 +16,9 @@ pub(crate) use preparation::UpdatePermit;
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use admission::{Admission, Phase, Request};
 use tokio::sync::Notify;
+
+use admission::{Admission, Phase, Request};
 
 #[derive(Debug, Clone, Default)]
 pub struct ActivityState(Arc<Gate>);

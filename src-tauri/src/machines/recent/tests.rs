@@ -1,8 +1,9 @@
 mod answers;
 
+use serde_json::json;
+
 use super::*;
 use answers::{listed, repository};
-use serde_json::json;
 
 #[test]
 fn each_recent_repository_there_is_named_on_its_machine_in_its_order() {

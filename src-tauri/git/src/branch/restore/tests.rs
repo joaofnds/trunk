@@ -1,10 +1,9 @@
 mod fixtures;
 mod refusals;
 
-use fixtures::feature_deleted_with;
-
 use crate::test_repo::histories::feature_two_ahead;
 use crate::test_repo::{Session, add_to_config, git, settings};
+use fixtures::feature_deleted_with;
 
 #[test]
 fn the_branch_is_back_where_it_pointed() {

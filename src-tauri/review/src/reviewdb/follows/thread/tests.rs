@@ -1,7 +1,8 @@
+use trunk_git::commit_id::CommitId;
+
 use super::{Move, apply};
 use crate::reviewdb::statements::Statements;
 use crate::test_review::{Comment, ReviewRepo, run_of};
-use trunk_git::commit_id::CommitId;
 
 #[test]
 fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {

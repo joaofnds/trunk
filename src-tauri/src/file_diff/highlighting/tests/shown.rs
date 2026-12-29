@@ -1,10 +1,11 @@
+use trunk_git::diff::Origin;
+use trunk_git::git_path::ShownOldPath;
+use trunk_git::status::Change;
+
 use crate::file_diff::highlighting::enrich_file_diff;
 use crate::file_diff::side_content::SideContent;
 use crate::file_diff::{DiffHunk, DiffLine, FileDiff};
 use crate::word_spans::LinePairing;
-use trunk_git::diff::Origin;
-use trunk_git::git_path::ShownOldPath;
-use trunk_git::status::Change;
 
 pub(super) fn deleted(lineno: u32, content: &str) -> DiffLine {
     line(Origin::Delete, (Some(lineno), None), content)

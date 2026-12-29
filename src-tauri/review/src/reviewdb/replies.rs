@@ -1,13 +1,15 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use rusqlite::Connection;
+use serde::Serialize;
+use trunk_git::error::{Code, TrunkError};
+
 use super::ids::{ReplyId, ReviewId, ThreadId};
 use super::statements::{Statements, by_id, placeholders};
 use super::{repo_key, reviews};
 use crate::channel::Channel;
 use crate::delivery::Delivery;
-use rusqlite::Connection;
-use serde::Serialize;
-use std::collections::HashMap;
-use std::path::Path;
-use trunk_git::error::{Code, TrunkError};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct Reply {

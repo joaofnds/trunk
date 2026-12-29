@@ -1,7 +1,3 @@
-use std::path::{Path, PathBuf};
-
-use crate::repo::Identity;
-
 pub mod commit_message;
 pub mod deep_history;
 pub mod diff_scenarios;
@@ -16,6 +12,10 @@ pub mod rendered_markdown;
 pub mod snapshot_impostor;
 pub mod staging_ignore_ws;
 pub mod stash_lanes;
+
+use std::path::{Path, PathBuf};
+
+use crate::repo::Identity;
 
 const FIXTURE: Identity = Identity {
     name: "Trunk Fixture",

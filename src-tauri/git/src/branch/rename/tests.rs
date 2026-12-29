@@ -1,11 +1,10 @@
 mod fixtures;
 
-use fixtures::feature_with;
-
 use super::rename;
 use crate::error::Code;
 use crate::test_repo::histories::feature_two_ahead;
 use crate::test_repo::{branch, git, settings};
+use fixtures::feature_with;
 
 const TWO_MERGES: [(&str, &str); 3] = [
     ("remote", "origin"),

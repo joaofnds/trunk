@@ -1,9 +1,8 @@
 mod cases;
 mod numbers;
 
-use numbers::{unnamed_in, unnamed_in_the_workspace};
-
 use cases::finds;
+use numbers::{unnamed_in, unnamed_in_the_workspace};
 
 #[test]
 fn every_number_of_shipped_code_has_a_name() {

@@ -7,10 +7,10 @@
 
 use std::fmt;
 use std::ops::Deref;
-use ts_rs::TS;
 
 use serde::Serialize;
 use serde_json::Value;
+use ts_rs::TS;
 
 const MARKUP: &str = "markup";
 

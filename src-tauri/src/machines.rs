@@ -21,10 +21,9 @@ use std::sync::{Arc, mpsc};
 
 use serde_json::Value;
 
+use crate::event::Event;
 use connections::{Connections, Route};
 use notice::Tell;
-
-use crate::event::Event;
 
 pub(crate) use answer::said;
 pub use asset_request::AssetRequest;

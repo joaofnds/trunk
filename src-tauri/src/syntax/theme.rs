@@ -1,4 +1,5 @@
 use std::sync::LazyLock;
+
 use syntect::highlighting::{Color, StyleModifier, Theme, ThemeItem, ThemeSettings};
 
 const PLAIN: &str = "";

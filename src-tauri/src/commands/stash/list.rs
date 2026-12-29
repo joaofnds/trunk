@@ -1,13 +1,13 @@
+use serde::Serialize;
 use tauri::State;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::stash::{self, Stash};
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::repo_path::RepoPath;
 use crate::state::RepoState;
-use serde::Serialize;
-use ts_rs::TS;
 
 #[derive(Debug, Serialize, Clone, TS)]
 pub struct StashEntry {

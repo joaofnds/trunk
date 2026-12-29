@@ -1,7 +1,8 @@
 mod stores;
 
-use super::*;
 use std::collections::HashSet;
+
+use super::*;
 use stores::store_with_reviews;
 
 #[test]

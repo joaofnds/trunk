@@ -1,3 +1,7 @@
+use std::path::PathBuf;
+
+use trunk_git::commit_id::CommitId;
+
 use crate::anchor::{Anchor, FileLines, Source};
 use crate::channel::Channel;
 use crate::content_pin::ContentPin;
@@ -7,8 +11,6 @@ use crate::reviewdb::ids::{ReviewId, ThreadId};
 use crate::target::{Scope, Target};
 use crate::test_review::{lines_of, run_of};
 use crate::thread_state::ThreadState;
-use std::path::PathBuf;
-use trunk_git::commit_id::CommitId;
 
 pub(crate) fn base() -> CommitId {
     CommitId::repeating('1')

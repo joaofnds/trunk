@@ -1,3 +1,6 @@
+use std::collections::BTreeSet;
+use std::ops::{Range, RangeInclusive};
+
 use super::indexed_diff::IndexedDiff;
 use super::{Press, PressStart, PressStep};
 use crate::changed_run::ChangedRun;
@@ -5,8 +8,6 @@ use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 use crate::line_origin::{OriginOptions, UncommittedVersion, Version, changed_runs};
 use crate::line_span::LineSpan;
-use std::collections::BTreeSet;
-use std::ops::{Range, RangeInclusive};
 
 /// A position `p` lies between line `p` and line `p + 1`.
 #[derive(Debug, Clone, Default)]

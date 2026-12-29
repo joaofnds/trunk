@@ -3,11 +3,10 @@ mod fixtures;
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use fixtures::{add_a_folder_of, assert_kept_from};
-
 use super::WorktreeRemoval;
 use crate::error::Code;
 use crate::test_repo::{HeldBranch, HeldMode};
+use fixtures::{add_a_folder_of, assert_kept_from};
 
 mod when_the_worktree_is_not_the_one_that_was_offered {
     use super::*;

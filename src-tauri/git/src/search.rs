@@ -1,7 +1,7 @@
 use std::fmt;
-use ts_rs::TS;
 
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::commit_id::CommitId;
 use crate::graph_input::GraphSnapshot;

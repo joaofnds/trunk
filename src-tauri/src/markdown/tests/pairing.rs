@@ -1,9 +1,10 @@
 mod row_kinds;
 
+use std::fmt::Write as _;
+
 use super::fixtures::{assert_has, diff_md_ignoring_whitespace, diff_rows, kinds};
 use crate::markdown::MarkdownRow;
 use row_kinds::row_kinds;
-use std::fmt::Write as _;
 
 #[test]
 fn the_same_document_twice_is_all_unchanged() {

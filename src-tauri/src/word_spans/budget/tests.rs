@@ -1,7 +1,7 @@
+pub(crate) mod fake_clock;
+
 use super::*;
 use fake_clock::FakeClock;
-
-pub(crate) mod fake_clock;
 
 const ALMOST_ALL: Duration = Duration::from_millis(499);
 const THE_REST: Duration = Duration::from_millis(1);

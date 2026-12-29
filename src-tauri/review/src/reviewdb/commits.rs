@@ -4,14 +4,16 @@
 //!
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::ids::ReviewId;
 use super::repo_key;
 use super::statements::Statements;
 use super::stored_commit::StoredCommit;
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Member {

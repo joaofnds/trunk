@@ -1,14 +1,13 @@
+use super::check_out::check_out;
+use super::create::create_and_check_out;
+use super::settings_edit::SettingsEdit;
 use crate::branch_name::BranchName;
+use crate::checkout::{Checkout, NewBranch};
 use crate::error::{Code, TrunkError};
 use crate::ref_name::RefName;
 use crate::refs;
 use crate::remote_name::RemoteName;
 use crate::remote_tracking::spelled_by;
-
-use super::check_out::check_out;
-use super::create::create_and_check_out;
-use super::settings_edit::SettingsEdit;
-use crate::checkout::{Checkout, NewBranch};
 
 /// # Errors
 ///

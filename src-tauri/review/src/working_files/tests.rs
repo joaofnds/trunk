@@ -1,11 +1,13 @@
 mod trees;
 
+use std::path::Path;
+
+use trunk_git::test_repo::leave_out;
+
 use crate::snapshot::index_holds;
 use crate::test_context::TestContext;
 use crate::working_files;
-use std::path::Path;
 use trees::{captured_tree, write_tree};
-use trunk_git::test_repo::leave_out;
 
 const REGULAR_FILE: i32 = 0o100_644;
 #[cfg(unix)]

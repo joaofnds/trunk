@@ -1,10 +1,11 @@
-use crate::cli::review::json::TargetJson;
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::ids::{ReplyId, ReviewId, ThreadId};
 use trunk_review::reviewdb::reviews::ReviewState;
 use trunk_review::thread_state::ThreadState;
+
+use crate::cli::review::json::TargetJson;
 
 /// Additive evolution: fields and variants may appear and existing ones keep their
 /// meaning, save the one break `docs/review-cli.md` records for the review lifecycle.

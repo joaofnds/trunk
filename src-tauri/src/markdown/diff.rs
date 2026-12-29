@@ -1,9 +1,10 @@
-use super::block_diff::{MarkdownDiff, diff_markdown_blocks};
-use super::diff_request::MarkdownDiffRequest;
-use super::document::Document;
 use git2::Repository;
 use trunk_git::blob_reader::read_recorded_file_at;
 use trunk_git::error::{Code, TrunkError};
+
+use super::block_diff::{MarkdownDiff, diff_markdown_blocks};
+use super::diff_request::MarkdownDiffRequest;
+use super::document::Document;
 
 pub(crate) fn diff_markdown_file(
     repo: &Repository,

@@ -21,13 +21,15 @@ pub mod threads;
 pub mod visible;
 mod words;
 
-use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 use trunk_git::error::{Code, TrunkError};
 
-pub use opening::{open, verify_readable};
 use statements::Statements;
+
+pub use opening::{open, verify_readable};
 
 pub const DB_FILE: &str = "reviews.db";
 

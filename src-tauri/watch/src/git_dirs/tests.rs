@@ -1,10 +1,11 @@
 mod kind_cases;
 mod kinds;
 
+use trunk_git::test_repo::fixture;
+
 use super::{GitDirs, PathKind};
 use kind_cases::{in_the_common_dir_of_a_linked_worktree, in_the_git_dir};
 use kinds::{kind_in_common_dir_of_a_linked_worktree, kind_in_git_dir, linked_worktree};
-use trunk_git::test_repo::fixture;
 
 in_the_git_dir! {
     head_is_git_state: "HEAD" => Some(PathKind::GitState),

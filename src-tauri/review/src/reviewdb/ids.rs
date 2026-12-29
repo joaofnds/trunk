@@ -1,10 +1,12 @@
-use super::statements::Statements;
+use std::fmt;
+
 use rusqlite::Connection;
 use rusqlite::types::{FromSql, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
 use serde::{Deserialize, Serialize};
-use std::fmt;
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
+
+use super::statements::Statements;
 
 /// Crockford base32: the digits plus the letters, minus `I`, `L`, `O` and `U`.
 /// `I`/`L` read as `1` and `O` as `0`, which is what `normalize` folds; `U` is

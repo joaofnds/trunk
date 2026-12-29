@@ -1,12 +1,14 @@
 mod addresses;
 
+use std::fs;
+
+use trunk_git::rev_spec::RevSpec;
+use trunk_git::test_repo::fixture;
+
 use super::fixtures::{ChangedBlock, asking, asking_in, assert_has, diff_rows, file_rows};
 use crate::markdown::document::has_url_scheme;
 use crate::markdown::{MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
 use addresses::path_beside;
-use std::fs;
-use trunk_git::rev_spec::RevSpec;
-use trunk_git::test_repo::fixture;
 
 #[test]
 fn a_remote_image_keeps_its_own_address() {

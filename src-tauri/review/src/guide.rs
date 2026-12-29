@@ -1,9 +1,11 @@
+use std::path::Path;
+
+use trunk_git::shell_word::shell_word;
+
 use crate::doc::{
     COMMIT_OVERRIDE, FRESHNESS_RULE, GIT_READ_RULE, GIT_WRITE_BAN, PROVENANCE_RULE,
     UNCOMMITTED_DIFF, WATCH_STALE_DELAY,
 };
-use std::path::Path;
-use trunk_git::shell_word::shell_word;
 
 const TEMPLATE: &str = include_str!("guide.md");
 

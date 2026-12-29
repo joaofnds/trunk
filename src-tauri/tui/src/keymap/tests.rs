@@ -1,10 +1,10 @@
 mod key_cases;
 mod keys;
 
-use crate::app::{Action, Motion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use super::{action, prompt_action};
+use crate::app::{Action, Motion};
 use key_cases::{key_cases, prompt_key_cases};
 use keys::{alt, control, key, plain, shifted};
 

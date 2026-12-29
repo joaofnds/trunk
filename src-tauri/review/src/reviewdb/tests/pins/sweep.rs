@@ -1,8 +1,7 @@
-use crate::snapshot::SnapshotKind;
-use crate::{deletion, reviewdb, snapshot_pins};
-
 use crate::reviewdb::tests::fixtures::anchored_threads::SWEEP_NOW;
+use crate::snapshot::SnapshotKind;
 use crate::test_review::ReviewRepo;
+use crate::{deletion, reviewdb, snapshot_pins};
 
 #[test]
 fn the_sweep_reclaims_superseded_pins_nothing_anchors_to() {

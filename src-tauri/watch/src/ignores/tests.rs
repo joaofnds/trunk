@@ -5,12 +5,12 @@ use std::path::Path;
 
 use git2::{ErrorClass, Oid};
 use tempfile::TempDir;
+use trunk_git::index_entry::index_entry;
+use trunk_git::test_repo::{commit_files, fixture};
 
 use answers::{
     answers_for, ignored_by, ignores, ignoring_build_output, set_config, track, watching,
 };
-use trunk_git::index_entry::index_entry;
-use trunk_git::test_repo::{commit_files, fixture};
 
 #[test]
 fn a_file_under_an_ignored_directory_is_ignored() {

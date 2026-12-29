@@ -14,16 +14,16 @@ use trunk_git::error::{Code, TrunkError};
 use trunk_git::fetch::FetchPreflight;
 use trunk_git::remote_name::RemoteName;
 
-use clock::{Clock, Moment};
-use freshness::{Check, Freshness, FreshnessKey};
-use remote_checks::{Halt, RemoteChecks};
-pub use report::FetchReport;
-pub(crate) use report::{Outcome, RemoteOutcome};
-use worktrees::OpenWorktrees;
-
 use crate::remote_ops::{RemoteReservation, RemoteTarget};
 use crate::repo_path::RepoPath;
 use crate::state::{PublishedGraphs, RefVisibilityState, RepoSession, RepoState, RunningOp};
+use clock::{Clock, Moment};
+use freshness::{Check, Freshness, FreshnessKey};
+use remote_checks::{Halt, RemoteChecks};
+use worktrees::OpenWorktrees;
+
+pub use report::FetchReport;
+pub(crate) use report::{Outcome, RemoteOutcome};
 
 const DEFAULT_FETCH_INTERVAL: Duration = Duration::from_secs(60);
 const DEADLINE: Duration = Duration::from_secs(60);

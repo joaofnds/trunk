@@ -1,7 +1,7 @@
 use std::fmt::Write as FmtWrite;
-use ts_rs::TS;
 
 use serde::Serialize;
+use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(

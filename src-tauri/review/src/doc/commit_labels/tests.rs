@@ -1,5 +1,6 @@
-use crate::doc::tests::fixtures::{base, edit, labels};
 use trunk_git::commit_id::CommitId;
+
+use crate::doc::tests::fixtures::{base, edit, labels};
 
 #[test]
 fn a_commit_is_called_by_the_subject_it_was_added_under() {

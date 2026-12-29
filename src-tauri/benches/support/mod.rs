@@ -3,9 +3,10 @@
     reason = "cargo runs benches/support.rs as a benchmark of its own, and a benchmark that is a folder names this file by path, where the lint is silent"
 )]
 
-use criterion::Criterion;
 use std::path::PathBuf;
 use std::sync::OnceLock;
+
+use criterion::Criterion;
 
 static ROOT: OnceLock<PathBuf> = OnceLock::new();
 

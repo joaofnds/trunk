@@ -1,12 +1,14 @@
+use std::cell::OnceCell;
+use std::path::Path;
+
+use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use crate::content_pin;
 use crate::reviewdb::minted::Provenance;
 use crate::snapshot::{SnapshotKind, index_holds};
 use crate::working_files;
-use std::cell::OnceCell;
-use std::path::Path;
-use trunk_git::commit;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub(in crate::reviewdb) enum SnapshotStanding {

@@ -1,6 +1,5 @@
-use ts_rs::TS;
-
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::tailscale::{Mac, NoStatus, Status};
 

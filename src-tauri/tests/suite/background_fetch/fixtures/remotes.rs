@@ -1,6 +1,7 @@
+use std::path::PathBuf;
+
 use git2::{Oid, Repository};
 use serde_json::Value;
-use std::path::PathBuf;
 use trunk_git::test_repo::{by, commit_files_as, head_commit};
 use trunk_lib::repo_path::RepoPath;
 

@@ -9,12 +9,12 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager, Runtime, Webview, Window};
 use trunk_git::environment::Environment;
 
-pub(crate) use instance::let_go_at_exit;
+use crate::idle::Idle;
 use instance::{IDLE_LIMIT, INSTANCE_DIR};
-pub(crate) use native::stand_apart;
 use page::{Page, WEBVIEW};
 
-use crate::idle::Idle;
+pub(crate) use instance::let_go_at_exit;
+pub(crate) use native::stand_apart;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 

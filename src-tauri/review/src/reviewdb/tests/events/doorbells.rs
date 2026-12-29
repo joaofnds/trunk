@@ -1,7 +1,6 @@
 use std::os::unix::net::UnixStream;
 
 use crate::reviewdb::events::{self, StoreEvent};
-
 use crate::reviewdb::tests::fixtures::full_queue::FullQueue;
 use crate::reviewdb::tests::fixtures::store_feed::{
     StoreFeed, bound_socket, only_socket, ring_dir,

@@ -1,9 +1,8 @@
 mod cases;
 mod signatures;
 
-use signatures::{swappable_in, swappable_in_the_workspace};
-
 use cases::finds;
+use signatures::{swappable_in, swappable_in_the_workspace};
 
 #[test]
 fn no_shipped_function_takes_arguments_a_call_could_swap() {

@@ -1,11 +1,11 @@
+mod refusal;
+mod version;
+
 use crate::changed_run::ChangedRun;
 use crate::diff::new_diff_options;
 use crate::error::TrunkError;
 use crate::history_start::HistoryStart;
 use crate::widen;
-
-mod refusal;
-mod version;
 
 pub(crate) use refusal::MAX_LINES;
 pub(crate) use refusal::MAX_TEXT_BYTES;

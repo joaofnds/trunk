@@ -4,6 +4,9 @@ use std::fs;
 
 use git2::Repository;
 
+use super::RemovalRisk;
+use crate::index_entry::index_entry;
+use crate::test_repo::{HeldBranch, HeldMode, head_commit};
 use fixtures::{
     assert_goes_only_on_the_go_ahead, assert_warns_of, locked_because,
     locked_by_a_file_that_will_not_read, locked_with_submodules_in_both_places,
@@ -11,10 +14,6 @@ use fixtures::{
     with_an_index_that_will_not_read, with_an_untracked_file,
     with_the_files_of_a_submodule_in_its_records,
 };
-
-use super::RemovalRisk;
-use crate::index_entry::index_entry;
-use crate::test_repo::{HeldBranch, HeldMode, head_commit};
 
 mod a_worktree_with_an_edited_file {
     use super::*;

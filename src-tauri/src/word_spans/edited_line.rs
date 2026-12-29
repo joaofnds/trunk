@@ -1,9 +1,10 @@
-use super::WordSpan;
-use super::shared_ends::SharedEnds;
-use super::whitespace::ChangedWhitespace;
 use std::ops::Range;
 
 use trunk_git::widen;
+
+use super::WordSpan;
+use super::shared_ends::SharedEnds;
+use super::whitespace::ChangedWhitespace;
 
 const GAP_BRIDGE_MAX: u32 = 2;
 

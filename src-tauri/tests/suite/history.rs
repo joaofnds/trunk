@@ -1,8 +1,9 @@
-use crate::common::context::TestContext;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::Code;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::MatchType;
+
+use crate::common::context::TestContext;
 
 #[test]
 fn a_search_names_the_parts_of_each_commit_that_matched_newest_first() {

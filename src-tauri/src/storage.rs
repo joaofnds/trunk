@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
+
 use trunk_git::error::{Code, TrunkError};
 
 /// `rename` is only atomic within a filesystem, so the tmp file lives next to the target.

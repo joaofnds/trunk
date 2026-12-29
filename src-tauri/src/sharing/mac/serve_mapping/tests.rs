@@ -1,6 +1,7 @@
+use trunk_git::error::Code;
+
 use super::*;
 use crate::sharing::agent::TARGET;
-use trunk_git::error::Code;
 
 #[test]
 fn a_port_serve_maps_to_trunks_listener_reads_as_its_target() {

@@ -1,7 +1,8 @@
-use git2::build::CheckoutBuilder;
-use git2::{Commit, Oid};
 use std::fmt::Write as _;
 use std::path::Path;
+
+use git2::build::CheckoutBuilder;
+use git2::{Commit, Oid};
 
 use super::{Repo, Signature};
 

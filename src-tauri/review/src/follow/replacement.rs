@@ -1,11 +1,13 @@
-use super::lines::first_parent_tree;
-use git2::{Commit, Oid, Repository};
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 use std::sync::Arc;
+
+use git2::{Commit, Oid, Repository};
 use trunk_git::commit::{self, Signature};
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
+
+use super::lines::first_parent_tree;
 
 /// A reword keeps the author, the second and the patch-id.
 ///

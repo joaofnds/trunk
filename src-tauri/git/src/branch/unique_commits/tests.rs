@@ -1,13 +1,12 @@
 mod fixtures;
 
-use fixtures::{detached_two_ahead, left_for, left_for_a_ref, only_on_feature};
-
 use super::commits_only_on;
 use crate::error::Code;
 use crate::test_repo::histories::{feature_ahead, feature_two_ahead, one_commit};
 #[cfg(unix)]
 use crate::test_repo::interrupted::stop_rebasing_to_edit;
 use crate::test_repo::{TestRepository, branch, git};
+use fixtures::{detached_two_ahead, left_for, left_for_a_ref, only_on_feature};
 
 #[test]
 fn counts_the_commits_no_other_ref_holds() {

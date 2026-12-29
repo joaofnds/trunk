@@ -1,3 +1,9 @@
+mod host_name;
+mod launchd;
+mod listener_port;
+mod program;
+mod serve_mapping;
+
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -16,12 +22,6 @@ use launchd::Launchd;
 use listener_port::ListenerPort;
 use program::{ran, succeeded, unanswered};
 use serve_mapping::mapped_to;
-
-mod host_name;
-mod launchd;
-mod listener_port;
-mod program;
-mod serve_mapping;
 
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 

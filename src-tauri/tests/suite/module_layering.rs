@@ -2,7 +2,6 @@ mod crate_modules;
 mod rings;
 
 use crate_modules::{CrateModules, names_in};
-
 use rings::{code_names_paths, modules_form_no_ring, path, rings_of};
 
 modules_form_no_ring! {

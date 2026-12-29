@@ -1,10 +1,12 @@
-use super::statements::Statements;
-use super::{DB_FILE, Store, revision, schema, sqlite_error};
-use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
+
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use trunk_git::error::{Code, TrunkError};
+
+use super::statements::Statements;
+use super::{DB_FILE, Store, revision, schema, sqlite_error};
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 

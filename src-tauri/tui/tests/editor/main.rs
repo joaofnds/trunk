@@ -4,8 +4,9 @@ mod terminal_app;
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
-use interruptions::interrupted_editor_cases;
 use rustix::process::Signal;
+
+use interruptions::interrupted_editor_cases;
 use terminal_app::{
     ENTERS_ITS_SCREEN, Editor, LEAVES_ITS_SCREEN, SHOWS_THE_CURSOR, TerminalApp, Waited, includes,
 };

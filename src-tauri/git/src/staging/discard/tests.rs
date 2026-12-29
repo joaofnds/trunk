@@ -1,6 +1,10 @@
 mod batches;
 mod restored_modes;
 
+use std::fs;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::Path;
+
 use super::{DiscardBatch, EmptyParent, Entry};
 use crate::diff::hunks_of;
 use crate::error::Code;
@@ -9,9 +13,6 @@ use crate::staging::selected_lines::SelectedLines;
 use crate::test_repo::{HeldMode, commit_files, fixture};
 use batches::{restore_from_index, select};
 use restored_modes::Tool;
-use std::fs;
-use std::os::unix::fs::{PermissionsExt, symlink};
-use std::path::Path;
 
 #[test]
 fn a_replacement_during_hunk_publication_reports_a_stale_diff() {

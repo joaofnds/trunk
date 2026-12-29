@@ -1,6 +1,7 @@
+use trunk_git::widen;
+
 use super::LET_LINE;
 use crate::file_diff::highlighting::tests::shown::{added, highlighted, new_side, syntax_classes};
-use trunk_git::widen;
 
 pub(super) fn rust_file(count: u32) -> String {
     vec![LET_LINE; widen::index(count)].join("\n")

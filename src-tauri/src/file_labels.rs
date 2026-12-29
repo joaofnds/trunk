@@ -1,18 +1,20 @@
-use crate::activity::{Activity, ActivityState};
-use crate::data_folder;
-use crate::event::Event;
-use crate::preferences::Preferences;
-use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
 };
+
+use serde::{Deserialize, Serialize};
 use tauri::{
     App, AppHandle, Manager, Runtime,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Submenu, SubmenuBuilder},
 };
 use trunk_git::error::TrunkError;
 use ts_rs::TS;
+
+use crate::activity::{Activity, ActivityState};
+use crate::data_folder;
+use crate::event::Event;
+use crate::preferences::Preferences;
 
 const KEY: &str = "file_label_style";
 

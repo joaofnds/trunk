@@ -1,5 +1,6 @@
-use super::*;
 use trunk_git::test_repo::{by, commit_files, fixture, head_commit};
+
+use super::*;
 
 #[test]
 fn a_stash_shows_as_a_stash_whatever_the_store_says() {

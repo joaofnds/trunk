@@ -1,13 +1,15 @@
+use std::io::{self, Read};
+use std::path::Path;
+
+use cap_fs_ext::{DirExt, MetadataExt};
+use cap_std::fs::{Dir, Metadata};
+use git2::FileMode;
+
 use super::without_links::{ValidatedRelativePath, io_error, open_regular_file, read_link};
 use crate::error::TrunkError;
 use crate::file_mode;
 use crate::git_path::GitPath;
 use crate::repository::working_tree;
-use cap_fs_ext::{DirExt, MetadataExt};
-use cap_std::fs::{Dir, Metadata};
-use git2::FileMode;
-use std::io::{self, Read};
-use std::path::Path;
 
 pub struct ResolutionFile {
     pub bytes: Vec<u8>,

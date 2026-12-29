@@ -1,6 +1,7 @@
+use trunk_git::test_repo::{by, commit_beside};
+
 use super::*;
 use crate::state::fixture::{author, capture_repository, read_while_refs_move};
-use trunk_git::test_repo::{by, commit_beside};
 
 #[test]
 fn a_capture_retries_until_refs_stop_changing() {

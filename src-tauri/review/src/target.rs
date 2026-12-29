@@ -1,6 +1,7 @@
+use trunk_git::commit_id::CommitId;
+
 use crate::anchor::Anchor;
 use crate::content_pin::{ContentPin, Selection};
-use trunk_git::commit_id::CommitId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {

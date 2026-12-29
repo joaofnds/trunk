@@ -1,3 +1,9 @@
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::super::ids::ThreadId;
 use super::generation::Looked;
 use crate::reviewdb::anchor;
@@ -6,10 +12,6 @@ use crate::reviewdb::repo_key;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::stored_commit::StoredCommit;
 use crate::target::Target;
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 pub(super) struct Marked {
     pub(super) id: ThreadId,

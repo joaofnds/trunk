@@ -1,6 +1,7 @@
+use tempfile::TempDir;
+
 use super::*;
 use crate::reviewdb::test_store::{count_reviews, insert_review};
-use tempfile::TempDir;
 
 #[test]
 fn opens_migrates_and_reopens() {

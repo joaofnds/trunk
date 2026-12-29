@@ -1,10 +1,11 @@
 mod answers;
 mod entries;
 
+use serde_json::{Value, json};
+
 use super::*;
 use answers::{folder, listed, subfolder};
 use entries::{entries_and_dropped, entry};
-use serde_json::{Value, json};
 
 #[test]
 fn each_subfolder_is_named_on_its_machine_newest_first() {

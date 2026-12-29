@@ -1,11 +1,11 @@
 use tauri::State;
 use trunk_git::commit_id::CommitId;
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
 use crate::repo_path::RepoPath;
 use crate::state::{CommitStatsCache, PublishedGraphs, RepoState};
-use trunk_git::diff_stat::DiffStat;
 
 #[tauri::command]
 pub(crate) async fn commit_stat(

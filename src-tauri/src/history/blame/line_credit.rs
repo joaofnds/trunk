@@ -1,12 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::line_origin::{LineOrigin, Refusal, UncommittedChange};
+use ts_rs::TS;
 
 use crate::history::blame::{
     BlameCommit, BlameQuery, BlameRun, Credit, Detection, FileAtCommit, IgnoreLists,

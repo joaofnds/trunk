@@ -1,6 +1,8 @@
-use std::sync::Arc;
-use trunk_git::error::Code;
+mod queued;
 
+use std::sync::Arc;
+
+use trunk_git::error::Code;
 use trunk_git::graph_input::{GraphSource, RefVisibility};
 
 use super::*;
@@ -10,8 +12,6 @@ use crate::state::fixture::{
     HeldRebuild, activity, cache_holding, capture_repository, oid, read_undisturbed,
     read_while_refs_move, tagged_graph, two_root_source_with_topic_tip,
 };
-
-mod queued;
 
 #[test]
 fn a_rebuild_lays_out_under_the_visibility_set_for_the_path() {

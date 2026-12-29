@@ -5,11 +5,10 @@ mod refusals;
 
 use std::fs;
 
-use fixtures::{assert_kept_while_unreadable, name_each_other_by_relative_paths};
-
 use super::BranchHold;
 use crate::test_repo::histories::one_commit;
 use crate::test_repo::{HeldBranch, Session, TestRepository, git};
+use fixtures::{assert_kept_while_unreadable, name_each_other_by_relative_paths};
 
 #[test]
 fn a_branch_no_worktree_uses_is_not_held() {

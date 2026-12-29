@@ -1,6 +1,7 @@
+use trunk_git::rev_spec::RevSpec;
+
 use super::asking;
 use crate::markdown::{MarkdownDiff, MarkdownDiffRequest, MarkdownRow, diff_markdown_blocks};
-use trunk_git::rev_spec::RevSpec;
 
 pub(crate) fn diff_md(before: &str, after: &str) -> MarkdownDiff {
     diff_markdown_blocks(before, after, &edit_of_a_document())

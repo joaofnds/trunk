@@ -1,5 +1,6 @@
-use socket2::{Domain, SockAddr, Socket, Type};
 use std::path::{Path, PathBuf};
+
+use socket2::{Domain, SockAddr, Socket, Type};
 
 /// Short on purpose: unix socket paths cap near 104 bytes on macOS.
 const RING_DIR: &str = "w";

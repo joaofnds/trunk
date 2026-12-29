@@ -2,11 +2,12 @@ use std::iter;
 use std::ops::Range;
 use std::str::Chars;
 
-use crate::syntax::SyntaxToken;
-use crate::word_spans::WordSpan;
 use serde::{Deserialize, Serialize};
 use trunk_git::widen;
 use ts_rs::TS;
+
+use crate::syntax::SyntaxToken;
+use crate::word_spans::WordSpan;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq, Eq, TS)]
 pub struct MergedSpan {

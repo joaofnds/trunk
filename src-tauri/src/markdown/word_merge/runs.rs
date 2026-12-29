@@ -1,5 +1,6 @@
-use super::units::Unit;
 use std::ops::Range;
+
+use super::units::Unit;
 
 pub(super) struct Run {
     pub(super) rewritten: bool,

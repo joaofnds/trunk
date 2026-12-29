@@ -2,11 +2,12 @@
 //! own length however many of its rows changed, and no change can move or rewrite the
 //! element another one is looking for.
 
+use std::fmt::Write;
+use std::ops::Range;
+
 use super::super::blocks::{Container, Leaf};
 use super::super::mark::Mark;
 use crate::markup::FOLD_NOTE_CLASS;
-use std::fmt::Write;
-use std::ops::Range;
 
 pub(super) struct ContainerCopy<'a> {
     html: &'a str,

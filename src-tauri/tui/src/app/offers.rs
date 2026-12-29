@@ -1,7 +1,6 @@
+use super::{Action, App, Edit, Focus, Job};
 use crate::detail::{Changeset, Group};
 use crate::staging::{Part, Staging};
-
-use super::{Action, App, Edit, Focus, Job};
 
 impl App {
     #[must_use]

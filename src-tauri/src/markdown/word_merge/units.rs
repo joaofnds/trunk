@@ -1,7 +1,8 @@
-use super::super::tokens::{TagClass, Token, classify_tag, tag_name};
-use super::strip_asset_rev;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
+
+use super::super::tokens::{TagClass, Token, classify_tag, tag_name};
+use super::strip_asset_rev;
 
 /// A word that only lost its bold is a different unit.
 ///

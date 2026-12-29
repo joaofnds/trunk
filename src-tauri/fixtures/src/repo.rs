@@ -1,14 +1,14 @@
-use std::path::{Path, PathBuf};
-
-use git2::{Commit, Oid, Repository, RepositoryInitOptions};
-
-use crate::one_pack::in_one_pack;
-
 mod identity;
 mod merge;
 mod refs;
 mod remotes;
 mod stash;
+
+use std::path::{Path, PathBuf};
+
+use git2::{Commit, Oid, Repository, RepositoryInitOptions};
+
+use crate::one_pack::in_one_pack;
 
 pub use identity::{Identity, Signature};
 pub use merge::MergeDidNotConflict;

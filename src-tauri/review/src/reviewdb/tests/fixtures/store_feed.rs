@@ -1,7 +1,6 @@
 use std::path::{Path, PathBuf};
 
 use crate::reviewdb::events::{StoreEvent, StoreEvents, subscribe};
-
 use crate::test_review::ReviewRepo;
 
 pub(crate) struct StoreFeed(StoreEvents);

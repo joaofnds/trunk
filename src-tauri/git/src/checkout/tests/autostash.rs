@@ -1,7 +1,5 @@
 mod edits;
 
-use edits::{CONFLICTING, FITTED, FITTING, STASHED, named, stashes};
-
 use crate::branch::{check_out, create};
 use crate::checkout::commit;
 use crate::error::Code;
@@ -14,6 +12,7 @@ use crate::test_repo::histories::{feature_changing_the_last_line_of_a, with_a_mo
 #[cfg(unix)]
 use crate::test_repo::told_of_the_failed_hook;
 use crate::test_repo::{ChangedPaths, branch, stage, stage_path};
+use edits::{CONFLICTING, FITTED, FITTING, STASHED, named, stashes};
 
 #[test]
 fn an_edit_in_the_way_comes_along() {

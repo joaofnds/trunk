@@ -1,8 +1,10 @@
 mod written_lines;
 
-use super::*;
-use serde_json::json;
 use std::time::Duration;
+
+use serde_json::json;
+
+use super::*;
 use written_lines::{arguments, parsed};
 
 #[test]

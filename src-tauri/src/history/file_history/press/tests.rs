@@ -1,14 +1,15 @@
 mod presses;
 
-use super::*;
-use crate::history::file_history::test_edits::{committed, write};
 use git2::Oid;
-use presses::{changes, pressed, query, start};
 use trunk_git::error::Code;
 use trunk_git::shown_file::ShownFile;
 use trunk_git::test_repo::{
     by, commit_files_as, fixture, head_commit, merging_into_a_rename, stage, stage_move,
 };
+
+use super::*;
+use crate::history::file_history::test_edits::{committed, write};
+use presses::{changes, pressed, query, start};
 
 #[test]
 fn follows_a_commits_lines_from_that_commit() {

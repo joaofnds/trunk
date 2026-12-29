@@ -1,9 +1,8 @@
 mod cases;
 mod steps;
 
-use steps::{misused_steps_in, misused_steps_in_the_workspace};
-
 use cases::finds;
+use steps::{misused_steps_in, misused_steps_in_the_workspace};
 
 #[test]
 fn every_step_of_a_shipped_chain_only_transforms_a_value() {

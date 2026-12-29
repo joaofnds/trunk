@@ -1,10 +1,10 @@
 mod dispatched_commands;
 
-use crate::commands::{Declared, command_sites};
 use trunk_lib::commands::registry;
 
 use crate::classification::fixtures::named_sets::sets_naming;
 use crate::classification::fixtures::parameters::named_strings;
+use crate::commands::{Declared, command_sites};
 use dispatched_commands::{commands_dispatched_by_hand, left_unrouted};
 
 const COMMAND_SETS: [(&str, &[&str]); 3] = [

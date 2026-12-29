@@ -1,5 +1,4 @@
 use crate::reviewdb;
-
 use crate::test_context::TestContext;
 
 /// `SQLite` takes no other write while this is held.

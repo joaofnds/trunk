@@ -1,5 +1,3 @@
-use criterion::criterion_group;
-
 mod code_file;
 mod drafts;
 mod large_file;
@@ -8,6 +6,8 @@ mod repos;
 #[path = "../support/mod.rs"]
 mod support;
 mod working_tree;
+
+use criterion::criterion_group;
 
 criterion_group!(
     benches,

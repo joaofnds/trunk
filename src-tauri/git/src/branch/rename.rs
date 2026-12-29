@@ -1,10 +1,9 @@
 use git2::BranchType;
 
+use super::settings_edit::SettingsEdit;
 use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 use crate::refs;
-
-use super::settings_edit::SettingsEdit;
 
 /// # Errors
 ///

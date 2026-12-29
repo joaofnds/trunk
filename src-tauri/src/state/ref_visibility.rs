@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::repo_path::RepoPath;
 use trunk_git::graph_input::RefVisibility;
+
+use crate::repo_path::RepoPath;
 
 #[derive(Default)]
 pub struct RefVisibilityState(pub(super) Arc<Mutex<HashMap<RepoPath, RefVisibility>>>);

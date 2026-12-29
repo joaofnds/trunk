@@ -1,3 +1,7 @@
+use std::io::{self, Read, Seek, Write};
+
+use cap_std::fs::{Dir, File, Permissions};
+
 use super::without_links::{
     ValidatedRelativePath, io_error, no_link_open_options, open_parent, open_regular_file,
     open_regular_file_with,
@@ -5,8 +9,6 @@ use super::without_links::{
 use crate::error::{Code, TrunkError};
 use crate::git_path::GitPath;
 use crate::widen;
-use cap_std::fs::{Dir, File, Permissions};
-use std::io::{self, Read, Seek, Write};
 
 pub struct WorkingTreeEdit<'a> {
     directory: Dir,

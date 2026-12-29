@@ -1,7 +1,8 @@
+use git2::ErrorCode;
+
 use crate::error::{Code, TrunkError};
 use crate::graph::grafts::Grafts;
 use crate::setting;
-use git2::ErrorCode;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefState {

@@ -1,4 +1,5 @@
 use std::path::Path;
+
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::{git_path, index_name};
 use trunk_git::sparse_checkout;

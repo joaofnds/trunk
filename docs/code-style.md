@@ -51,6 +51,7 @@ check in the same commit and give it the case it got wrong.
 | Rule | Checked by |
 |------|------------|
 | A file past 300 lines holds a second concept until someone shows it does not. It may not grow by another 50 unless `scripts/ratchet.json` is raised in a commit that says why. | `scripts/long-files.ts`, through `just ratchet` |
+| A Rust file opens with its modules, then imports from the standard library, from other crates and from its own, with an empty line between the groups. | `src-tauri/tests/suite/import_order.rs` |
 | A Rust file reads from the top down, each helper below the function that calls it. | `src-tauri/tests/suite/reading_order.rs` |
 | Rust tests are in a file of their own. | `just ratchet` |
 | What a test needs besides its cases is in a file named after what it speaks of. | `just ratchet` |

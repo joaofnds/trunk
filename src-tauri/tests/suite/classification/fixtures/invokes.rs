@@ -1,5 +1,6 @@
-use crate::commands::tokens_of;
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
+
+use crate::commands::tokens_of;
 
 pub(crate) fn functions_given_the_invoke(source: &str) -> Vec<String> {
     let mut found = Vec::new();

@@ -1,5 +1,10 @@
+mod opening;
+
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap};
+
+use trunk_git::diff::Origin;
+use trunk_git::widen;
 
 use self::opening::Source;
 use super::side_content::SideContent;
@@ -8,10 +13,6 @@ use super::{DiffHunk, DiffLine, FileDiff};
 use crate::syntax::{FileName, SyntaxToken};
 use crate::word_spans::WordDiffBudget;
 use crate::{parallel, syntax};
-use trunk_git::diff::Origin;
-use trunk_git::widen;
-
-mod opening;
 
 /// On the lines a side's windows parse together, not on how deep the deepest one sits. A
 /// TypeScript or Rust side at the cap takes 70 to 210 ms on an M5 Pro.

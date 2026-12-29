@@ -1,6 +1,7 @@
-use crate::serve::wire::RefusalCode;
 use serde_json::{Value, json};
 use trunk_git::error::{Code, TrunkError};
+
+use crate::serve::wire::RefusalCode;
 
 pub(super) fn mismatch() -> Value {
     rejection(

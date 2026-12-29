@@ -1,3 +1,7 @@
+mod hidden_whitespace;
+mod hunk;
+pub mod renames;
+
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -6,14 +10,10 @@ use crate::git_path::GitPath;
 use crate::head;
 use crate::intent_to_add;
 use crate::working_tree_diff::index_to_working_tree;
-
-mod hidden_whitespace;
-mod hunk;
-pub mod renames;
+use renames::{Sides, paired_diff};
 
 pub use hidden_whitespace::hidden_whitespace_changes;
 pub use hunk::{Hunk, Line, Origin, PatchFile, hunks_of};
-use renames::{Sides, paired_diff};
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]

@@ -1,9 +1,10 @@
 mod requests;
 
+use trunk_git::rev_spec::RevSpec;
+
 use super::{CAPACITY, MarkdownDiffCache};
 use crate::markdown::MarkdownDiffRequest;
 use requests::{between_commits, keep};
-use trunk_git::rev_spec::RevSpec;
 
 #[test]
 fn a_diff_between_two_commits_is_kept() {

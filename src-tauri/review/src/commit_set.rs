@@ -2,7 +2,6 @@ mod edit;
 
 pub use edit::{add, add_range, remove};
 
-use crate::reviewdb::ids::ReviewId;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -15,6 +14,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::graph_layout::{GraphCommit, GraphResult, RefLabel};
 use ts_rs::TS;
 
+use crate::reviewdb::ids::ReviewId;
 use crate::reviewdb::{commits, minted, snapshots};
 
 #[derive(Debug, Default)]

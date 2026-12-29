@@ -1,8 +1,9 @@
+use std::fs;
+
 use crate::line_origin::{Refusal, Version};
 use crate::shown_file::test_sides::{commit_beside_head, held, merge, origins, refusal};
 use crate::shown_file::{ShownFile, version_of};
 use crate::test_repo::{commit_files, conflict, fixture, head_commit, stage};
-use std::fs;
 
 #[test]
 fn holds_a_merged_in_line_by_merge_head() {

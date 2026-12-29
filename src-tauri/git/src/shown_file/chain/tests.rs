@@ -1,6 +1,8 @@
 mod merges;
 mod special_modes;
 
+use std::path::Path;
+
 use crate::line_origin::{LineOrigin, UncommittedChange};
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
@@ -10,7 +12,6 @@ use crate::shown_file::test_sides::{
 use crate::test_repo::{
     commit_beside, commit_files, fixture, head_commit, skip_worktree, stage, stage_move, write_file,
 };
-use std::path::Path;
 
 #[test]
 fn holds_every_line_of_a_commit_on_that_commit() {

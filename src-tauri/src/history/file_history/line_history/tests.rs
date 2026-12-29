@@ -1,8 +1,9 @@
 mod records;
 
+use trunk_git::error::Code;
+
 use super::*;
 use records::{changes_in, record};
-use trunk_git::error::Code;
 
 const LEO: &str = "1111111111111111111111111111111111111111";
 const MIA: &str = "2222222222222222222222222222222222222222";

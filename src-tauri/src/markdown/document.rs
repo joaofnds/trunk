@@ -1,10 +1,10 @@
 use comrak::nodes::{AstNode, NodeValue};
 use percent_encoding::percent_decode_str;
+use trunk_git::git_path::GitPath;
 use trunk_git::rev_spec::RevSpec;
 
 use crate::asset::Asset;
 use crate::repo_path::RepoPath;
-use trunk_git::git_path::GitPath;
 
 #[derive(Clone, Copy)]
 pub(super) struct Document<'a> {

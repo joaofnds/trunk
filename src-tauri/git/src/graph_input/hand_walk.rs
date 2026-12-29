@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
+use git2::Oid;
+
 use super::{CommitFacts, GraphSource, RefVisibility};
 use crate::graph_layout::{RefLabel, RefType};
 use crate::placement::PlacementInput;
-use git2::Oid;
 
 /// No lane of a walk here takes it, so a row that still shows it was never recoloured.
 pub(crate) const CAPTURED_COLOR: usize = 99;

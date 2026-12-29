@@ -1,12 +1,14 @@
 //! Reads the index and never the working tree, which is what keeps untracked and ignored
 //! files out of the file finder.
 
+use std::collections::{BTreeSet, HashSet};
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::error::TrunkError;
 use crate::git_path::{GitPath, ShownPath};
 use crate::status::{DIRTY_BITS, Entries, dirty_status_options};
-use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashSet};
-use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct TrackedFile {

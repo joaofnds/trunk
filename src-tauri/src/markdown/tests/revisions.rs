@@ -1,13 +1,15 @@
 mod renames;
 
-use super::fixtures::{ChangedBlock, asking_in, assert_has, file_rows, kinds, words};
-use crate::markdown::MarkdownDiffRequest;
 use std::fs;
+
 use trunk_git::blob_reader::test_repo::with_three_revs;
 use trunk_git::rev_spec::RevSpec;
 use trunk_git::test_repo::{commit_files, fixture, head_commit, stage, stage_move};
 #[cfg(unix)]
 use trunk_git::test_repo::{replace_with_a_link, stage_link};
+
+use super::fixtures::{ChangedBlock, asking_in, assert_has, file_rows, kinds, words};
+use crate::markdown::MarkdownDiffRequest;
 
 const DOCUMENT: &str = "# Title\n\nfirst paragraph\n\nsecond paragraph\n";
 

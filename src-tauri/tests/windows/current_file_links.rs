@@ -2,6 +2,7 @@ mod refusals;
 
 use std::fs;
 use std::process::Command;
+
 use trunk_git::test_repo::fixture_with_a_staged_file;
 
 use refusals::assert_current_file_is_refused;

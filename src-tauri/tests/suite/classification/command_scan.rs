@@ -1,7 +1,6 @@
-use crate::commands::{Declared, declared_commands};
-
 use crate::classification::fixtures::invokes::functions_given_the_invoke;
 use crate::classification::fixtures::parameters::named_strings;
+use crate::commands::{Declared, declared_commands};
 
 #[test]
 fn the_command_scan_reads_a_command_past_its_other_attributes_and_its_visibility() {

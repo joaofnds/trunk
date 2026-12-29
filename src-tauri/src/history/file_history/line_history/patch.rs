@@ -1,8 +1,9 @@
-use super::FollowedLines;
-use crate::history::file_history::malformed;
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
 use trunk_git::quoted_path::unquote;
+
+use super::FollowedLines;
+use crate::history::file_history::malformed;
 
 pub(super) struct Patch {
     /// None where the commit added the file.

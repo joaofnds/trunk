@@ -1,7 +1,8 @@
-use super::block_diff::MarkdownDiff;
-use super::diff_request::MarkdownDiffRequest;
 use std::collections::HashMap;
 use std::sync::Mutex;
+
+use super::block_diff::MarkdownDiff;
+use super::diff_request::MarkdownDiffRequest;
 
 const CAPACITY: usize = 128;
 

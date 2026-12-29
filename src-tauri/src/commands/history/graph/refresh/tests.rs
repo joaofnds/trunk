@@ -1,8 +1,9 @@
 mod published_repository;
 
+use trunk_git::test_repo::delete_loose_object;
+
 use super::*;
 use published_repository::PublishedRepository;
-use trunk_git::test_repo::delete_loose_object;
 
 const NOTHING_SHOWN: GraphRevision = GraphRevision::numbered(0);
 

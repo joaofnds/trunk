@@ -2,7 +2,6 @@ mod calls;
 mod cases;
 
 use calls::{bare_flags_in, bare_flags_in_the_workspace};
-
 use cases::finds;
 
 #[test]

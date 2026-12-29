@@ -1,8 +1,7 @@
 mod delta;
 
-use trunk_git::error::Code;
-
 use serde_json::{Map, json};
+use trunk_git::error::Code;
 
 use super::connection::rejection;
 use super::refused::not_connected;

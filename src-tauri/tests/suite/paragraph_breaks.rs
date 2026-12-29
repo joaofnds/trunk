@@ -2,10 +2,9 @@ mod cases;
 mod crowded;
 mod unbroken;
 
+use cases::{finds, finds_unbroken};
 use crowded::{crowded_in, crowded_in_the_workspace};
 use unbroken::{unbroken_in, unbroken_in_the_workspace};
-
-use cases::{finds, finds_unbroken};
 
 #[test]
 fn an_empty_line_follows_every_early_return_and_stands_over_every_result() {

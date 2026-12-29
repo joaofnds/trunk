@@ -1,9 +1,10 @@
+use comrak::nodes::{AstNode, ListType, NodeValue};
+
 use super::code::Code;
 use super::document::Document;
 use super::legibility::shows_nothing;
 use super::rendering::{build_options, format_node, render_code};
 use crate::markup::Markup;
-use comrak::nodes::{AstNode, ListType, NodeValue};
 
 pub(super) struct Block {
     pub(super) kind: String,

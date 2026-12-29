@@ -5,14 +5,16 @@
 //! sets it with the thread. Only a snapshot that has been anchored since, and whose
 //! threads are gone, may be swept.
 
+use std::collections::HashSet;
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::repo_key;
 use super::statements::Statements;
 use super::stored_commit::StoredCommit;
-use rusqlite::Connection;
-use std::collections::HashSet;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 /// Reverting the working tree to an earlier state hands the same oid out again, and a
 /// stale `anchored = 1` would let the sweep reclaim the pin of a submit in flight.

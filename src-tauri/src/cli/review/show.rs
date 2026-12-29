@@ -1,11 +1,13 @@
-use super::output::print;
 use std::io::Write;
 use std::path::Path;
+
 use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::doc::{self, CheckoutPaths, ReviewDoc, Shown};
 use trunk_review::reviewdb::{Store, visible};
+
+use super::output::print;
 
 pub(super) fn show(
     store: &Store,

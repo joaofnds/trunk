@@ -1,8 +1,9 @@
 mod searches;
 
+use std::path::Path;
+
 use crate::shipped_code::shipped_files;
 use searches::searches_for_a_conflict_in_text;
-use std::path::Path;
 
 #[test]
 fn a_search_for_a_conflict_in_text_is_found() {

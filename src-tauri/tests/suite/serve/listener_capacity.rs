@@ -1,7 +1,8 @@
+use std::io::Read;
+
 use crate::common::serve::listener::Deadlines;
 use crate::serve::fixtures::server::OWNER;
 use crate::serve::fixtures::server::harness;
-use std::io::Read;
 
 #[test]
 fn a_listener_running_as_many_sessions_as_it_may_turns_the_next_upgrade_away() {

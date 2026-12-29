@@ -5,12 +5,13 @@ mod driven_session;
 
 use std::time::Duration;
 
-use crate::common::serve::answer::{Answer, refused};
-use commands::four_commands;
-use driven_session::{beat, serve, serve_unread, serve_what};
 use serde_json::{Value, json};
 use tauri::Emitter;
 use trunk_lib::serve::{Application, Limits};
+
+use crate::common::serve::answer::{Answer, refused};
+use commands::four_commands;
+use driven_session::{beat, serve, serve_unread, serve_what};
 
 const COMMANDS: &[&[&str]] = &[&["echoes", "held", "panics", "announces"]];
 

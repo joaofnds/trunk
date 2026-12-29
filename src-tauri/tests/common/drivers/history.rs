@@ -1,11 +1,13 @@
-use crate::common::context::TestContext;
 use std::collections::HashMap;
+
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::RefVisibility;
 use trunk_git::search::{SearchResult, search};
 use trunk_lib::commands::history;
+
+use crate::common::context::TestContext;
 
 impl TestContext {
     pub(crate) fn search_commits(&self, query: &str) -> Vec<SearchResult> {

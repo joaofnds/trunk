@@ -5,17 +5,19 @@ mod compare;
 #[cfg(unix)]
 mod snapshot;
 
+use std::io::Write;
+use std::path::Path;
+
+use trunk_git::error::{Code, TrunkError};
+use trunk_review::reviewdb::Store;
+#[cfg(unix)]
+use trunk_review::reviewdb::ids::ReviewId;
+
 use super::output::Format;
 #[cfg(unix)]
 use super::output::print;
 #[cfg(unix)]
 use change::WatchChange;
-use std::io::Write;
-use std::path::Path;
-use trunk_git::error::{Code, TrunkError};
-use trunk_review::reviewdb::Store;
-#[cfg(unix)]
-use trunk_review::reviewdb::ids::ReviewId;
 
 /// # Errors
 ///

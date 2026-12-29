@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::commit_labels::CommitLabels;
 use crate::channel::Channel;
 use crate::reviewdb::ids::{ReviewId, ThreadId};
@@ -5,7 +7,6 @@ use crate::reviewdb::replies::Reply;
 use crate::reviewdb::threads::Thread;
 use crate::target::Target;
 use crate::thread_state::ThreadState;
-use std::path::PathBuf;
 
 pub(crate) struct RenderInput {
     pub review_id: ReviewId,

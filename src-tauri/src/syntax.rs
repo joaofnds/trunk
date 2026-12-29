@@ -4,13 +4,14 @@ mod theme;
 use std::path::Path;
 use std::sync::LazyLock;
 
+use serde::Serialize;
 use syntect::easy::HighlightLines;
 use syntect::parsing::{SyntaxReference, SyntaxSet};
 
+use self::theme::{THEME, class_marked_by};
+
 pub use self::merged_spans::MergedSpan;
 pub(crate) use self::merged_spans::{ClassedText, classed_text, spans_of};
-use self::theme::{THEME, class_marked_by};
-use serde::Serialize;
 
 #[derive(Debug, Serialize, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SyntaxToken {

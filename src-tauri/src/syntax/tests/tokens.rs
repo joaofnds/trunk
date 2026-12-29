@@ -1,6 +1,7 @@
+use trunk_git::widen;
+
 use crate::syntax::merged_spans::spans_of;
 use crate::syntax::{FileName, SyntaxToken, highlight_line_with};
-use trunk_git::widen;
 
 const LINE: &str = r#"const style = { colors: { accent: "accent", fontSize: 15 }, [field]: source.value }; // accent"#;
 

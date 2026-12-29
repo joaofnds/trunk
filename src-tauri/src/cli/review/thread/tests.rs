@@ -1,8 +1,9 @@
+use trunk_review::channel::Channel;
+use trunk_review::thread_state::ThreadState;
+
 use super::{ThreadChain, agent_actions};
 use crate::cli::review::fixture::{Printed, lines_of_a_diff, thread_on};
 use crate::cli::review::json;
-use trunk_review::channel::Channel;
-use trunk_review::thread_state::ThreadState;
 
 #[test]
 fn an_open_thread_takes_a_reply_and_a_claim() {

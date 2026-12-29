@@ -1,9 +1,10 @@
 mod answers;
 
-use crate::commands::{mentions, sources, tokens_of};
-use answers::{given_to, not_found, repository_application_answer, served_application_answer};
 use serde_json::json;
 use trunk_lib::commands::registry;
+
+use crate::commands::{mentions, sources, tokens_of};
+use answers::{given_to, not_found, repository_application_answer, served_application_answer};
 
 /// The handlers `commands/registry.rs` offers, as a call inside the crate writes them.
 const REGISTRY_HANDLERS: [&str; 3] = [

@@ -1,10 +1,11 @@
 //! The version guard runs on every open, read and write, never at open alone, since an
 //! old process still running after a newer build migrated the store has to refuse too.
 
-use super::sqlite_error;
-use super::statements::Statements;
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use trunk_git::error::{Code, TrunkError};
+
+use super::sqlite_error;
+use super::statements::Statements;
 
 pub(crate) const CURRENT_VERSION: i64 = STEPS[STEPS.len() - 1].0;
 

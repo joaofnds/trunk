@@ -1,6 +1,7 @@
-use git2::{Commit, Oid, Tree};
 use std::fs::Metadata;
 use std::path::Path;
+
+use git2::{Commit, Oid, Tree};
 
 use super::{Repo, Signature, index_entry};
 

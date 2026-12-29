@@ -1,9 +1,10 @@
 mod entries;
 
+use git2::{ObjectType, Repository};
+
 use super::*;
 use crate::test_repo::delete_loose_object;
 use entries::{kind_at, with_a_guide};
-use git2::{ObjectType, Repository};
 
 #[test]
 fn finds_a_file_in_a_folder() {

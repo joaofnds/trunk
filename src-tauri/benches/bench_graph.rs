@@ -1,13 +1,14 @@
-use criterion::{BenchmarkId, Criterion, criterion_group};
-use std::sync::OnceLock;
-use std::time::Duration;
-
 #[path = "support/linear_repo.rs"]
 mod linear_repo;
 mod support;
 
-use linear_repo::make_linear_repo;
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use criterion::{BenchmarkId, Criterion, criterion_group};
 use tempfile::TempDir;
+
+use linear_repo::make_linear_repo;
 
 static REPO_100: OnceLock<TempDir> = OnceLock::new();
 static REPO_1K: OnceLock<TempDir> = OnceLock::new();

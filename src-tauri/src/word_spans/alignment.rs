@@ -1,5 +1,6 @@
-use super::budget::WordDiffDeadline;
 use std::collections::HashMap;
+
+use super::budget::WordDiffDeadline;
 
 const SCORES_MAX: usize = 16_384;
 const LEAST_SHARED_PERCENT: usize = 40;

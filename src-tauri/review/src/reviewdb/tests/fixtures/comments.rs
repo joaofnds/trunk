@@ -1,8 +1,9 @@
+use trunk_git::commit_id::CommitId;
+
 use crate::anchor::{Anchor, FileLines, Source};
 use crate::reviewdb::drafts::Draft;
 use crate::target::{Scope, Target};
 use crate::test_review::{Comment, lines_of};
-use trunk_git::commit_id::CommitId;
 
 pub(crate) fn draft(text: &str) -> Draft {
     Draft {

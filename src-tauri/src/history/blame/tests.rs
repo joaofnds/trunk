@@ -1,12 +1,13 @@
 mod blames;
 mod ignore_lists;
 
+use git2::Repository;
+use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
+
 use super::*;
 use crate::history::blame::test_blames::{PLAIN, authors};
 use blames::{blame_at_head, blame_detecting, blame_line_two};
-use git2::Repository;
 use ignore_lists::{configure_list, list, reformatted};
-use trunk_git::test_repo::{by, commit_files_as, fixture, head_commit};
 
 #[tokio::test]
 async fn a_reindented_line_is_credited_to_its_author_where_whitespace_is_ignored() {

@@ -1,8 +1,10 @@
-use super::NoStatus;
-use serde::Deserialize;
 use std::collections::HashMap;
 use std::net::IpAddr;
+
+use serde::Deserialize;
 use ts_rs::TS;
+
+use super::NoStatus;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Status {

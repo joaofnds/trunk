@@ -1,8 +1,7 @@
 use std::collections::HashMap;
-use std::sync::Mutex;
-
 #[cfg(feature = "test-util")]
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 #[cfg(feature = "test-util")]
 use tauri::{AppHandle, Runtime};

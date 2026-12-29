@@ -1,9 +1,10 @@
-use crate::working_files;
 use serde::Deserialize;
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
 use trunk_git::head;
 use ts_rs::TS;
+
+use crate::working_files;
 
 /// Compares one file, or every file where none is named. The comparison itself writes no
 /// tree object, and a file in conflict counts as a difference.

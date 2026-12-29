@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::{ShownPath, display_git_path};
+use trunk_git::quoted_path::unquote;
 
 use super::runs::{Blame, BlameCommit, BlameRun, Credit, FileAtCommit};
-use trunk_git::quoted_path::unquote;
 
 /// Each run opens with a header naming its line count, then the commit's details the
 /// first time that commit appears, then the run's metadata. Every line, the run's first

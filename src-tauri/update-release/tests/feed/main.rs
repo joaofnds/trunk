@@ -1,8 +1,9 @@
 mod packages;
 
-use packages::{mac, package, release};
 use serde_json::json;
 use trunk_update_release::{Error, MAX_PACKAGE_BYTES, Target};
+
+use packages::{mac, package, release};
 
 const KEY: &str = include_str!("../fixtures/public-key.txt");
 const OTHER_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0OUVGNDc0NkZBNkU2RDcKUldUWDVxWnZkUFNlcERHV2cyYno4bjZBclFuQk13Z1FLMWdlVm9zb3JjYkx6Y3VuRCtLSitjWWU=";

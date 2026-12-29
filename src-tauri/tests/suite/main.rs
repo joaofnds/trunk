@@ -21,6 +21,7 @@ mod doctest_guard;
 mod git_words;
 mod history;
 mod host;
+mod import_order;
 mod machines;
 mod module_layering;
 mod paragraph_breaks;

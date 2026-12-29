@@ -1,13 +1,15 @@
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+
 use super::super::ids::ThreadId;
 use super::not_found;
 use crate::channel::Channel;
 use crate::reviewdb::statements::Statements;
 use crate::reviewdb::{history, repo_key};
 use crate::thread_state::ThreadState;
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
 
 /// # Errors
 ///

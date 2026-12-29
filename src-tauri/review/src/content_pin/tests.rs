@@ -1,9 +1,10 @@
 mod pinned_blocks;
 
+use trunk_git::error::Code;
+
 use super::TextFile;
 use crate::test_review::run_of;
 use pinned_blocks::{file, pinned};
-use trunk_git::error::Code;
 
 #[test]
 fn a_block_still_in_the_file_resolves_to_its_line() {

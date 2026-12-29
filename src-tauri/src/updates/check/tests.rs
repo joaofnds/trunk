@@ -1,11 +1,12 @@
 mod checks;
 
+use serde_json::json;
+
 use super::*;
 use crate::updates::fixture::{
     PersistenceFixture, downloaded, offering_app, offline, prepared_app, updating_app,
 };
 use crate::updates::{Phase, abort, cancel, download, initialize, prepare, ready, status};
-use serde_json::json;
 
 #[test]
 fn failed_refresh_preserves_the_verified_download() {

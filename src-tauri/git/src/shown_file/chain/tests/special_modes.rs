@@ -1,12 +1,14 @@
+use std::fs;
+use std::path::Path;
+
+use git2::build::CheckoutBuilder;
+
 use crate::line_origin::Refusal;
 use crate::shown_file::ShownFile;
 use crate::shown_file::test_sides::{
     STAGED, UNSTAGED, link_tree, origins, refusal, signature, stage_entry,
 };
 use crate::test_repo::{commit_files, commit_tree, fixture, head_commit, stage, write_file};
-use git2::build::CheckoutBuilder;
-use std::fs;
-use std::path::Path;
 
 #[test]
 fn refuses_a_submodule() {

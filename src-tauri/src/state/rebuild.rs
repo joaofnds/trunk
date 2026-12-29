@@ -1,3 +1,7 @@
+mod publish;
+mod refresh;
+mod visibility;
+
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 
@@ -6,10 +10,6 @@ use super::published_graphs::PublishedGraphs;
 use super::ref_visibility::RefVisibilityState;
 use super::repo_session::RepoSession;
 use crate::repo_path::RepoPath;
-
-mod publish;
-mod refresh;
-mod visibility;
 
 pub use refresh::ReconciledGraph;
 

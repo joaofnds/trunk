@@ -1,6 +1,7 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::renames::{Sides, paired_diff};
+use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
 use trunk_git::status::{ChangedFile, changed_files};
@@ -8,7 +9,6 @@ use trunk_git::status::{ChangedFile, changed_files};
 use super::FileDiff;
 use super::delta::diff_one_file;
 use super::side_content::DiffSource;
-use trunk_git::diff_stat::DiffStat;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Comparison {

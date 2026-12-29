@@ -1,6 +1,5 @@
-use ts_rs::TS;
-
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::host::{Host, Places};
 use super::state::{State, read};

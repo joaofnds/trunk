@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+
 use trunk_git::error::TrunkError;
 use trunk_review::channel::Channel;
 use trunk_review::reviewdb::Store;

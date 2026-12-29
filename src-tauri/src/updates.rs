@@ -23,7 +23,13 @@ use std::sync::{Mutex, MutexGuard};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::{Code, TrunkError};
+use trunk_update_release::Target;
 use ts_rs::TS;
+
+use crate::event::Event;
+use cancellation::Cancellation;
+use record::Record;
+use stage::{Offer, Progress, Stage};
 
 pub(crate) use check::check;
 pub(crate) use download::download;
@@ -33,13 +39,6 @@ pub(crate) use readiness::ready;
 pub use releases::ReleaseSource;
 pub use resume::resume_after_update;
 pub(crate) use startup::initialize;
-
-use cancellation::Cancellation;
-use record::Record;
-use stage::{Offer, Progress, Stage};
-use trunk_update_release::Target;
-
-use crate::event::Event;
 
 pub(crate) const UPDATES_CHANGED: Event<UpdateStatus> = Event::named("updates-changed");
 

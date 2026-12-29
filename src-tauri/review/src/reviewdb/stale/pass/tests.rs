@@ -1,19 +1,21 @@
 mod standings;
 mod stores;
 
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::sync::{Arc, mpsc};
+use std::thread;
+
+use tempfile::TempDir;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::{Code, TrunkError};
+
 use super::{over_everything, over_the_refs};
 use crate::reviewdb::minted::Provenance;
 use crate::reviewdb::stale::checkout::SnapshotStanding;
 use crate::reviewdb::{open, reviews};
 use standings::{no_file, standing_where};
-use std::cell::Cell;
-use std::path::PathBuf;
-use std::sync::{Arc, mpsc};
-use std::thread;
 use stores::{move_threads_to, repo_path, staleness_of, store, thread_anchored_to};
-use tempfile::TempDir;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::{Code, TrunkError};
 
 const OLD_SNAPSHOT: char = '1';
 const NEW_SNAPSHOT: char = '2';

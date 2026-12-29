@@ -1,10 +1,11 @@
 //! A pass reads the repository without holding a lock, so an older one can finish after a
 //! newer one and must not write over what the newer one saw.
 
-use crate::reviewdb::Store;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+
+use crate::reviewdb::Store;
 
 /// A pass over the refs leaves the working tree's alone.
 #[derive(Clone, Copy, PartialEq, Eq)]

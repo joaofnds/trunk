@@ -11,10 +11,12 @@ mod thread;
 
 pub(super) use checkout::SnapshotStanding;
 
+use std::path::Path;
+
+use trunk_git::error::TrunkError;
+
 use super::Store;
 use checkout::Checkout;
-use std::path::Path;
-use trunk_git::error::TrunkError;
 
 /// The count is what lets the caller stay quiet: a pass that changed nothing must not
 /// bump the store revision, or every unrelated `.git` write would refetch every thread in

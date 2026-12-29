@@ -13,20 +13,22 @@ mod thread;
 
 pub(crate) use superseded::bring_threads;
 
-use crate::reviewdb::Store;
-use crate::reviewdb::commits::Rewrite;
-use crate::reviewdb::follows::{self, AnchoredThread, References};
-use git2::{Oid, Repository};
-use lines::Replaced;
-use replacement::replacement;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::BuildHasher;
 use std::path::Path;
 use std::sync::Arc;
+
+use git2::{Oid, Repository};
 use trunk_git::commit;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
+
+use crate::reviewdb::Store;
+use crate::reviewdb::commits::Rewrite;
+use crate::reviewdb::follows::{self, AnchoredThread, References};
+use lines::Replaced;
+use replacement::replacement;
 
 /// `captured` is the full graph capture, before ref visibility, so hiding a branch never
 /// looks like a rewrite.

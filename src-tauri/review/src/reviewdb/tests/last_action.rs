@@ -1,5 +1,4 @@
 use crate::channel::Channel;
-
 use crate::reviewdb::tests::fixtures::conversation::Conversation;
 
 #[test]

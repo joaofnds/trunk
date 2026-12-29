@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use serde::Deserialize;
-
 use trunk_git::test_repo::{RemoteCommit, RepositoryBuilder};
 
 use crate::common::context::TestContext;

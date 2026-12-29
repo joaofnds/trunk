@@ -1,12 +1,13 @@
+mod read_command;
+mod reserved_git;
+mod running;
+
 use std::ffi::OsStr;
 use std::io;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
-use trunk_git::git_process;
 
-mod read_command;
-mod reserved_git;
-mod running;
+use trunk_git::git_process;
 
 pub(crate) use read_command::ReadCommand;
 pub(crate) use reserved_git::ReservedGit;

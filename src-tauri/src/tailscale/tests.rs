@@ -2,13 +2,15 @@ mod installations;
 mod printed_status;
 mod states;
 
+use std::collections::HashMap;
+
+use serde_json::json;
+use trunk_git::test_repo::write_program;
+
 use super::*;
 use installations::located;
 use printed_status::{read, status, tailnet};
-use serde_json::json;
 use states::state_may_pass;
-use std::collections::HashMap;
-use trunk_git::test_repo::write_program;
 
 #[test]
 fn a_machine_is_known_by_its_login_its_name_and_its_addresses_on_the_tailnet() {

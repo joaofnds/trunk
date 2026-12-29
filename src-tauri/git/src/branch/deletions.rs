@@ -2,10 +2,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use super::settings_edit::Settings;
 use crate::branch_name::BranchName;
 use crate::commit_id::CommitId;
-
-use super::settings_edit::Settings;
 
 /// The settings stay here rather than travel to the webview and back, because a branch's
 /// settings decide where its pushes go and what its pulls bring in.

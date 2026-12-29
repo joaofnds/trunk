@@ -1,12 +1,14 @@
-use super::{binary_current_file_diff, build_current_file_diff, working_tree_id};
-use crate::file_diff::{DiffHunk, DiffLine, FileDiff};
-use crate::syntax::MergedSpan;
 use std::mem::size_of;
 use std::sync::{Arc, Mutex, MutexGuard};
+
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
 use trunk_git::object_id::ObjectId;
 use trunk_git::working_tree_file::{WorkingTreeFile, read_tracked_working_tree_file};
+
+use super::{binary_current_file_diff, build_current_file_diff, working_tree_id};
+use crate::file_diff::{DiffHunk, DiffLine, FileDiff};
+use crate::syntax::MergedSpan;
 
 const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 

@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
+use trunk_git::diff::Origin;
+
 use super::DiffLine;
 use crate::word_spans::{self, HunkWordDiff, LinePairing, Replacement, WordDiffDeadline};
-use trunk_git::diff::Origin;
 
 /// The diff that marks the words also decides the pairing.
 #[must_use]

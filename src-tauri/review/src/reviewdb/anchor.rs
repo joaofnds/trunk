@@ -1,10 +1,11 @@
+use rusqlite::Row;
+use trunk_git::commit_id::CommitId;
+
 use super::stored_commit::StoredCommit;
 use crate::anchor::{Anchor, FileLines, Side, Source};
 use crate::comment_lines::CommentLines;
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
-use rusqlite::Row;
-use trunk_git::commit_id::CommitId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {

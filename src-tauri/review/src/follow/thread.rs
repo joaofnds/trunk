@@ -1,9 +1,10 @@
-use super::lines::{self, Replaced};
-use crate::comment_lines::CommentLines;
-use crate::reviewdb::follows::{AnchoredThread, Landed, Lines, Move};
 use git2::{Commit, Repository};
 use trunk_git::commit;
 use trunk_git::error::TrunkError;
+
+use super::lines::{self, Replaced};
+use crate::comment_lines::CommentLines;
+use crate::reviewdb::follows::{AnchoredThread, Landed, Lines, Move};
 
 pub(super) fn carry(
     repo: &Repository,

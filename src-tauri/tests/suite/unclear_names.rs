@@ -4,9 +4,8 @@ mod declared;
 mod unclear;
 
 use abbreviations::Abbreviations;
-use unclear::{unclear_in, unclear_in_the_workspace};
-
 use cases::finds;
+use unclear::{unclear_in, unclear_in_the_workspace};
 
 #[test]
 fn every_name_says_what_it_holds() {

@@ -1,5 +1,4 @@
 use std::path::Path;
-use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
@@ -8,6 +7,7 @@ use trunk_git::git_path::{GitPath, ShownPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
 use trunk_git::shown_file::starts::{at_head, commits_below, file_history_starts};
 use trunk_git::shown_file::{ShownFile, version_of};
+use ts_rs::TS;
 
 use super::{NewestChanges, run_log};
 use crate::history::git::HistoryGit;

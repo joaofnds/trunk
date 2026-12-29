@@ -1,7 +1,8 @@
 mod local_changes;
 
-use serde_json::json;
 use std::path::Path;
+
+use serde_json::json;
 use trunk_git::test_repo::by;
 
 use crate::background_fetch::fixtures::blocked_fetch::BlockedFetch;

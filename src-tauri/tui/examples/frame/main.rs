@@ -1,3 +1,6 @@
+mod html;
+mod sprite;
+
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -10,9 +13,6 @@ use trunk_tui::clock::{self, Minute};
 use trunk_tui::loader::Repo;
 use trunk_tui::rails::Glyphs;
 use trunk_tui::{loader, terminal, ui};
-
-mod html;
-mod sprite;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

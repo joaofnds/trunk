@@ -7,13 +7,15 @@
 //! A verb that writes asks inside its write, or a review archived in between would still
 //! take it.
 
+use std::path::Path;
+
+use rusqlite::Connection;
+use trunk_git::error::{Code, TrunkError};
+
 use super::ids;
 use super::reviews::{self, Review};
 use super::threads::{self, Thread};
 use crate::channel::Channel;
-use rusqlite::Connection;
-use std::path::Path;
-use trunk_git::error::{Code, TrunkError};
 
 /// # Errors
 ///

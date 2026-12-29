@@ -1,5 +1,4 @@
 use std::path::Path;
-use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
@@ -8,6 +7,7 @@ use trunk_git::git_path::ShownPath;
 use trunk_git::line_origin::{Refusal, UncommittedChange};
 use trunk_git::line_span::LineSpan;
 use trunk_git::press::{Press, PressStart, press};
+use ts_rs::TS;
 
 use crate::history::shown_lines::ShownLines;
 

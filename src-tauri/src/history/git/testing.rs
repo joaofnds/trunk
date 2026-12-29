@@ -1,9 +1,10 @@
 use std::path::Path;
 
-use crate::user_git::{UserGit, refusal};
 use git2::Repository;
 use tempfile::TempDir;
 use trunk_git::tree_entry;
+
+use crate::user_git::{UserGit, refusal};
 
 pub(crate) fn blobless_clone(source: &Path) -> TempDir {
     let clone = tempfile::tempdir().unwrap();

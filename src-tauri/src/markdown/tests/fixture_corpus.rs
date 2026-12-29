@@ -1,9 +1,10 @@
 mod scenarios;
 
-use super::legibility::Violation;
-use scenarios::{markdown_scenarios, violations_of};
 use tempfile::TempDir;
 use trunk_fixtures::cases::diff_scenarios;
+
+use super::legibility::Violation;
+use scenarios::{markdown_scenarios, violations_of};
 
 const KNOWN_ILLEGIBLE: &[(&str, Violation)] = &[];
 

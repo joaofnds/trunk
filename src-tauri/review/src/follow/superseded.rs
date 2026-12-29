@@ -1,15 +1,17 @@
+use std::path::Path;
+
+use git2::{Commit, Oid, Repository, Tree};
+use trunk_git::commit;
+use trunk_git::commit_id::CommitId;
+use trunk_git::error::TrunkError;
+use trunk_git::tree_entry;
+
 use super::by_commit;
 use super::lines::{self, Replaced, first_parent_tree};
 use crate::reviewdb::Store;
 use crate::reviewdb::follows::{self, Landed, Lines, References};
 use crate::reviewdb::minted::Provenance;
 use crate::snapshot::SnapshotKind;
-use git2::{Commit, Oid, Repository, Tree};
-use std::path::Path;
-use trunk_git::commit;
-use trunk_git::commit_id::CommitId;
-use trunk_git::error::TrunkError;
-use trunk_git::tree_entry;
 
 /// A snapshot holds every file, so one taken after a single file changed would leave the
 /// comments on all the others on a snapshot no view shows. A comment moves while the change

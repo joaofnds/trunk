@@ -1,14 +1,16 @@
 mod diffs;
 mod refused_paths;
 
-use super::*;
-use diffs::{contents, working_tree_version_id};
-use refused_paths::{assert_refused, refuses_path};
 use std::fs;
 use std::sync::Arc;
+
 use tempfile::TempDir;
 use trunk_git::error::Code;
 use trunk_git::test_repo::fixture_with_a_staged_file;
+
+use super::*;
+use diffs::{contents, working_tree_version_id};
+use refused_paths::{assert_refused, refuses_path};
 
 #[test]
 fn reuses_the_last_current_source_for_the_same_path_and_bytes() {

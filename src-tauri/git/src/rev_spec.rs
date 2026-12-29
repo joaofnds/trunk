@@ -1,7 +1,8 @@
-use crate::commit_id::CommitId;
-use crate::error::{Code, TrunkError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+use crate::commit_id::CommitId;
+use crate::error::{Code, TrunkError};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]

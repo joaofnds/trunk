@@ -1,9 +1,8 @@
 mod cases;
 mod unwraps;
 
-use unwraps::{unexplained_in, unexplained_in_the_workspace};
-
 use cases::finds;
+use unwraps::{unexplained_in, unexplained_in_the_workspace};
 
 #[test]
 fn every_panic_of_shipped_code_says_why_it_cannot_happen() {

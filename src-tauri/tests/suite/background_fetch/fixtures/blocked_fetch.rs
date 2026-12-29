@@ -1,6 +1,7 @@
-use serde_json::{Value, json};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
+
+use serde_json::{Value, json};
 use tauri::{Listener, Manager};
 use trunk_lib::repo_changed::RepoChanged;
 use trunk_lib::repo_path::RepoPath;

@@ -1,14 +1,15 @@
 mod commits;
 mod file_starts;
 
-use super::*;
-use crate::history::file_history::test_edits::{committed, write};
-use commits::next;
-use file_starts::{file_start, history_starts, start_listing};
 use trunk_git::index_entry::index_entry;
 use trunk_git::test_repo::{
     by, commit_files_as, commit_index, fixture, head_commit, merging_into_a_rename, stage_move,
 };
+
+use super::*;
+use crate::history::file_history::test_edits::{committed, write};
+use commits::next;
+use file_starts::{file_start, history_starts, start_listing};
 
 #[tokio::test]
 async fn reads_a_commits_file_from_that_commit() {

@@ -1,7 +1,8 @@
+use std::fmt::Write;
+
 use super::super::mark::Mark;
 use super::super::tokens::{VOID_TAGS, tag_name};
 use super::units::Unit;
-use std::fmt::Write;
 
 #[derive(Default)]
 pub(super) struct Writer {

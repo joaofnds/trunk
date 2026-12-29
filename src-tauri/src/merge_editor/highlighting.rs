@@ -1,12 +1,12 @@
 mod partners;
 
-use crate::syntax::{self, FileName, MergedSpan, SyntaxToken};
-use crate::word_spans::{self, WordDiffBudget, WordSpan};
 use serde::Serialize;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
 use ts_rs::TS;
 
+use crate::syntax::{self, FileName, MergedSpan, SyntaxToken};
+use crate::word_spans::{self, WordDiffBudget, WordSpan};
 use partners::Partners;
 
 pub(crate) type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;

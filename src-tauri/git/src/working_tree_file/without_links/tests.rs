@@ -1,13 +1,15 @@
 mod invalid_paths;
 
-use super::*;
-use crate::test_repo::fixture_with_a_staged_file;
-use invalid_paths::rejects_invalid_path;
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
+
 use tempfile::TempDir;
+
+use super::*;
+use crate::test_repo::fixture_with_a_staged_file;
+use invalid_paths::rejects_invalid_path;
 
 #[test]
 fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {

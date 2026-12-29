@@ -1,8 +1,9 @@
+use trunk_review::reviewdb::ids::ReviewId;
+use trunk_review::reviewdb::replies::Reply;
+
 use super::change::WatchChange;
 use super::snapshot::{ReviewSnap, Snapshot, ThreadSnap};
 use crate::cli::review::json::TargetJson;
-use trunk_review::reviewdb::ids::ReviewId;
-use trunk_review::reviewdb::replies::Reply;
 
 pub(super) fn compare(old: &Snapshot, new: &Snapshot) -> Vec<WatchChange> {
     let mut changes = Vec::new();

@@ -1,4 +1,5 @@
 use std::io::Write;
+
 use trunk_git::error::TrunkError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -5,13 +5,13 @@ pub(crate) mod press;
 pub(crate) mod starts;
 
 use std::path::Path;
-use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::git_path::{ShownPath, display_git_path};
 use trunk_git::history_start::HistoryStart;
+use ts_rs::TS;
 
 use crate::history::git::HistoryGit;
 use crate::user_git::{ReadCommand, UserGit};
