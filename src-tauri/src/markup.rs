@@ -102,19 +102,21 @@ pub(crate) fn sanitized_within(value: Value) -> Option<Value> {
             .map(Value::Array),
         Value::Object(fields) => fields
             .into_iter()
-            .map(|(name, field)| {
-                let field = if name == MARKUP {
-                    Value::String(sanitize(field.as_str()?))
-                } else {
-                    sanitized_within(field)?
-                };
-
-                Some((name, field))
-            })
+            .map(sanitized_field)
             .collect::<Option<_>>()
             .map(Value::Object),
         scalar => Some(scalar),
     }
+}
+
+fn sanitized_field((name, field): (String, Value)) -> Option<(String, Value)> {
+    let field = if name == MARKUP {
+        Value::String(sanitize(field.as_str()?))
+    } else {
+        sanitized_within(field)?
+    };
+
+    Some((name, field))
 }
 
 #[cfg(test)]

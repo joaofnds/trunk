@@ -101,9 +101,13 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
             break;
         }
     }
-    let Some(id_start) = found.filter(|_| len >= 3) else {
+    let Some(id_start) = found else {
         return Vec::new();
     };
+
+    if len < 3 {
+        return Vec::new();
+    }
 
     let Some(close) = position(&text[start + 2..start + len], b'$') else {
         return Vec::new();

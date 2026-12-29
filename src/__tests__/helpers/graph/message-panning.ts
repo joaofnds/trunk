@@ -42,14 +42,14 @@ export function layOutSummaries(
 	listViewport(container).getBoundingClientRect = () =>
 		({ top, bottom, left: 0, right: 700, width: 700 }) as DOMRect;
 
-	summariesIn(container).forEach((summary, row) => {
+	for (const [row, summary] of summariesIn(container).entries()) {
 		summary.getBoundingClientRect = () =>
 			({
 				top: row * SUMMARY_ROW,
 				bottom: (row + 1) * SUMMARY_ROW,
 				width: shown,
 			}) as DOMRect;
-	});
+	}
 }
 
 export function summaryShifts(container: HTMLElement): number[] {

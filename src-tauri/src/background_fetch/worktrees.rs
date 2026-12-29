@@ -78,18 +78,16 @@ fn sharing(
     repositories: &OpenRepos,
     common: &Path,
 ) -> Vec<(RepoPath, Result<OpenRepo, TrunkError>)> {
-    repositories
-        .repositories()
-        .filter_map(|(path, repository)| {
-            let shares = match shares(repository, common) {
-                Ok(false) => return None,
-                Ok(true) => Ok(repository.clone()),
-                Err(error) => Err(error),
-            };
+    let mut sharing = Vec::new();
+    for (path, repository) in repositories.repositories() {
+        match shares(repository, common) {
+            Ok(false) => {}
+            Ok(true) => sharing.push((path.clone(), Ok(repository.clone()))),
+            Err(error) => sharing.push((path.clone(), Err(error))),
+        }
+    }
 
-            Some((path.clone(), shares))
-        })
-        .collect()
+    sharing
 }
 
 fn shares(repository: &OpenRepo, common: &Path) -> Result<bool, TrunkError> {

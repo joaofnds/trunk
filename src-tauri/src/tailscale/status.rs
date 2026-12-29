@@ -81,10 +81,12 @@ struct Owner {
 
 impl Owner {
     fn of(machine: &Machine, users: &HashMap<String, User>) -> Self {
-        let login = users
-            .get(&machine.user_id.to_string())
-            .filter(|_| machine.tags.is_empty())
-            .map(|user| user.login_name.clone());
+        let user = users.get(&machine.user_id.to_string());
+        let login = if machine.tags.is_empty() {
+            user.map(|user| user.login_name.clone())
+        } else {
+            None
+        };
 
         Self {
             user_id: machine.user_id,
@@ -98,7 +100,7 @@ impl Owner {
             .map(|machine| Mac {
                 name: machine.short_name(),
                 online: machine.online,
-                last_seen: machine.last_seen.clone().filter(|_| !machine.online),
+                last_seen: machine.away_since(),
             })
             .collect();
         macs.sort_by(|one, other| one.name.cmp(&other.name));
@@ -170,6 +172,14 @@ struct Machine {
 impl Machine {
     fn short_name(&self) -> String {
         short_name(&self.dns_name)
+    }
+
+    fn away_since(&self) -> Option<String> {
+        if self.online {
+            None
+        } else {
+            self.last_seen.clone()
+        }
     }
 }
 

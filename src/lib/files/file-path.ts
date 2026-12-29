@@ -28,17 +28,14 @@ export function decodeGitName(bytes: readonly number[]): string | undefined {
 export function filePathText(path: string, bytes?: readonly number[]): string {
 	if (!bytes) return path;
 
+	const labels: string[] = [];
 	let start = 0;
+	for (const escaped of path.split("/")) {
+		const slash = bytes.indexOf(47, start);
+		const end = slash < 0 ? bytes.length : slash;
+		labels.push(decodeGitName(bytes.slice(start, end)) ?? escaped);
+		start = end + 1;
+	}
 
-	return path
-		.split("/")
-		.map((escaped) => {
-			const slash = bytes.indexOf(47, start);
-			const end = slash < 0 ? bytes.length : slash;
-			const label = decodeGitName(bytes.slice(start, end)) ?? escaped;
-			start = end + 1;
-
-			return label;
-		})
-		.join("/");
+	return labels.join("/");
 }

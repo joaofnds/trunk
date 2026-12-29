@@ -33,8 +33,12 @@ pub(super) struct PublishedGraph {
 }
 
 impl PublishedGraph {
-    pub(super) fn current_refs(&self) -> Option<&RefState> {
-        self.refs.as_ref().filter(|_| self.is_current)
+    pub(super) const fn current_refs(&self) -> Option<&RefState> {
+        if self.is_current {
+            self.refs.as_ref()
+        } else {
+            None
+        }
     }
 
     pub(super) const fn captured_refs(&self) -> Option<&RefState> {

@@ -63,7 +63,9 @@ impl Pacer {
 
     #[must_use]
     pub(crate) fn deadline(&self) -> Option<Duration> {
-        self.held.as_ref().map(|held| match held.wait {
+        let held = self.held.as_ref()?;
+
+        Some(match held.wait {
             Wait::Nothing => held.due,
             Wait::IndexLock { since } => since + LOCK_PATIENCE,
             Wait::AppWrite { look_again } => look_again,

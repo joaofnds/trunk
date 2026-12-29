@@ -93,6 +93,12 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(Paragraph::new(lines), area);
 }
 
+fn highlight(lines: &mut [Line<'_>], at: Option<usize>, colour: Color) {
+    if let Some(line) = at.and_then(|at| lines.get_mut(at)) {
+        line.style = Style::new().bg(colour);
+    }
+}
+
 const fn selection(app: &App, pane: Focus) -> Color {
     if matches!(
         (app.focus(), pane),

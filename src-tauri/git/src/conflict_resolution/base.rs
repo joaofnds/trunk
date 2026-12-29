@@ -71,14 +71,11 @@ fn base_text(repo: &git2::Repository, shown: ShownBase<'_>) -> Result<String, Tr
         })?;
     let blob = repo.find_blob(entry.id)?;
 
-    std::str::from_utf8(blob.content())
-        .ok()
-        .filter(|_| !blob.is_binary())
-        .map(str::to_owned)
-        .ok_or_else(|| {
-            TrunkError::new(
-                Code::BaseUnavailable,
-                "The merge base cannot be displayed as text.",
-            )
-        })
+    match std::str::from_utf8(blob.content()) {
+        Ok(text) if !blob.is_binary() => Ok(text.to_owned()),
+        _ => Err(TrunkError::new(
+            Code::BaseUnavailable,
+            "The merge base cannot be displayed as text.",
+        )),
+    }
 }

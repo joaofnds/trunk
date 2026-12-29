@@ -65,12 +65,9 @@ pub(super) fn ensure_todo_lists_the_range(
         .map(git2::Commit::id)
         .collect();
 
-    let mut listed: HashSet<git2::Oid> = HashSet::new();
-    let lists_each_once = todo_items
-        .iter()
-        .all(|item| range.contains(&item.oid.oid()) && listed.insert(item.oid.oid()));
+    let listed: HashSet<git2::Oid> = todo_items.iter().map(|item| item.oid.oid()).collect();
 
-    if lists_each_once && listed.len() == range.len() {
+    if listed.len() == todo_items.len() && listed == range {
         Ok(())
     } else {
         Err(stale_todo())

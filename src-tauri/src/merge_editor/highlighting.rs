@@ -1,6 +1,6 @@
 mod partners;
 
-use crate::syntax::{self, FileName, MergedSpan};
+use crate::syntax::{self, FileName, MergedSpan, SyntaxToken};
 use crate::word_spans::{self, WordDiffBudget, WordSpan};
 use serde::Serialize;
 use syntect::easy::HighlightLines;
@@ -62,19 +62,26 @@ impl Pane {
 
     fn line(&mut self, line: &str, words: &[WordSpan]) {
         self.number += 1;
-        if self.number > MAX_LINES || line.len() > self.remaining_bytes {
-            self.parser = None;
-        }
-        let tokens = self.parser.as_mut().map_or_else(Vec::new, |parser| {
-            self.remaining_bytes -= line.len();
-            syntax::highlight_line_with(parser, line)
-        });
+        let tokens = self.tokens_of(line);
         if tokens.is_empty() && words.is_empty() {
             return;
         }
 
         self.spans
             .insert(self.number, syntax::spans_of(line, &tokens, words));
+    }
+
+    fn tokens_of(&mut self, line: &str) -> Vec<SyntaxToken> {
+        if self.number > MAX_LINES || line.len() > self.remaining_bytes {
+            self.parser = None;
+        }
+        let Some(parser) = self.parser.as_mut() else {
+            return Vec::new();
+        };
+
+        self.remaining_bytes -= line.len();
+
+        syntax::highlight_line_with(parser, line)
     }
 }
 

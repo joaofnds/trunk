@@ -11,7 +11,7 @@ use trunk_git::error::TrunkError;
 use super::changed_file::file_line;
 use super::fit::{fit, text_lines};
 use super::regions::Regions;
-use super::{GAP, selection};
+use super::{GAP, highlight, selection};
 use crate::app::{App, Focus};
 use crate::diff::{FileDiff, text};
 use crate::theme;
@@ -34,15 +34,8 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let offset = app.diff.offset();
 
     let mut lines = Body::of(app.diff.read(), width).lines(offset..offset + height, width);
-    let cursor = Style::new().bg(selection(app, Focus::Diff));
-    if let Some(selected) = app
-        .diff
-        .row()
-        .checked_sub(offset)
-        .and_then(|row| lines.get_mut(row))
-    {
-        *selected = std::mem::take(selected).style(cursor);
-    }
+    let selected = app.diff.row().checked_sub(offset);
+    highlight(&mut lines, selected, selection(app, Focus::Diff));
 
     frame.render_widget(Paragraph::new(lines), regions.graph_rows);
 }
@@ -78,10 +71,7 @@ impl<'a> Body<'a> {
                 rows_of(diff)
                     .skip(shown.start)
                     .take(shown.len())
-                    .map(|row| match row {
-                        Row::Header(hunk) => hunk_header(&text(&hunk.header), width),
-                        Row::Line(line) => diff_line(line, &widths),
-                    })
+                    .map(|row| row_line(&row, &widths))
                     .collect()
             }
             Self::Message(lines) => lines
@@ -102,6 +92,13 @@ fn rows_of(diff: &FileDiff) -> impl Iterator<Item = Row<'_>> {
     diff.hunks
         .iter()
         .flat_map(|hunk| iter::once(Row::Header(hunk)).chain(hunk.lines.iter().map(Row::Line)))
+}
+
+fn row_line(row: &Row<'_>, widths: &Widths) -> Line<'static> {
+    match row {
+        Row::Header(hunk) => hunk_header(&text(&hunk.header), widths.row),
+        Row::Line(line) => diff_line(line, widths),
+    }
 }
 
 fn failure_lines(error: &TrunkError, width: usize) -> Vec<Line<'static>> {

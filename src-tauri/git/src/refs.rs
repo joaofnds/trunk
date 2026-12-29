@@ -197,26 +197,26 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
     let branches = repo
         .branches(Some(BranchType::Remote))?
         .filter_map(Result::ok)
-        .filter_map(|(branch, _)| {
-            let reference = branch.get();
-            let tip = reference.peel_to_commit().ok();
-            if reference.symbolic_target_bytes().is_some()
-                && (is_remote_head_alias(reference, || &remotes) || tip.is_none())
-            {
-                return None;
-            }
-
-            let name = lossy(branch.name_bytes().ok()?);
-
-            Some(RemoteTrackingBranch {
-                short_name: name,
-                remote: remotes.name_of(&lossy(reference.name_bytes())),
-                tip: tip.map(|tip| tip.id().into()),
-            })
-        })
+        .filter_map(|(branch, _)| remote_tracking_branch(&branch, &remotes))
         .collect();
 
     Ok(branches)
+}
+
+fn remote_tracking_branch(branch: &Branch<'_>, remotes: &Remotes) -> Option<RemoteTrackingBranch> {
+    let reference = branch.get();
+    let tip = reference.peel_to_commit().ok();
+    if reference.symbolic_target_bytes().is_some()
+        && (is_remote_head_alias(reference, || remotes) || tip.is_none())
+    {
+        return None;
+    }
+
+    Some(RemoteTrackingBranch {
+        short_name: lossy(branch.name_bytes().ok()?),
+        remote: remotes.name_of(&lossy(reference.name_bytes())),
+        tip: tip.map(|tip| tip.id().into()),
+    })
 }
 
 fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {

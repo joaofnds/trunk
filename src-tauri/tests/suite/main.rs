@@ -6,6 +6,7 @@
 
 mod background_fetch;
 mod bare_flags;
+mod chain_steps;
 mod classification;
 mod cli;
 #[path = "../common/commands.rs"]

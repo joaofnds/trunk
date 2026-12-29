@@ -60,11 +60,13 @@ function matchedPositionsIn(file: FilteredFile, directory: string) {
 
 /** Files go in as given so each directory inherits the rank of its first
  *  matching descendant. */
-export function buildTree(files: readonly FilteredFile[]): TreeNode[] {
+export function buildTree(files: readonly FilteredFile[]): readonly TreeNode[] {
 	const directories = new Directories();
 	for (const file of files) directories.insert(file);
 
-	return finished(directories.roots, files[0]?.match !== undefined);
+	const arranged = files[0]?.match === undefined ? byName : asRanked;
+
+	return finished(directories.roots, arranged);
 }
 
 class Directories {
@@ -109,13 +111,15 @@ class Directories {
 		labels: readonly string[],
 		paths: readonly FileKey[],
 	): GrowingDirectory[] {
+		const chain: GrowingDirectory[] = [];
 		let siblings = this.roots;
-		return labels.map((label, index) => {
+		for (const [index, label] of labels.entries()) {
 			const node = this.#directory(itemAt(paths, index), label, siblings);
+			chain.push(node);
 			siblings = node.children;
+		}
 
-			return node;
-		});
+		return chain;
 	}
 
 	#directory(
@@ -151,11 +155,9 @@ class Directories {
 }
 
 function directoryPaths(labels: readonly string[]): FileKey[] {
-	let path = "";
-	return labels.map((label) => {
-		path = path ? `${path}/${label}` : label;
-		return pathKey(path);
-	});
+	return labels.map((_, index) =>
+		pathKey(labels.slice(0, index + 1).join("/")),
+	);
 }
 
 /** Two directories whose paths are not UTF-8 can read alike, and only their
@@ -166,28 +168,42 @@ function rawDirectoryPaths(
 	count: number,
 ): FileKey[] {
 	const segments = path.split("/");
+	const paths: FileKey[] = [];
 	let byteEnd = -1;
-
-	return Array.from({ length: count }, (_, index) => {
+	while (paths.length < count) {
 		byteEnd = bytes.indexOf(SLASH, byteEnd + 1);
 		const raw = bytes.slice(0, byteEnd);
 		const text = decodeGitName(raw);
+		const escaped = segments.slice(0, paths.length + 1).join("/");
+		paths.push(text === undefined ? pathKey(escaped, raw) : pathKey(text));
+	}
 
-		return text === undefined
-			? pathKey(segments.slice(0, index + 1).join("/"), raw)
-			: pathKey(text);
-	});
+	return paths;
 }
 
-function finished(nodes: readonly GrowingNode[], ranked: boolean): TreeNode[] {
-	const tree = nodes.map((node) =>
-		node.type === "file" ? node : joined(node, ranked),
+type Arrangement = (nodes: readonly TreeNode[]) => readonly TreeNode[];
+
+function asRanked(nodes: readonly TreeNode[]): readonly TreeNode[] {
+	return nodes;
+}
+
+function byName(nodes: readonly TreeNode[]): readonly TreeNode[] {
+	return Array.from(nodes).sort(directoriesFirstByName);
+}
+
+function finished(
+	nodes: readonly GrowingNode[],
+	arranged: Arrangement,
+): readonly TreeNode[] {
+	return arranged(
+		nodes.map((node) => (node.type === "file" ? node : joined(node, arranged))),
 	);
-
-	return ranked ? tree : tree.sort(directoriesFirstByName);
 }
 
-function joined(directory: GrowingDirectory, ranked: boolean): DirectoryNode {
+function joined(
+	directory: GrowingDirectory,
+	arranged: Arrangement,
+): DirectoryNode {
 	const chain = chainFrom(directory);
 	const last = lastItem(chain);
 	const name = chain.map((link) => link.name).join("/");
@@ -197,7 +213,7 @@ function joined(directory: GrowingDirectory, ranked: boolean): DirectoryNode {
 		type: "directory",
 		name: positions.includes(name.length) ? `${name}/` : name,
 		path: last.path,
-		children: finished(last.children, ranked),
+		children: finished(last.children, arranged),
 		compressedParents: chain.slice(0, -1).map(({ path }) => path),
 		positions,
 	};
@@ -217,13 +233,12 @@ function chainFrom(directory: GrowingDirectory): GrowingDirectory[] {
 }
 
 function hitsAlong(chain: readonly GrowingDirectory[]): number[] {
-	let reached = 0;
-	const positions = chain.flatMap(({ name, hits }) => {
-		const start = reached;
-		reached += name.length + 1;
-
-		return Array.from(hits).map((hit) => start + hit);
-	});
+	const positions: number[] = [];
+	let start = 0;
+	for (const link of chain) {
+		for (const hit of link.hits) positions.push(start + hit);
+		start += link.name.length + 1;
+	}
 
 	return positions.sort((a, b) => a - b);
 }

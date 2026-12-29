@@ -69,8 +69,12 @@ impl PushTarget {
             Some("upstream" | "tracking")
         ) && remote.is_some()
             && branch_key("remote") == remote;
-        let upstream_branch = branch_key("merge")
-            .filter(|_| pushes_to_upstream)
+        let upstream = if pushes_to_upstream {
+            branch_key("merge")
+        } else {
+            None
+        };
+        let upstream_branch = upstream
             .and_then(|merge| merge.strip_prefix("refs/heads/").map(str::parse))
             .transpose()?;
         let branch = upstream_branch.or(branch);

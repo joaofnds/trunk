@@ -81,25 +81,24 @@ fn changes(before: &Container, after: &Container, ops: &[similar::DiffOp]) -> Ve
         let (old, new) = (op.old_range(), op.new_range());
         let pairs = old.clone().zip(new.clone());
         if matches!(op, similar::DiffOp::Equal { .. }) {
-            changes.extend(
-                pairs
-                    .filter(|&(old, new)| {
-                        markup_only_change(&before.leaves[old], &after.leaves[new])
-                    })
-                    .map(|(old, new)| {
-                        if marks_its_words(&before.leaves[old], &after.leaves[new]) {
-                            LeafChange::Edited {
-                                before: old,
-                                after: new,
-                            }
-                        } else {
-                            LeafChange::Restyled {
-                                before: old,
-                                after: new,
-                            }
-                        }
-                    }),
-            );
+            for (old, new) in pairs {
+                let (old_leaf, new_leaf) = (&before.leaves[old], &after.leaves[new]);
+                if !markup_only_change(old_leaf, new_leaf) {
+                    continue;
+                }
+
+                changes.push(if marks_its_words(old_leaf, new_leaf) {
+                    LeafChange::Edited {
+                        before: old,
+                        after: new,
+                    }
+                } else {
+                    LeafChange::Restyled {
+                        before: old,
+                        after: new,
+                    }
+                });
+            }
             continue;
         }
 

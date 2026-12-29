@@ -137,9 +137,9 @@ impl<'a> Edit<'a> {
             let old = &mut self.old[start.0..old_end];
             let new = &mut self.new[start.1..new_end];
             if old.is_empty() || new.is_empty() {
-                old.iter_mut()
-                    .chain(new)
-                    .for_each(EditedLine::leave_uncompared);
+                for line in old.iter_mut().chain(new) {
+                    line.leave_uncompared();
+                }
             }
             start = (old_end + 1, new_end + 1);
         }

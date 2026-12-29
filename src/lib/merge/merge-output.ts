@@ -79,17 +79,17 @@ export function outputLayout(
 ): OutputLayout {
 	const sources: OutputSource[] = [];
 	const seams: OutputSeam[] = [];
-	regions.forEach((region, index) => {
+	for (const [index, region] of regions.entries()) {
 		if (region.type === "merged") {
 			for (const _ of region.mergedLines) sources.push(null);
-			return;
+			continue;
 		}
 
 		if (!taken.resolves(index, regions)) {
 			seams.push({ region: index, line: sources.length });
 		}
 		for (const line of takenFrom(region, index, taken)) sources.push(line.side);
-	});
+	}
 
 	return { sources, seams };
 }
@@ -103,12 +103,12 @@ export function outputLineStarts(text: string): number[] | null {
 	const rows = text.split("\n");
 	let next = 0;
 	const starts = [next];
-	rows.forEach((row, index) => {
+	for (const [index, row] of rows.entries()) {
 		const last = index === rows.length - 1;
 		const body = !last && row.endsWith("\r") ? row.slice(0, -1) : row;
 		next += body.split("\r").length;
 		starts.push(next);
-	});
+	}
 
 	return starts;
 }

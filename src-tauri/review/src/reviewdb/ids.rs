@@ -80,12 +80,16 @@ pub(crate) fn normalize(raw: &str) -> String {
     raw.trim()
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '-')
-        .map(|character| match character.to_ascii_uppercase() {
-            'I' | 'L' => '1',
-            'O' => '0',
-            other => other,
-        })
+        .map(without_lookalikes)
         .collect()
+}
+
+const fn without_lookalikes(character: char) -> char {
+    match character.to_ascii_uppercase() {
+        'I' | 'L' => '1',
+        'O' => '0',
+        other => other,
+    }
 }
 
 fn mint_unique_with(

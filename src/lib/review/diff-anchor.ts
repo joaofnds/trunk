@@ -47,9 +47,9 @@ function prefixLine(line: DiffLine): string {
  *  side. */
 export function hunkSelectableIndices(hunk: DiffHunk): Set<number> {
 	const indices = new Set<number>();
-	hunk.lines.forEach((line, i) => {
-		if (line.origin !== "Context") indices.add(i);
-	});
+	for (const [index, line] of hunk.lines.entries()) {
+		if (line.origin !== "Context") indices.add(index);
+	}
 
 	return indices;
 }

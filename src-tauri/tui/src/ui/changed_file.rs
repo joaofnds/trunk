@@ -7,30 +7,15 @@ use crate::shown_path::shown_path;
 use crate::theme;
 
 pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
-    let (letter, colour) = match file.change {
-        Change::New => ('A', theme::SUCCESS),
-        Change::Modified => ('M', theme::WARNING),
-        Change::Deleted => ('D', theme::DANGER),
-        Change::Renamed => ('R', theme::INFO),
-        Change::Typechange => ('T', theme::lane(3)),
-        Change::Conflicted => ('C', theme::WARNING),
-    };
     let path = shown_path(&file.path);
     let old_path = file.old_path.as_ref().map(shown_path);
     let (directory, name) = split_path(&path);
     let previous = old_path.as_deref().map(split_path);
-    let moved = previous.is_some_and(|(old_directory, _)| old_directory != directory);
+    let left_directory = previous
+        .map(|(old_directory, _)| old_directory)
+        .filter(|&old_directory| old_directory != directory);
 
-    let mut spans = vec![
-        Span::styled(
-            format!(" {letter} "),
-            Style::new()
-                .fg(colour)
-                .bg(theme::badge_tint(colour))
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::raw(" "),
-    ];
+    let mut spans = vec![badge(file.change), Span::raw(" ")];
     if let Some((_, old_name)) = previous.filter(|&(_, old_name)| old_name != name) {
         spans.push(Span::styled(
             old_name.to_owned(),
@@ -44,7 +29,7 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
     ));
 
     let muted = Style::new().fg(theme::TEXT_MUTED);
-    if let Some((old_directory, _)) = previous.filter(|_| moved) {
+    if let Some(old_directory) = left_directory {
         let folder = |directory: &str| {
             if directory.is_empty() {
                 "./".to_owned()
@@ -60,6 +45,25 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
     }
 
     clipped(spans, width)
+}
+
+fn badge(change: Change) -> Span<'static> {
+    let (letter, colour) = match change {
+        Change::New => ('A', theme::SUCCESS),
+        Change::Modified => ('M', theme::WARNING),
+        Change::Deleted => ('D', theme::DANGER),
+        Change::Renamed => ('R', theme::INFO),
+        Change::Typechange => ('T', theme::lane(3)),
+        Change::Conflicted => ('C', theme::WARNING),
+    };
+
+    Span::styled(
+        format!(" {letter} "),
+        Style::new()
+            .fg(colour)
+            .bg(theme::badge_tint(colour))
+            .add_modifier(Modifier::BOLD),
+    )
 }
 
 fn split_path(path: &str) -> (&str, &str) {

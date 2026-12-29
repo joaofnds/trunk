@@ -116,10 +116,10 @@ fn write<const N: usize>(
     values: &mut HashMap<String, Value>,
     changes: [(String, Value); N],
 ) -> Result<(), TrunkError> {
-    let previous = changes.map(|(key, value)| {
-        let previous = values.insert(key.clone(), value);
-        (key, previous)
-    });
+    let mut previous = Vec::with_capacity(N);
+    for (key, value) in changes {
+        previous.push((key.clone(), values.insert(key, value)));
+    }
     let written = serde_json::to_string_pretty(&*values)
         .map_err(|error| TrunkError::new(Code::Serialize, error.to_string()))
         .and_then(|json| atomic_write_json(&file_in(data_dir), &json));

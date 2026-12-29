@@ -59,9 +59,7 @@ pub(super) fn inline_code(text: &str) -> String {
 /// document or a line of the CLI's index.
 #[must_use]
 pub fn sanitize_heading_text(text: &str) -> String {
-    text.chars()
-        .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
-        .collect()
+    text.replace(['\n', '\r'], " ")
 }
 
 pub(super) struct Fence<'a> {

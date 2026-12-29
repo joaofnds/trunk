@@ -93,13 +93,15 @@ fn threads_of(
     let mut histories = history::list_for_threads(connection, &ids)?;
     let mut follows = follows::list_for_threads(connection, &ids)?;
 
-    Ok(listed
-        .into_iter()
-        .map(|(thread, replies)| StoredThread {
+    let mut stored = Vec::with_capacity(listed.len());
+    for (thread, replies) in listed {
+        stored.push(StoredThread {
             history: histories.remove(&thread.id).unwrap_or_default(),
             follows: follows.remove(&thread.id).unwrap_or_default(),
             thread,
             replies,
-        })
-        .collect())
+        });
+    }
+
+    Ok(stored)
 }

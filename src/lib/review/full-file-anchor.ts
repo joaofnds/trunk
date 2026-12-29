@@ -19,9 +19,9 @@ export function gapLength(line: string): number | null {
 export function fileSelectableIndices(file: FileDiff): Set<number> {
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const indices = new Set<number>();
-	allLines.forEach((line, i) => {
-		if (line.new_lineno !== null) indices.add(i);
-	});
+	for (const [index, line] of allLines.entries()) {
+		if (line.new_lineno !== null) indices.add(index);
+	}
 
 	return indices;
 }

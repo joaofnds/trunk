@@ -16,6 +16,7 @@ const DATE_WIDTH: usize = 9;
 const SHA_WIDTH: usize = 7;
 const MESSAGE_FLOOR: usize = 24;
 
+#[derive(Clone, Copy)]
 pub(super) struct Widths {
     pub(super) pane: usize,
     pub(super) rails: usize,
@@ -33,37 +34,42 @@ pub(super) struct Columns {
 impl Columns {
     /// The author narrows before the message does, as the GUI's `shareBudget` narrows Author
     /// to leave Message its fit.
-    pub(super) fn sized(Widths { pane, rails }: Widths) -> Self {
+    pub(super) fn sized(widths: Widths) -> Self {
         let candidates = [
             (Some(DATE_WIDTH), Some(SHA_WIDTH)),
             (Some(DATE_WIDTH), None),
             (None, None),
         ];
-        let sized = candidates.map(|(date, sha)| {
-            let mut columns = Self {
-                rails,
-                message: 0,
-                author: 0,
-                date,
-                sha,
-            };
-            let others = REF_WIDTH + 2 * GAP.len() + rails + columns.trailing();
-            let room = pane.saturating_sub(others + MESSAGE_FLOOR);
-            columns.author = if room >= BADGE_WIDTH + NAME_FLOOR {
-                room.min(AUTHOR_WIDTH)
-            } else {
-                BADGE_WIDTH
-            };
-            columns.message = pane.saturating_sub(others + columns.author);
-
-            columns
-        });
+        let sized = candidates.map(|shown| Self::filling(widths, shown));
         let [.., narrowest] = sized;
 
         sized
             .into_iter()
             .find(|columns| columns.message >= MESSAGE_FLOOR)
             .unwrap_or(narrowest)
+    }
+
+    fn filling(
+        Widths { pane, rails }: Widths,
+        (date, sha): (Option<usize>, Option<usize>),
+    ) -> Self {
+        let mut columns = Self {
+            rails,
+            message: 0,
+            author: 0,
+            date,
+            sha,
+        };
+        let others = REF_WIDTH + 2 * GAP.len() + rails + columns.trailing();
+        let room = pane.saturating_sub(others + MESSAGE_FLOOR);
+        columns.author = if room >= BADGE_WIDTH + NAME_FLOOR {
+            room.min(AUTHOR_WIDTH)
+        } else {
+            BADGE_WIDTH
+        };
+        columns.message = pane.saturating_sub(others + columns.author);
+
+        columns
     }
 
     pub(super) fn trailing(&self) -> usize {

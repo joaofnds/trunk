@@ -82,13 +82,16 @@ impl RebaseTodo {
                 }
             })
             .collect();
+        let base_branch = if items.is_empty() {
+            None
+        } else {
+            resolved_base.and_then(|oid| branch_name_at(repo, oid))
+        };
 
         Ok(Self {
             source,
             base_oid: resolved_base.map(CommitId::from),
-            base_branch: resolved_base
-                .filter(|_| !items.is_empty())
-                .and_then(|oid| branch_name_at(repo, oid)),
+            base_branch,
             items,
         })
     }
@@ -121,27 +124,32 @@ fn branch_name_at(repo: &git2::Repository, oid: git2::Oid) -> Option<String> {
     let read_remotes =
         || remotes.get_or_init(|| optional_base_ref(Remotes::read(repo)).unwrap_or_default());
 
-    [git2::BranchType::Local, git2::BranchType::Remote]
-        .into_iter()
-        .find_map(|kind| {
-            optional_base_ref(repo.branches(Some(kind)))?
-                .filter_map(optional_base_ref)
-                .find_map(|(branch, _)| {
-                    let name = optional_base_ref(branch.name())??;
-                    let reference = branch.get();
-                    if kind == git2::BranchType::Remote
-                        && is_remote_head_alias(reference, read_remotes)
-                    {
-                        return None;
-                    }
+    for kind in [git2::BranchType::Local, git2::BranchType::Remote] {
+        let Some(branches) = optional_base_ref(repo.branches(Some(kind))) else {
+            continue;
+        };
 
-                    let target = reference
-                        .target()
-                        .or_else(|| optional_base_ref(reference.resolve())?.target());
+        for (branch, _) in branches.filter_map(optional_base_ref) {
+            let reference = branch.get();
+            let is_alias =
+                kind == git2::BranchType::Remote && is_remote_head_alias(reference, read_remotes);
+            if is_alias || target_of(reference) != Some(oid) {
+                continue;
+            }
 
-                    (target == Some(oid)).then(|| name.to_owned())
-                })
-        })
+            if let Some(Some(name)) = optional_base_ref(branch.name()) {
+                return Some(name.to_owned());
+            }
+        }
+    }
+
+    None
+}
+
+fn target_of(reference: &git2::Reference<'_>) -> Option<git2::Oid> {
+    reference
+        .target()
+        .or_else(|| optional_base_ref(reference.resolve())?.target())
 }
 
 fn optional_base_ref<T>(result: Result<T, git2::Error>) -> Option<T> {

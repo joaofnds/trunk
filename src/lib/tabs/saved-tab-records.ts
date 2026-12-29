@@ -118,14 +118,11 @@ function isStrings(value: unknown): value is string[] {
 }
 
 function distinct<T>(entries: readonly T[], keyOf: (entry: T) => string): T[] {
-	const seen = new Set<string>();
-
-	return entries.filter((entry) => {
+	const byKey = new Map<string, T>();
+	for (const entry of entries) {
 		const key = keyOf(entry);
-		if (seen.has(key)) return false;
+		if (!byKey.has(key)) byKey.set(key, entry);
+	}
 
-		seen.add(key);
-
-		return true;
-	});
+	return Array.from(byKey.values());
 }

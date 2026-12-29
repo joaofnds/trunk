@@ -69,17 +69,20 @@ impl SettingsEdit {
         }
 
         let mut cleared = Vec::new();
-        let outcome = variables.iter().try_for_each(|variable| {
+        let mut outcome = Ok(());
+        for variable in &variables {
             let key = format!("{prefix}{}", variable.name);
-            if variable.entries == 1 {
-                self.config.remove(&key)?;
+            outcome = if variable.entries == 1 {
+                self.config.remove(&key)
             } else {
-                self.config.remove_multivar(&key, ".*")?;
+                self.config.remove_multivar(&key, ".*")
+            };
+            if outcome.is_err() {
+                break;
             }
-            cleared.push((key, variable.values.clone()));
 
-            Ok::<_, git2::Error>(())
-        });
+            cleared.push((key, variable.values.clone()));
+        }
         self.made.push(Made::Cleared(cleared));
         outcome?;
 
@@ -110,14 +113,14 @@ impl SettingsEdit {
                 continue;
             };
 
-            let index = variables
-                .iter()
-                .position(|seen| seen.name == name)
-                .unwrap_or_else(|| {
-                    variables.push(Variable::named(name));
-                    variables.len() - 1
-                });
-            variables[index].count(entry);
+            if let Some(seen) = variables.iter_mut().find(|seen| seen.name == name) {
+                seen.count(entry);
+                continue;
+            }
+
+            let mut variable = Variable::named(name);
+            variable.count(entry);
+            variables.push(variable);
         }
 
         Ok(variables)
@@ -127,18 +130,18 @@ impl SettingsEdit {
     /// repeated setting keeps every value.
     pub(super) fn add(&mut self, name: &BranchName, settings: &Settings) -> Result<(), TrunkError> {
         let mut added: Vec<String> = Vec::new();
-        let outcome =
-            settings
-                .iter()
-                .try_for_each(|(variable, value)| -> Result<(), git2::Error> {
-                    let key = format!("{}{variable}", prefix(name));
-                    self.config.set_multivar(&key, "^$", value)?;
-                    if !added.contains(&key) {
-                        added.push(key);
-                    }
+        let mut outcome = Ok(());
+        for (variable, value) in settings {
+            let key = format!("{}{variable}", prefix(name));
+            outcome = self.config.set_multivar(&key, "^$", value);
+            if outcome.is_err() {
+                break;
+            }
 
-                    Ok(())
-                });
+            if !added.contains(&key) {
+                added.push(key);
+            }
+        }
         self.made.push(Made::Added(added));
 
         Ok(outcome?)
@@ -147,17 +150,7 @@ impl SettingsEdit {
     fn take_back(mut self, error: TrunkError) -> TrunkError {
         let mut stuck = None;
         for made in std::mem::take(&mut self.made).into_iter().rev() {
-            let undone = match made {
-                Made::Added(keys) => keys
-                    .iter()
-                    .try_for_each(|key| self.config.remove_multivar(key, ".*")),
-                Made::Cleared(cleared) => cleared.iter().try_for_each(|(key, values)| {
-                    values
-                        .iter()
-                        .try_for_each(|value| self.config.set_multivar(key, "^$", value))
-                }),
-            };
-            if let Err(error) = undone {
+            if let Err(error) = self.undo(made) {
                 stuck.get_or_insert(error);
             }
         }
@@ -173,6 +166,25 @@ impl SettingsEdit {
                 ),
             ),
         }
+    }
+
+    fn undo(&mut self, made: Made) -> Result<(), git2::Error> {
+        match made {
+            Made::Added(keys) => {
+                for key in keys {
+                    self.config.remove_multivar(&key, ".*")?;
+                }
+            }
+            Made::Cleared(cleared) => {
+                for (key, values) in cleared {
+                    for value in values {
+                        self.config.set_multivar(&key, "^$", &value)?;
+                    }
+                }
+            }
+        }
+
+        Ok(())
     }
 }
 

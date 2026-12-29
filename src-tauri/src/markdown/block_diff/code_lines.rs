@@ -54,15 +54,17 @@ impl CodeSide<'_> {
     fn distance_to_a_change(&self, line: usize) -> usize {
         self.changes
             .iter()
-            .map(|change| {
-                if line < change.start {
-                    change.start - line
-                } else {
-                    (line + 1).saturating_sub(change.end)
-                }
-            })
+            .map(|change| distance(line, change))
             .min()
             .unwrap_or(usize::MAX)
+    }
+}
+
+const fn distance(line: usize, change: &Range<usize>) -> usize {
+    if line < change.start {
+        change.start - line
+    } else {
+        (line + 1).saturating_sub(change.end)
     }
 }
 

@@ -50,12 +50,16 @@ pub(super) fn found_by(diff: &HunkWordDiff, ours_count: usize) -> Option<Partner
     Some(
         diff.pairing[..ours_count]
             .iter()
-            .map(|verdict| match verdict {
-                LinePairing::Partner { line } => Some(widen::index(*line) - ours_count),
-                _ => None,
-            })
+            .map(|verdict| partner_in_theirs(*verdict, ours_count))
             .collect(),
     )
+}
+
+fn partner_in_theirs(verdict: LinePairing, ours_count: usize) -> Option<usize> {
+    match verdict {
+        LinePairing::Partner { line } => Some(widen::index(line) - ours_count),
+        LinePairing::Alone | LinePairing::Unknown => None,
+    }
 }
 
 fn by_position(ours_count: usize, theirs_count: usize) -> Partners {

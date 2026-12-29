@@ -161,7 +161,11 @@ fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head s
         })
         && header(request, "sec-websocket-version") == Some("13");
 
-    header(request, "sec-websocket-key").filter(|_| is_upgrade)
+    if !is_upgrade {
+        return None;
+    }
+
+    header(request, "sec-websocket-key")
 }
 
 fn has(request: &httparse::Request<'_, '_>, name: &str) -> bool {

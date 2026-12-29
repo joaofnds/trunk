@@ -135,13 +135,13 @@ pub fn list_with_replies(
     let thread_ids: Vec<ThreadId> = threads.iter().map(|t| t.id.clone()).collect();
     let mut replies_by_thread = replies::list_for_threads(connection, &thread_ids, reader)?;
 
-    Ok(threads
-        .into_iter()
-        .map(|thread| {
-            let replies = replies_by_thread.remove(&thread.id).unwrap_or_default();
-            (thread, replies)
-        })
-        .collect())
+    let mut listed = Vec::with_capacity(threads.len());
+    for thread in threads {
+        let replies = replies_by_thread.remove(&thread.id).unwrap_or_default();
+        listed.push((thread, replies));
+    }
+
+    Ok(listed)
 }
 
 fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {

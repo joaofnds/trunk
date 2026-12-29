@@ -149,9 +149,13 @@ impl Lanes {
         let mut edges: Vec<GraphEdge> = Vec::new();
         let mut fork_in_cols: Vec<usize> = Vec::new();
         for (other_col, slot) in self.slots.iter().enumerate() {
-            let Some(Awaited { commit, dashed }) = slot.filter(|_| other_col != col) else {
+            let Some(Awaited { commit, dashed }) = *slot else {
                 continue;
             };
+
+            if other_col == col {
+                continue;
+            }
 
             if commit != oid {
                 edges.push(self.straight_edge(other_col, dashed));

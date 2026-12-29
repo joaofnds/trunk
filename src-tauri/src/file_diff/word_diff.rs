@@ -80,14 +80,16 @@ fn emphasize(
 fn ended_alike(lines: &[DiffLine]) -> Vec<Cow<'_, str>> {
     lines
         .iter()
-        .map(
-            |DiffLine { content, .. }| match content.strip_suffix("\r\n") {
-                Some(line) => Cow::Owned(format!("{line}\n")),
-                None if content.ends_with('\n') => Cow::Borrowed(content.as_str()),
-                None => Cow::Owned(format!("{content}\n")),
-            },
-        )
+        .map(|line| ended_in_a_newline(&line.content))
         .collect()
+}
+
+fn ended_in_a_newline(content: &str) -> Cow<'_, str> {
+    match content.strip_suffix("\r\n") {
+        Some(line) => Cow::Owned(format!("{line}\n")),
+        None if content.ends_with('\n') => Cow::Borrowed(content),
+        None => Cow::Owned(format!("{content}\n")),
+    }
 }
 
 #[cfg(test)]

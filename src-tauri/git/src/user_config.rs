@@ -38,10 +38,7 @@ impl UserConfig {
     fn parse(listing: &[u8]) -> Self {
         let entries = String::from_utf8_lossy(listing)
             .split_terminator('\0')
-            .map(|entry| match entry.split_once('\n') {
-                Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
-                None => (entry.to_owned(), None),
-            })
+            .map(named_value)
             .collect();
 
         Self(entries)
@@ -61,6 +58,13 @@ impl UserConfig {
             .rev()
             .find(|(entry, _)| entry == name)
             .and_then(|(_, value)| value.as_deref())
+    }
+}
+
+fn named_value(entry: &str) -> (String, Option<String>) {
+    match entry.split_once('\n') {
+        Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
+        None => (entry.to_owned(), None),
     }
 }
 

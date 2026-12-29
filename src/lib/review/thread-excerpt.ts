@@ -86,23 +86,19 @@ function withNumbers(
 	range: ThreadLocation,
 ): NumberedLine[] {
 	const otherSide = side === "New" ? "del" : "add";
-	let next = firstNumber(lines, otherSide, range);
+	const first = firstNumber(lines, otherSide, range);
+	if (first === null) return lines.map((line) => ({ ...line, number: null }));
 
-	return lines.map((line) => {
-		if (next === null || line.kind === otherSide) {
-			return { ...line, number: null };
-		}
+	const numbered: NumberedLine[] = [];
+	let next = first;
+	for (const line of lines) {
+		const isNumbered = line.kind !== otherSide && line.kind !== "gap";
+		numbered.push({ ...line, number: isNumbered ? next : null });
+		if (isNumbered) next += 1;
+		if (line.kind === "gap") next += line.skipped;
+	}
 
-		if (line.kind === "gap") {
-			next += line.skipped;
-			return { ...line, number: null };
-		}
-
-		const number = next;
-		next += 1;
-
-		return { ...line, number };
-	});
+	return numbered;
 }
 
 /** The range bounds the selected lines, while a diff excerpt also holds the

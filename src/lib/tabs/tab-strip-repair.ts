@@ -38,17 +38,21 @@ function gatherRuns<T extends Identified>(
 	owners: ReadonlyMap<string, string>,
 ): readonly T[] {
 	const gathered = new Set<string>();
-
-	return tabs.flatMap((tab) => {
+	const runs: T[] = [];
+	for (const tab of tabs) {
 		const owner = owners.get(tab.id);
-		if (owner === undefined) return [tab];
+		if (owner === undefined) {
+			runs.push(tab);
+			continue;
+		}
 
-		if (gathered.has(owner)) return [];
+		if (gathered.has(owner)) continue;
 
 		gathered.add(owner);
+		runs.push(...tabs.filter(({ id }) => owners.get(id) === owner));
+	}
 
-		return tabs.filter(({ id }) => owners.get(id) === owner);
-	});
+	return runs;
 }
 
 function settleClosed<T extends Identified>(

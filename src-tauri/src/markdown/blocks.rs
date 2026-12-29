@@ -216,7 +216,10 @@ fn leaf_parent<'n>(node: &'n AstNode<'n>) -> Option<&'n AstNode<'n>> {
     }
 
     let mut children = node.children();
-    let only = children.next().filter(|_| children.next().is_none())?;
+    let only = children.next()?;
+    if children.next().is_some() || !has_leaves(only) {
+        return None;
+    }
 
-    has_leaves(only).then_some(only)
+    Some(only)
 }

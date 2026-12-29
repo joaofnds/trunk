@@ -131,24 +131,11 @@ export class BlameColumn {
 	}
 
 	cells(rows: readonly (ShownLine | null)[]): BlameCell[] {
-		let previous: RowCredit | null = null;
+		const credits = rows.map((row) =>
+			row === null ? null : this.#creditOf(row),
+		);
 
-		return rows.map((row) => {
-			const credit = row === null ? null : this.#creditOf(row);
-			const continues =
-				credit !== null && previous !== null && sameRun(previous, credit);
-			previous = credit;
-
-			if (credit === null) return { kind: "none" };
-
-			if (credit.kind === "refused") {
-				return { kind: "refused", reason: credit.reason, starts: !continues };
-			}
-
-			return continues
-				? { kind: "continued", change: credit.change }
-				: { kind: "start", change: credit.change };
-		});
+		return credits.map((credit, at) => cellOf(credit, credits[at - 1] ?? null));
 	}
 
 	async #readSpan(shown: ShownLines): Promise<[string, SpanCredits]> {
@@ -197,6 +184,23 @@ type RowCredit =
 			readonly reason: OriginRefusal;
 			readonly side: LineSide;
 	  };
+
+function cellOf(
+	credit: RowCredit | null,
+	previous: RowCredit | null,
+): BlameCell {
+	if (credit === null) return { kind: "none" };
+
+	const continues = previous !== null && sameRun(previous, credit);
+	if (credit.kind === "refused") {
+		return { kind: "refused", reason: credit.reason, starts: !continues };
+	}
+
+	return {
+		kind: continues ? "continued" : "start",
+		change: credit.change,
+	};
+}
 
 /** A run ends where the rows move to the other side of the change, since a
  *  removed line and the line beside it come from different versions of the

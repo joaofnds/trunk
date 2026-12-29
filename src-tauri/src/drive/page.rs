@@ -52,13 +52,10 @@ impl Page {
     }
 
     fn tell(&self, event: &str) {
-        self.listening
-            .lock()
-            .expect("the listening lock")
-            .extract_if(.., |(awaited, _)| *awaited == event)
-            .for_each(|(_, heard)| {
-                let _ = heard.send(());
-            });
+        let mut listening = self.listening.lock().expect("the listening lock");
+        for (_, heard) in listening.extract_if(.., |(awaited, _)| *awaited == event) {
+            let _ = heard.send(());
+        }
     }
 
     fn mark_ready(&self) {

@@ -7,7 +7,7 @@ use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use super::fit::{cells, fit, truncate};
 use super::graph_columns::{Columns, REF_WIDTH, Widths, header_line};
 use super::regions::Regions;
-use super::{GAP, selection};
+use super::{GAP, highlight, selection};
 use crate::app::{App, Focus, Row};
 use crate::clock::Minute;
 use crate::rails::{self, Cell, Glyphs};
@@ -26,22 +26,17 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now:
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
 
-    let lines: Vec<Line<'_>> = (app.graph.offset()..app.graph.row_count())
+    let offset = app.graph.offset();
+    let mut lines: Vec<Line<'_>> = (offset..app.graph.row_count())
         .take(height)
         .map(|index| {
-            let line = graph_line(
-                app.graph.row_at(index),
-                (app.graph.rails(index), app.glyphs),
-                &columns,
-                now,
-            );
-            if index == app.graph.row() {
-                line.style(Style::new().bg(selection(app, Focus::Graph)))
-            } else {
-                line
-            }
+            let rails = (app.graph.rails(index), app.glyphs);
+
+            graph_line(app.graph.row_at(index), rails, &columns, now)
         })
         .collect();
+    let selected = app.graph.row().checked_sub(offset);
+    highlight(&mut lines, selected, selection(app, Focus::Graph));
 
     frame.render_widget(Paragraph::new(lines), rows);
 }
@@ -195,25 +190,30 @@ fn rail_spans(
     let mut spans: Vec<Span<'static>> = rails
         .iter()
         .enumerate()
-        .map(|(x, &cell)| match rule {
-            Some((column, color)) if x < rails::lane_x(column) && cell.is_empty() => {
-                Span::styled("─", Style::new().fg(theme::lane(color)))
-            }
-            _ => {
-                let cell = match rule {
-                    Some((column, _)) if x == rails::lane_x(column) => cell.joined_from_left(),
-                    _ => cell,
-                };
-                Span::styled(
-                    cell.glyph(glyphs).to_string(),
-                    Style::new().fg(theme::lane(cell.color)),
-                )
-            }
-        })
+        .map(|(x, &cell)| rail_span(x, cell, (rule, glyphs)))
         .collect();
     spans.push(Span::raw(" ".repeat(width.saturating_sub(rails.len()))));
 
     spans
+}
+
+fn rail_span(
+    x: usize,
+    cell: Cell,
+    (rule, glyphs): (Option<(usize, usize)>, Glyphs),
+) -> Span<'static> {
+    let shown = match rule {
+        Some((column, color)) if x < rails::lane_x(column) && cell.is_empty() => {
+            return Span::styled("─", Style::new().fg(theme::lane(color)));
+        }
+        Some((column, _)) if x == rails::lane_x(column) => cell.joined_from_left(),
+        _ => cell,
+    };
+
+    Span::styled(
+        shown.glyph(glyphs).to_string(),
+        Style::new().fg(theme::lane(shown.color)),
+    )
 }
 
 fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {

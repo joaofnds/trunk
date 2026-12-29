@@ -172,10 +172,13 @@ async fn launch_agent(plist: &Path) -> Result<Option<Vec<u8>>, TrunkError> {
 }
 
 fn told<T: Default>(answer: Result<T, TrunkError>, reasons: &mut Vec<String>) -> T {
-    answer.unwrap_or_else(|error| {
-        reasons.push(error.message);
-        T::default()
-    })
+    match answer {
+        Ok(answer) => answer,
+        Err(error) => {
+            reasons.push(error.message);
+            T::default()
+        }
+    }
 }
 
 fn kept_by_tailscale(tailscale: &Result<Status, TrunkError>) -> Vec<String> {

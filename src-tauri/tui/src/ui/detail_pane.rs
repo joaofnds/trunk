@@ -10,7 +10,7 @@ use trunk_git::status::{ChangedFile, WorkingTree};
 use super::changed_file::file_line;
 use super::fit::{cells, clipped, text_lines, truncate};
 use super::regions::Regions;
-use super::{GAP, selection};
+use super::{GAP, highlight, selection};
 use crate::app::{App, Focus};
 use crate::detail::{Changes, Detail, Group, groups};
 use crate::{labels, theme};
@@ -44,20 +44,11 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let selected = file_rows.get(app.detail.file()).copied();
     let height = usize::from(regions.detail_rows.height);
     app.detail.show_selection(selected, height);
-    let highlight = Style::new().bg(selection(app, Focus::Detail));
-    let shown: Vec<Line<'_>> = lines
-        .into_iter()
-        .enumerate()
-        .skip(app.detail.offset())
-        .take(height)
-        .map(|(index, line)| {
-            if Some(index) == selected {
-                line.style(highlight)
-            } else {
-                line
-            }
-        })
-        .collect();
+    let offset = app.detail.offset();
+    let mut shown: Vec<Line<'_>> = lines.into_iter().skip(offset).take(height).collect();
+    let selected = selected.and_then(|row| row.checked_sub(offset));
+    highlight(&mut shown, selected, selection(app, Focus::Detail));
+
     frame.render_widget(Paragraph::new(shown), regions.detail_rows);
 }
 

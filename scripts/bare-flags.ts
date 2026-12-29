@@ -1,7 +1,5 @@
 import ts from "typescript";
-import { descendants } from "../src/__tests__/helpers/markup-guards/markup-tree.js";
-import { type Span, scriptsIn, templateOf } from "./frontend-sources.js";
-import { blanked } from "./source-text.js";
+import { nodesIn, parsedCode, placeOf } from "./parsed-code.js";
 
 type Call = ts.CallExpression | ts.NewExpression;
 
@@ -16,44 +14,14 @@ const LITERALS = [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword];
 /** A bare `true` or `false` tells its reader nothing. A constant, a field or a
  *  function for each choice says what it stands for. */
 export function bareFlags(sources: ReadonlyMap<string, string>): string[] {
-	const files = Array.from(sources).map(([path, source]) =>
-		ts.createSourceFile(
-			path,
-			codeInPlace(path, { source }),
-			ts.ScriptTarget.Latest,
-			true,
-			ts.ScriptKind.TS,
-		),
-	);
+	const files = parsedCode(sources);
 	const flags = flagPlaces(files);
 
 	return files.flatMap((file) =>
 		nodesIn(file)
 			.filter(isCall)
 			.filter((call) => handsABareFlag(call, flags))
-			.map(
-				(call) => `${file.fileName}:${lineOf(call, file)}: ${call.getText()}`,
-			),
-	);
-}
-
-/** A component with everything but its code blanked, so each line of it keeps
- *  its number. */
-function codeInPlace(
-	path: string,
-	{ source }: { readonly source: string },
-): string {
-	const template = templateOf(path, { source });
-	if (template === null) return source;
-
-	const handlers = descendants(template, "ArrowFunctionExpression").map(
-		({ start, end }): Span => ({ start: Number(start), end: Number(end) }),
-	);
-
-	return [...scriptsIn(source), ...handlers].reduce(
-		(code, { start, end }) =>
-			`${code.slice(0, start)}${source.slice(start, end)};${code.slice(end + 1)}`,
-		blanked(source),
+			.map((call) => `${placeOf(call, file)}: ${call.getText()}`),
 	);
 }
 
@@ -118,17 +86,4 @@ function calledName(called: ts.Expression): string {
 
 function isCall(node: ts.Node): node is Call {
 	return ts.isCallExpression(node) || ts.isNewExpression(node);
-}
-
-function nodesIn(node: ts.Node): ts.Node[] {
-	const nodes = [node];
-	ts.forEachChild(node, (child) => {
-		nodes.push(...nodesIn(child));
-	});
-
-	return nodes;
-}
-
-function lineOf(node: ts.Node, file: ts.SourceFile): number {
-	return file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 }

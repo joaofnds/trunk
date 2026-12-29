@@ -123,21 +123,21 @@ fn excerpt_spans(thread: &Thread) -> Vec<Vec<MergedSpan>> {
     };
     let mut highlighter = path.and_then(|path| syntax::FileName::of(path).highlighter());
 
-    excerpt
-        .split('\n')
-        .map(|line| {
-            let code = match line.strip_prefix(['+', '-', ' ']) {
-                Some(code) if diff => code,
-                _ => line,
-            };
-            let tokens = highlighter
-                .as_mut()
-                .map(|h| syntax::highlight_line_with(h, code))
-                .unwrap_or_default();
+    let mut spans = Vec::new();
+    for line in excerpt.split('\n') {
+        let code = match line.strip_prefix(['+', '-', ' ']) {
+            Some(code) if diff => code,
+            _ => line,
+        };
+        let tokens = highlighter
+            .as_mut()
+            .map(|highlighter| syntax::highlight_line_with(highlighter, code))
+            .unwrap_or_default();
 
-            syntax::spans_of(code, &tokens, &[])
-        })
-        .collect()
+        spans.push(syntax::spans_of(code, &tokens, &[]));
+    }
+
+    spans
 }
 
 impl RenderedReply {

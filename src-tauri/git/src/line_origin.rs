@@ -38,25 +38,32 @@ enum Origin {
 
 impl LineOrigins {
     pub fn iter(&self) -> impl Iterator<Item = LineOrigin> + '_ {
-        self.lines.iter().map(|origin| match *origin {
+        self.lines.iter().map(|origin| self.resolved(*origin))
+    }
+
+    fn resolved(&self, origin: Origin) -> LineOrigin {
+        match origin {
             Origin::Held { start, line } => LineOrigin::Held {
                 start: self.starts[widen::index(start)].clone(),
                 line,
             },
             Origin::Written(change) => LineOrigin::Written(change),
-        })
+        }
     }
 
     pub(crate) fn into_holding(self) -> Vec<HistoryStart> {
         let mut starts: Vec<Option<HistoryStart>> = self.starts.into_iter().map(Some).collect();
 
-        self.lines
-            .iter()
-            .filter_map(|origin| match origin {
-                Origin::Held { start, .. } => starts[widen::index(*start)].take(),
-                Origin::Written(_) => None,
-            })
-            .collect()
+        let mut holding = Vec::new();
+        for origin in self.lines {
+            if let Origin::Held { start, .. } = origin
+                && let Some(start) = starts[widen::index(start)].take()
+            {
+                holding.push(start);
+            }
+        }
+
+        holding
     }
 }
 

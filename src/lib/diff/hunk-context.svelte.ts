@@ -4,6 +4,9 @@ import { type FileKey, fileKey } from "../files/file-status.js";
 import { gapAbove, gapsOf, prepend } from "./hunk-gaps.js";
 
 const PAGE = 20;
+const FAILED = "Could not load unchanged lines";
+const CHANGED =
+	"The file no longer matches this diff. Reload it to show context.";
 
 interface HunkContextView {
 	read(path: FileKey): Promise<FileDiff | null>;
@@ -70,13 +73,12 @@ export class HunkContext {
 			if (!whole) return null;
 
 			const gaps = gapsOf(this.file, { whole });
-			if (gaps) return gaps;
+			if (!gaps) reportErrorToast(new Error(CHANGED), FAILED);
 
-			throw new Error(
-				"The file no longer matches this diff. Reload it to show context.",
-			);
+			return gaps;
 		} catch (error) {
-			reportErrorToast(error, "Could not load unchanged lines");
+			reportErrorToast(error, FAILED);
+
 			return null;
 		} finally {
 			this.#reading = null;

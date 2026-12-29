@@ -91,13 +91,10 @@ fn loaded_from(code: Option<i32>, said: impl FnOnce() -> String) -> Result<bool,
 
 fn is_disabled(printed: &str) -> bool {
     let quoted = format!("\"{LABEL}\"");
-    printed.lines().any(|line| {
-        let Some((label, value)) = line.trim().split_once("=>") else {
-            return false;
-        };
-
-        label.trim() == quoted && matches!(value.trim(), "disabled" | "true")
-    })
+    printed
+        .lines()
+        .filter_map(|line| line.split_once("=>"))
+        .any(|(label, value)| label.trim() == quoted && matches!(value.trim(), "disabled" | "true"))
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::fit::{cells, fit};
-use super::selection;
+use super::{highlight, selection};
 use crate::app::{App, Entry, Focus, Section};
 use crate::theme;
 
@@ -14,22 +14,17 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     app.sidebar.show_selection(height);
     let width = usize::from(area.width);
 
-    let lines: Vec<Line<'_>> = app
+    let offset = app.sidebar.offset();
+    let mut lines: Vec<Line<'_>> = app
         .sidebar
         .entries()
         .iter()
-        .enumerate()
-        .skip(app.sidebar.offset())
+        .skip(offset)
         .take(height)
-        .map(|(index, entry)| {
-            let line = entry_line(entry, width);
-            if index == app.sidebar.row() {
-                line.style(Style::new().bg(selection(app, Focus::Sidebar)))
-            } else {
-                line
-            }
-        })
+        .map(|entry| entry_line(entry, width))
         .collect();
+    let selected = app.sidebar.row().checked_sub(offset);
+    highlight(&mut lines, selected, selection(app, Focus::Sidebar));
 
     frame.render_widget(Paragraph::new(lines), area);
 }

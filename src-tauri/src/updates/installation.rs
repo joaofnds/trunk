@@ -1,4 +1,4 @@
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use tauri::utils::config::BundleType;
 use trunk_git::app_image;
@@ -72,11 +72,7 @@ impl Build {
 }
 
 fn blocked_path(path: &Path) -> bool {
-    path.components().any(|part| {
-        let Component::Normal(part) = part else {
-            return false;
-        };
-
+    path.iter().any(|part| {
         matches!(
             part.to_string_lossy().to_ascii_lowercase().as_str(),
             "volumes"
@@ -108,8 +104,10 @@ pub(super) fn mac_bundle(executable: &Path) -> Option<&Path> {
 
 #[cfg(windows)]
 fn windows_local_executable(path: &Path) -> bool {
+    use std::path::{Component, Prefix};
+
     let local = matches!(path.components().next(), Some(Component::Prefix(prefix))
-        if matches!(prefix.kind(), std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_)));
+        if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)));
 
     local
         && path

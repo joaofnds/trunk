@@ -159,29 +159,32 @@ function layeredElements(
 	read: Read,
 	seen: Set<string>,
 ): string[] {
-	return elements.flatMap((element) => {
+	const found: string[] = [];
+	for (const element of elements) {
 		const line = lineOf(at.source, element);
 		const where = `<${element.name}> at ${relative(root, at.file)}:${line}`;
-		const marks = element.attributes
-			.flatMap((attribute) => layerMarks(attribute, at))
-			.map((mark) => `${mark} on ${where}`);
-		if (element.type !== "Component") return marks;
+		const marks = element.attributes.flatMap((attribute) =>
+			layerMarks(attribute, at),
+		);
+		found.push(...marks.map((mark) => `${mark} on ${where}`));
+		if (element.type !== "Component") continue;
 
 		const file = at.imports.get(element.name);
 		if (!file) {
-			return [...marks, `${where}, a component this guard cannot read`];
+			found.push(`${where}, a component this guard cannot read`);
+			continue;
 		}
 
-		if (seen.has(file)) return marks;
+		if (seen.has(file)) continue;
 
 		seen.add(file);
 		const inner = drawing(file, read);
-
-		return [
-			...marks,
+		found.push(
 			...layeredElements(elementsIn(inner.ast.fragment), inner, read, seen),
-		];
-	});
+		);
+	}
+
+	return found;
 }
 
 export function layeredInForeignObjects(

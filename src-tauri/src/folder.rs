@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
@@ -110,20 +111,25 @@ fn leads_into(link: &Path, asked_about: &[PathBuf]) -> bool {
             Component::ParentDir => {
                 led.pop();
             }
-            Component::Normal(name) => led.push(name.to_string_lossy().to_lowercase()),
+            Component::Normal(name) => led.push(lowercase(name)),
         }
     }
 
     asked_about.iter().any(|asked| {
-        let asked: Vec<String> = asked
-            .components()
-            .filter_map(|part| match part {
-                Component::Normal(name) => Some(name.to_string_lossy().to_lowercase()),
-                _ => None,
-            })
-            .collect();
+        let asked: Vec<String> = asked.components().filter_map(lowercase_name).collect();
         led.starts_with(&asked)
     })
+}
+
+fn lowercase_name(part: Component<'_>) -> Option<String> {
+    match part {
+        Component::Normal(name) => Some(lowercase(name)),
+        _ => None,
+    }
+}
+
+fn lowercase(name: &OsStr) -> String {
+    name.to_string_lossy().to_lowercase()
 }
 
 fn holds_git(folder: &Path) -> bool {

@@ -111,26 +111,25 @@ fn regions_of(sides: Sides<'_>, pieces: &[Piece<'_>]) -> Result<Vec<MergeRegion>
     let ours_slices = side_slices(&ours, pieces, Side::Ours)?;
     let theirs_slices = side_slices(&theirs, pieces, Side::Theirs)?;
 
-    let mut regions = pieces
+    let mut regions = Vec::with_capacity(pieces.len());
+    for (piece, (ours_slice, theirs_slice)) in pieces
         .iter()
         .zip(ours_slices.into_iter().zip(theirs_slices))
-        .filter_map(|(piece, (ours_slice, theirs_slice))| match piece {
+    {
+        match piece {
             Piece::Merged(merged)
-                if merged.is_empty() && ours_slice.is_empty() && theirs_slice.is_empty() =>
-            {
-                None
-            }
-            Piece::Merged(merged) => Some(MergeRegion::Merged {
+                if merged.is_empty() && ours_slice.is_empty() && theirs_slice.is_empty() => {}
+            Piece::Merged(merged) => regions.push(MergeRegion::Merged {
                 ours_lines: owned(&ours[ours_slice]),
                 theirs_lines: owned(&theirs[theirs_slice]),
                 merged_lines: owned(merged),
             }),
-            Piece::Conflict(conflict) => Some(MergeRegion::Conflict {
+            Piece::Conflict(conflict) => regions.push(MergeRegion::Conflict {
                 ours_lines: owned(&conflict.ours),
                 theirs_lines: owned(&conflict.theirs),
             }),
-        })
-        .collect();
+        }
+    }
 
     give_the_final_newline_to_its_sides(&mut regions, sides);
 

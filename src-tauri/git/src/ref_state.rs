@@ -121,7 +121,9 @@ fn entries(
     keys: &[&str],
 ) -> Result<Vec<ConfigEntry>, TrunkError> {
     let mut found = Vec::new();
-    config.entries(Some(glob))?.for_each(|entry| {
+    let mut entries = config.entries(Some(glob))?;
+    while let Some(entry) = entries.next() {
+        let entry = entry?;
         if let Ok(name) = entry.name()
             && name
                 .rsplit_once('.')
@@ -132,7 +134,7 @@ fn entries(
                 value: setting::value_of(entry).unwrap_or_default().to_owned(),
             });
         }
-    })?;
+    }
 
     Ok(found)
 }

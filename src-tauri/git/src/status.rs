@@ -149,7 +149,9 @@ pub fn changed_files(diff: &Diff<'_>) -> Vec<ChangedFile> {
         let is_same_file = other.path == file.path;
         if is_same_file {
             file.change = Change::Typechange;
-            file.old_path = file.old_path.take().or_else(|| other.old_path.take());
+            if file.old_path.is_none() {
+                file.old_path = other.old_path.take();
+            }
         }
 
         is_same_file

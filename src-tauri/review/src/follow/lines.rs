@@ -78,14 +78,10 @@ pub(super) fn are_changed_by(
         return Ok(true);
     };
 
-    Ok(runs.iter().any(|run| {
-        let on_their_side = match lines.side {
-            Side::New => &run.new_lines,
-            Side::Old => &run.old_lines,
-        };
-
-        overlaps(on_their_side, range)
-    }))
+    Ok(match lines.side {
+        Side::New => runs.iter().any(|run| overlaps(&run.new_lines, range)),
+        Side::Old => runs.iter().any(|run| overlaps(&run.old_lines, range)),
+    })
 }
 
 fn side_tree<'r>(commit: &Commit<'r>, side: &Side) -> Result<Option<Tree<'r>>, TrunkError> {

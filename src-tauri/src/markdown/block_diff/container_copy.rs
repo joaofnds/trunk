@@ -31,21 +31,18 @@ impl<'a> ContainerCopy<'a> {
     pub(super) fn of(container: &'a Container) -> Self {
         let html = container.annotated_html.as_str();
         let mut from = 0;
-        let leaves = container
-            .leaves
-            .iter()
-            .map(|leaf| {
-                let element = element_of(html, leaf, from);
-                from = element.as_ref().map_or(from, |element| element.end);
+        let mut leaves = Vec::with_capacity(container.leaves.len());
+        for leaf in &container.leaves {
+            let element = element_of(html, leaf, from);
+            from = element.as_ref().map_or(from, |element| element.end);
 
-                LeafCopy {
-                    leaf,
-                    element,
-                    shown: Shown::AsItIs,
-                    removed_before: Vec::new(),
-                }
-            })
-            .collect();
+            leaves.push(LeafCopy {
+                leaf,
+                element,
+                shown: Shown::AsItIs,
+                removed_before: Vec::new(),
+            });
+        }
 
         Self {
             html,
@@ -100,13 +97,13 @@ impl<'a> ContainerCopy<'a> {
             let hides = |copy: &LeafCopy<'_>| !run[0] && copy.element.is_some();
             let hidden = leaves.iter().filter(|copy| hides(copy)).count();
             let mut note = Some(Folded::Note(hidden));
-            folded.extend(leaves.iter().map(|copy| {
-                if hides(copy) {
+            for copy in leaves {
+                folded.push(if hides(copy) {
                     note.take().unwrap_or(Folded::Hidden)
                 } else {
                     Folded::Shown
-                }
-            }));
+                });
+            }
         }
 
         folded

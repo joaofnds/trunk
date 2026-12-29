@@ -84,7 +84,8 @@ export function measureMergeLayout(editor: Element) {
 		editor.querySelectorAll('[aria-label="Merge file controls"] button'),
 	);
 	let previousRight = Math.max(toolbar.left, bounds.left, 0);
-	const clippedOrOverlappingControls = buttons.filter((button) => {
+	const clippedOrOverlappingControls: Element[] = [];
+	for (const button of buttons) {
 		const box = button.getBoundingClientRect();
 		const clipped =
 			box.width <= 0 ||
@@ -93,10 +94,10 @@ export function measureMergeLayout(editor: Element) {
 			box.right > Math.min(toolbar.right, bounds.right, innerWidth) ||
 			box.top < toolbar.top ||
 			box.bottom > toolbar.bottom;
-		previousRight = box.right;
+		if (clipped) clippedOrOverlappingControls.push(button);
 
-		return clipped;
-	});
+		previousRight = box.right;
+	}
 
 	const current = source("Current (Ours)");
 	const incoming = source("Incoming (Theirs)");

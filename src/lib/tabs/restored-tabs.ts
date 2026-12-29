@@ -58,14 +58,19 @@ function onePerRepository(
 	const activeKey = repositoryPathKey(active?.repoPath ?? null);
 	const seen = new Set<string>();
 
-	return tabs.filter(({ id, repoPath }) => {
-		if (repoPath === null) return true;
+	const kept: TabInfo[] = [];
+	for (const tab of tabs) {
+		if (tab.repoPath === null) {
+			kept.push(tab);
+			continue;
+		}
 
-		const key = repositoryPathKey(repoPath);
-		if (seen.has(key) || (key === activeKey && id !== activeId)) return false;
+		const key = repositoryPathKey(tab.repoPath);
+		if (seen.has(key) || (key === activeKey && tab.id !== activeId)) continue;
 
 		seen.add(key);
+		kept.push(tab);
+	}
 
-		return true;
-	});
+	return kept;
 }

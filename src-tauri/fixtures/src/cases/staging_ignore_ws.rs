@@ -146,12 +146,14 @@ fn base() -> String {
 }
 
 fn edits() -> String {
-    (1..=40)
-        .map(|number| match number {
-            2 => "line 2   \n".to_owned(),
-            21 => "REAL line 21\n".to_owned(),
-            39 => "REAL line 39\n".to_owned(),
-            _ => format!("line {number}\n"),
-        })
-        .collect()
+    (1..=40).map(edited_line).collect()
+}
+
+fn edited_line(number: u32) -> String {
+    match number {
+        2 => "line 2   \n".to_owned(),
+        21 => "REAL line 21\n".to_owned(),
+        39 => "REAL line 39\n".to_owned(),
+        _ => format!("line {number}\n"),
+    }
 }
