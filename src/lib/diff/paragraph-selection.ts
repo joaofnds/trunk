@@ -1,10 +1,12 @@
+const TRIPLE_PRESS = 3;
+
 /** WebKit adds the break after the paragraph by moving the selection's end to
  *  the next selectable position, and the page is unselectable outside its
  *  islands of text, so that position can lie past a whole diff, in the commit
  *  message. A press with a modifier keeps the engine's own handling. */
 export function installParagraphSelection(document: Document) {
 	function press(event: MouseEvent) {
-		if (event.detail !== 3 || event.button !== 0) return;
+		if (event.detail !== TRIPLE_PRESS || event.button !== 0) return;
 
 		if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
 			return;

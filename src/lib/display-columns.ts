@@ -28,6 +28,7 @@ const WIDE_RANGES: readonly (readonly [number, number])[] = [
 ];
 
 const TAB = 9;
+const FIRST_COMBINING = 0x300;
 const LEAD_SURROGATE_START = 0xd800;
 const LEAD_SURROGATE_END = 0xdbff;
 const TRAIL_SURROGATE_START = 0xdc00;
@@ -47,7 +48,7 @@ export function displayColumns(
 			continue;
 		}
 
-		if (code < 0x300) {
+		if (code < FIRST_COMBINING) {
 			columns++;
 			continue;
 		}
@@ -88,12 +89,12 @@ function widthOf(text: string, index: number, tabWidth: number): number {
 	const code = text.charCodeAt(index);
 	if (code === TAB) return tabWidth;
 
-	if (code < 0x300) return 1;
+	if (code < FIRST_COMBINING) return 1;
 
 	return wideWidthAt(text, index);
 }
 
-/** Only reached at or above U+0300, so the string allocation it costs is paid
+/** Only reached past `FIRST_COMBINING`, so the string allocation it costs is paid
  *  on the rare character rather than on every one. */
 function wideWidthAt(text: string, index: number): number {
 	const codePoint = text.codePointAt(index) ?? 0;
@@ -106,9 +107,12 @@ function pairsWith(code: number, next: number): boolean {
 	return (
 		code >= LEAD_SURROGATE_START &&
 		code <= LEAD_SURROGATE_END &&
-		next >= TRAIL_SURROGATE_START &&
-		next <= TRAIL_SURROGATE_END
+		isTrailSurrogate(next)
 	);
+}
+
+export function isTrailSurrogate(code: number): boolean {
+	return code >= TRAIL_SURROGATE_START && code <= TRAIL_SURROGATE_END;
 }
 
 function isWide(codePoint: number): boolean {

@@ -16,28 +16,21 @@ pub use hunk::{Hunk, Line, Origin, PatchFile, hunks_of};
 use renames::{Sides, paired_diff};
 
 #[derive(Debug, Clone, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct DiffRequestOptions {
-    #[serde(default = "default_context_lines")]
     pub context_lines: u32,
-    #[serde(default)]
     pub ignore_whitespace: bool,
-    #[serde(default)]
     pub show_full_file: bool,
 }
 
 impl Default for DiffRequestOptions {
     fn default() -> Self {
         Self {
-            context_lines: default_context_lines(),
+            context_lines: 3,
             ignore_whitespace: false,
             show_full_file: false,
         }
     }
-}
-
-const fn default_context_lines() -> u32 {
-    3
 }
 
 /// Staging finds the hunk the view showed only in a diff built from the same options. The

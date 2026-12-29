@@ -3,15 +3,16 @@
 
 use trunk_git::calendar::CivilDate;
 
-use crate::clock::Minute;
+use crate::clock::{Minute, minutes_to};
+
+const HOUR: i64 = 60;
+const DAY: i64 = 24 * HOUR;
 
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.
 #[must_use]
 pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
-    const HOUR: i64 = 60;
-    const DAY: i64 = 1_440;
-    const MONTH: i64 = 43_200;
-    const YEAR: i64 = 525_600;
+    const MONTH: i64 = 30 * DAY;
+    const YEAR: i64 = 365 * DAY;
 
     if timestamp == 0 {
         return String::new();
@@ -38,6 +39,7 @@ pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
 /// zone, and this reads it at `offset_minutes` from UTC, the zone the author wrote it in.
 #[must_use]
 pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
+    const NOON: i64 = 12;
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -46,13 +48,13 @@ pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
         return String::new();
     }
 
-    let minutes = timestamp.div_euclid(60) + i64::from(offset_minutes);
-    let CivilDate { year, month, day } = CivilDate::days_after_epoch(minutes.div_euclid(1_440));
-    let minute_of_day = minutes.rem_euclid(1_440);
-    let (hour, minute) = (minute_of_day / 60, minute_of_day % 60);
-    let meridiem = if hour < 12 { "AM" } else { "PM" };
-    let clock_hour = match hour % 12 {
-        0 => 12,
+    let minutes = minutes_to(timestamp) + i64::from(offset_minutes);
+    let CivilDate { year, month, day } = CivilDate::days_after_epoch(minutes.div_euclid(DAY));
+    let minute_of_day = minutes.rem_euclid(DAY);
+    let (hour, minute) = (minute_of_day / HOUR, minute_of_day % HOUR);
+    let meridiem = if hour < NOON { "AM" } else { "PM" };
+    let clock_hour = match hour % NOON {
+        0 => NOON,
         other => other,
     };
 

@@ -41,15 +41,14 @@ const wholeRoom = $derived(
 
 const shown = $derived(dropFolders(folders, room.px - wordsRoom, widthOf));
 
-/** How many letters must fit beside the name for the folders to show, with "from"
- *  and the arrow taking about as much as the letters added for them. */
+/** How many letters must fit beside the name for the folders to show. */
 const lettersToShow = $derived(
 	folders.reduce(
 		(total, { text }) => total + Math.min(text.length, CUT_FOLDER_LETTERS),
 		0,
 	) +
-		(showsOnlyOrigin ? 5 : 0) +
-		(folders.length - 1) * 3,
+		(showsOnlyOrigin ? "from ".length : 0) +
+		(folders.length - 1) * " → ".length,
 );
 </script>
 

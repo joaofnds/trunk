@@ -8,6 +8,8 @@ use trunk_update_release::stable_version;
 
 use super::network::{self, untrusted};
 
+const LONGEST_NOTES: usize = 4096;
+
 type ReleaseFuture = Pin<Box<dyn Future<Output = Result<Vec<u8>, TrunkError>> + Send>>;
 
 #[derive(Clone)]
@@ -76,7 +78,7 @@ fn invalid(why: &str) -> TrunkError {
 }
 
 pub(super) fn shown_notes(body: &str) -> String {
-    body.chars().take(4096).collect()
+    body.chars().take(LONGEST_NOTES).collect()
 }
 
 #[cfg(test)]

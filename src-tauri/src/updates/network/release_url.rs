@@ -1,7 +1,7 @@
 use reqwest::Url;
 use trunk_git::error::TrunkError;
 
-use super::untrusted;
+use super::{HTTPS_PORT, untrusted};
 
 pub(super) fn release_url(value: &str) -> Result<Url, TrunkError> {
     let url =
@@ -17,7 +17,7 @@ pub(super) fn release_url(value: &str) -> Result<Url, TrunkError> {
         || !url.username().is_empty()
         || url.password().is_some()
         || url.fragment().is_some()
-        || url.port_or_known_default() != Some(443)
+        || url.port_or_known_default() != Some(HTTPS_PORT)
     {
         return Err(untrusted(
             "Update URL is outside the trusted release service",

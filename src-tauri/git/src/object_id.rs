@@ -19,7 +19,8 @@ impl ObjectId {
 }
 
 /// `git2::Oid` reads part of an id as one padded with zeros that names no object.
-pub(crate) fn whole(written: &str) -> Option<git2::Oid> {
+#[must_use]
+pub fn whole(written: &str) -> Option<git2::Oid> {
     git2::Oid::from_str(written)
         .ok()
         .filter(|oid| oid.to_string().len() == written.len())

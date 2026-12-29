@@ -1,7 +1,9 @@
 use std::fmt::Write;
 
+const SHORTEST_FENCE: usize = 3;
+
 pub(super) fn fence_length(body: &str) -> usize {
-    std::cmp::max(3, longest_backtick_run(body) + 1)
+    std::cmp::max(SHORTEST_FENCE, longest_backtick_run(body) + 1)
 }
 
 /// The delimiter around some code has to be longer than any run of backticks in it
@@ -141,7 +143,7 @@ impl OpenFence {
         let length = fence.len() - info.len();
         let opens = matches!(mark, '`' | '~')
             && indent <= MAX_INDENT
-            && length >= 3
+            && length >= SHORTEST_FENCE
             && !(mark == '`' && info.contains('`'));
 
         opens.then_some(Self {

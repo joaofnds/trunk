@@ -6,6 +6,8 @@ use crate::ref_state::RefState;
 use crate::repo_path::RepoPath;
 use crate::state::graph_cache::{GraphTicket, Publication};
 
+const MOST_ATTEMPTS: usize = 3;
+
 impl GraphRebuild<'_> {
     pub(super) async fn publish(
         &self,
@@ -14,7 +16,7 @@ impl GraphRebuild<'_> {
         mut snapshot: GraphSnapshot,
         refs: RefState,
     ) -> Result<GraphSnapshot, TrunkError> {
-        for _ in 0..3 {
+        for _ in 0..MOST_ATTEMPTS {
             let visibility = self.ref_visibility.get(path);
             if snapshot.visibility() != &visibility {
                 snapshot = self

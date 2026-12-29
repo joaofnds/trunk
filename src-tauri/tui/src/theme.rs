@@ -45,17 +45,21 @@ pub(crate) const fn lane(index: usize) -> Color {
     Color::Rgb(r, g, b)
 }
 
-/// The lane's colour at the GUI pill's `fill-opacity` of 0.14 over the panel, for the
-/// inside of a ref pill.
+/// The lane's colour at the GUI pill's `fill-opacity` over the panel, for the inside of a
+/// ref pill.
 #[must_use]
 pub(crate) fn lane_tint(index: usize) -> Color {
-    over_panel(lane(index), 14)
+    const PERCENT: u16 = 14;
+
+    over_panel(lane(index), PERCENT)
 }
 
-/// The GUI's status badge, its letter's colour at 6% behind the letter.
+/// The GUI's status badge, a tint of its letter's colour behind the letter.
 #[must_use]
 pub(crate) fn badge_tint(color: Color) -> Color {
-    over_panel(color, 6)
+    const PERCENT: u16 = 6;
+
+    over_panel(color, PERCENT)
 }
 
 fn over_panel(color: Color, percent: u16) -> Color {
@@ -90,7 +94,7 @@ struct Channel {
 impl Channel {
     fn at(self, percent: u16) -> u8 {
         let (color, base) = (u16::from(self.color), u16::from(self.base));
-        let mixed = (percent * color + (100 - percent) * base + 50) / 100;
+        let mixed = (percent * color + (100 - percent) * base + 100 / 2) / 100;
 
         u8::try_from(mixed).expect("a mix of two bytes is a byte")
     }
@@ -110,8 +114,10 @@ pub(crate) fn prefix(kind: &str) -> Color {
         "chore" | "build" | "ci" => lane(1),
         unmapped => {
             const NEUTRAL_LANES: [usize; 5] = [3, 2, 5, 1, 6];
+            const HASH_FACTOR: i32 = 31;
+
             let hash = unmapped.encode_utf16().fold(0_i32, |hash, unit| {
-                hash.wrapping_mul(31).wrapping_add(i32::from(unit))
+                hash.wrapping_mul(HASH_FACTOR).wrapping_add(i32::from(unit))
             });
             lane(NEUTRAL_LANES[widen::index(hash.unsigned_abs()) % NEUTRAL_LANES.len()])
         }

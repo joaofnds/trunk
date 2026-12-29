@@ -2,6 +2,7 @@ use super::budget::WordDiffDeadline;
 use std::collections::HashMap;
 
 const SCORES_MAX: usize = 16_384;
+const LEAST_SHARED_PERCENT: usize = 40;
 
 /// The first plausible line can be an insertion sharing the same boilerplate, so every
 /// order-preserving set is weighed.
@@ -112,7 +113,7 @@ impl<'a> Words<'a> {
                 Some(both * word.len())
             })
             .sum();
-        if shared * 5 < self.bytes.min(other.bytes) * 2 {
+        if shared * 100 < self.bytes.min(other.bytes) * LEAST_SHARED_PERCENT {
             return 0;
         }
 

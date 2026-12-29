@@ -104,9 +104,15 @@ export function linkSelection(field: FieldState): TextEdit {
 		};
 	}
 
-	const url = start + selected.length + 3;
+	const url = start + `[${selected}](`.length;
 
-	return { start, end, text, selectionStart: url, selectionEnd: url + 3 };
+	return {
+		start,
+		end,
+		text,
+		selectionStart: url,
+		selectionEnd: url + "url".length,
+	};
 }
 
 export function prefixLines(field: FieldState, prefix: string): TextEdit {

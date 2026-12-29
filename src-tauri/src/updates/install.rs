@@ -128,7 +128,11 @@ fn preflight<R: Runtime>(
 
 #[cfg(not(feature = "drive"))]
 fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
+    use std::time::Duration;
+
     use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+    const LONGEST_SAVE: Duration = Duration::from_secs(10);
 
     let unsaved = |message: String| TrunkError::new(Code::UpdateWindowState, message);
     let (saved, result) = std::sync::mpsc::sync_channel(1);
@@ -143,7 +147,7 @@ fn save_window_state<R: Runtime>(app: &AppHandle<R>) -> Result<(), TrunkError> {
     })?;
 
     result
-        .recv_timeout(std::time::Duration::from_secs(10))
+        .recv_timeout(LONGEST_SAVE)
         .map_err(|error| {
             unsaved(format!(
                 "Window state saving did not finish, so the update was not installed: {error}"

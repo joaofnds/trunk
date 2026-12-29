@@ -7,6 +7,8 @@ export interface RowMetrics {
 }
 
 const PROBE_RUN = 100;
+const SAME_WIDTH = 0.5;
+const NORMAL_LINE_HEIGHT = 1.2;
 
 /** In px because `getComputedStyle` resolves a multiple in a browser and returns
  *  it raw elsewhere, which silently turns 1.5 into 1.5px. A probe that measures a
@@ -27,7 +29,7 @@ export function measureRowMetrics(probe: HTMLElement): RowMetrics {
 	return {
 		charWidthPx: zero / PROBE_RUN,
 		lineHeightPx: resolveLineHeight(style),
-		monospace: Math.abs(narrow - wide) < 0.5,
+		monospace: Math.abs(narrow - wide) < SAME_WIDTH,
 	};
 }
 
@@ -50,7 +52,7 @@ function resolveLineHeight(style: CSSStyleDeclaration): number {
 	const declared = Number.parseFloat(style.lineHeight);
 	if (Number.isFinite(declared)) return declared;
 
-	return Number.parseFloat(style.fontSize) * 1.2;
+	return Number.parseFloat(style.fontSize) * NORMAL_LINE_HEIGHT;
 }
 
 export function rowHeightFor(

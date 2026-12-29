@@ -156,10 +156,13 @@ onReviewKeys({
 	setState: (thread, state) => void setThreadState(repoPath, thread.id, state),
 });
 
+const PANEL_BARS = 2;
+
 function stickyBarsAbove(element: Element): number {
-	return element.closest("[data-review-file]")
-		? 3 * BAR_HEIGHT
-		: 2 * BAR_HEIGHT;
+	const underAFile = element.closest("[data-review-file]") !== null;
+	const bars = underAFile ? PANEL_BARS + 1 : PANEL_BARS;
+
+	return bars * BAR_HEIGHT;
 }
 
 function refreshOnEntry() {

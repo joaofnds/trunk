@@ -15,8 +15,6 @@ const NAME: &str = "sharing-secret";
 
 const BYTES: usize = 32;
 
-const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
-
 /// 128 bits in hex.
 const SHORTEST: usize = 32;
 
@@ -39,13 +37,7 @@ impl Secret {
         let mut bytes = [0; BYTES];
         std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
 
-        let mut hex = String::with_capacity(2 * BYTES);
-        for byte in bytes {
-            hex.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
-            hex.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
-        }
-
-        Ok(Self(hex))
+        Ok(Self(bytes.map(|byte| format!("{byte:02x}")).concat()))
     }
 
     /// `None` when what is at `path` is no secret or cannot be read, so a listener that

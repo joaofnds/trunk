@@ -146,7 +146,9 @@ fn could_not_be_reached() -> Failure {
 }
 
 fn is_a_machine_name(machine: &str) -> bool {
-    (1..=63).contains(&machine.len())
+    const LONGEST_DNS_LABEL: usize = 63;
+
+    (1..=LONGEST_DNS_LABEL).contains(&machine.len())
         && machine
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')

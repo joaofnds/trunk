@@ -1,6 +1,7 @@
 <script module lang="ts">
 import type { Snippet } from "svelte";
 import type { Attachment } from "svelte/attachments";
+import { isTrailSurrogate } from "../../lib/display-columns.js";
 
 export const MARKER_CHUNK = 512;
 const FANOUT = 32;
@@ -49,9 +50,8 @@ function split(from: number, end: number): Chunk[] {
 	const result: Chunk[] = [];
 	let start = from;
 	for (let at = from + size; at < end; at += size) {
-		const next = text.charCodeAt(at);
-		// Keep supplementary characters intact across sibling text nodes.
-		const boundary = next >= 0xdc00 && next <= 0xdfff ? at + 1 : at;
+		const splitsACharacter = isTrailSurrogate(text.charCodeAt(at));
+		const boundary = splitsACharacter ? at + 1 : at;
 		if (boundary >= end) break;
 
 		result.push({ start, end: boundary });

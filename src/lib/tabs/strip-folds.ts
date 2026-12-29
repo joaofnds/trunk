@@ -93,5 +93,5 @@ export class StripFolds {
 }
 
 function easeInOut(t: number): number {
-	return t * t * (3 - 2 * t);
+	return t * t * (1 + 2 * (1 - t));
 }

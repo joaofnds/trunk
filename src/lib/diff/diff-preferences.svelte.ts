@@ -17,6 +17,7 @@ import { layoutModePreference } from "./diff-mode-preferences.js";
 
 const NAME = "diff settings";
 const LINES_IN_A_FILE = 0xffff_ffff;
+const DEFAULT_CONTEXT_LINES = 3;
 
 const renderModePreference = preference(
 	"render_mode",
@@ -28,7 +29,7 @@ const contextLinesPreference = preference("diff_context_lines", (saved) =>
 	saved >= 0 &&
 	saved <= LINES_IN_A_FILE
 		? saved
-		: 3,
+		: DEFAULT_CONTEXT_LINES,
 );
 const ignoreWhitespacePreference = preference(
 	"diff_ignore_whitespace",

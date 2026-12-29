@@ -130,8 +130,7 @@ impl Default for OncePerPercent {
 impl OncePerPercent {
     fn admit(&self, Progress { downloaded, total }: Progress) -> Option<u64> {
         let percent = total.filter(|total| *total > 0).map_or(0, |total| {
-            (downloaded.saturating_mul(200).saturating_add(total) / total.saturating_mul(2))
-                .min(100)
+            (downloaded.saturating_mul(100).saturating_add(total / 2) / total).min(100)
         });
 
         (self.0.swap(percent, Ordering::Relaxed) != percent).then_some(percent)

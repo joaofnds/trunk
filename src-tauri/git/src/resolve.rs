@@ -4,6 +4,7 @@ use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 
 const MAX_HASHES: usize = 128;
+const SHORTEST_HASH: usize = 4;
 
 /// # Errors
 ///
@@ -32,7 +33,7 @@ pub fn commit_hashes(
     let odb = repo.odb()?;
     let mut resolved = HashMap::new();
     for hash in hashes {
-        if hash.len() < 4 {
+        if hash.len() < SHORTEST_HASH {
             continue;
         }
 

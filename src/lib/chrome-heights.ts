@@ -11,6 +11,8 @@ export const ROW_HEIGHT = 7 * UNIT;
 /** Mirrors `--control-sm-h`. */
 export const CONTROL_SM_HEIGHT = 5 * UNIT;
 
+const INDENT = 4 * UNIT;
+
 export function treeIndent(depth: number): string {
-	return `${2 * UNIT + depth * 4 * UNIT}px`;
+	return `${2 * UNIT + depth * INDENT}px`;
 }

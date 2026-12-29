@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use git2::{Delta, ObjectType, Oid, Repository};
 
 use super::ShownFile;
@@ -10,6 +8,7 @@ use crate::file_mode;
 use crate::git_path::GitPath;
 use crate::head;
 use crate::history_start::HistoryStart;
+use crate::index_stages::hold_a_conflict;
 use crate::line_origin::{Refusal, StartVersion, UncommittedChange, UncommittedVersion, Version};
 use crate::tree_entry;
 use crate::widen;
@@ -120,7 +119,7 @@ impl Chains<'_> {
             return self.blob_text(entry.id).map(Some);
         }
 
-        if is_conflicted(index, place) {
+        if hold_a_conflict(index, place) {
             return Err(Refusal::Conflicted.into());
         }
 
@@ -155,7 +154,7 @@ impl Chains<'_> {
 
         let text = cleaned(self.repo, path, &bytes)?.map_err(Stop::Refused)?;
 
-        let (change, below) = if entry.is_some() || is_conflicted(&index, place) {
+        let (change, below) = if entry.is_some() || hold_a_conflict(&index, place) {
             let below = match self.index(path) {
                 Err(Stop::Refused(Refusal::Symlink)) => Vec::new(),
                 below => vec![below?],
@@ -217,10 +216,6 @@ fn refuse_special_mode(mode: u32) -> Result<(), Stop> {
     }
 
     Ok(())
-}
-
-fn is_conflicted(index: &git2::Index, path: &Path) -> bool {
-    (1..=3).any(|stage| index.get_path(path, stage).is_some())
 }
 
 fn path_below(diff: &git2::Diff<'_>, path: &GitPath) -> Option<GitPath> {

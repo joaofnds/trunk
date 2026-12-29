@@ -5,7 +5,11 @@ import CancelConfirm from "../../lib/ui/CancelConfirm.svelte";
 import Popover from "../../lib/ui/Popover.svelte";
 import Progress from "../../lib/ui/Progress.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
-import { RELEASES, releaseUrl } from "../../lib/updates/updates.js";
+import {
+	downloadedPercent,
+	RELEASES,
+	releaseUrl,
+} from "../../lib/updates/updates.js";
 
 interface Props {
 	status: UpdateStatus | null;
@@ -45,11 +49,7 @@ const {
 const downloading = $derived(status?.phase === "downloading");
 const manual = $derived(!status?.eligible);
 const recovery = $derived(status?.phase === "recovery");
-const percent = $derived(
-	status?.total
-		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
-		: null,
-);
+const percent = $derived(downloadedPercent(status));
 const message = $derived(
 	status?.message && status.message !== error ? status.message : null,
 );

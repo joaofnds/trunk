@@ -78,7 +78,9 @@ fn staging_in_a_repository_with_no_working_tree_is_refused_with_gits_reason() {
 
     assert_eq!(
         staged,
-        Err(Refusal::Git("Cannot stage in a bare repository".to_owned()))
+        Err(Refusal::Git(
+            "This repository has no working tree".to_owned()
+        ))
     );
 }
 

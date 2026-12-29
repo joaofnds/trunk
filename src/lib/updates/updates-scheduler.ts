@@ -1,8 +1,13 @@
 import type { OwnedTimer } from "../owned-timer.js";
 import type { Scheduler } from "../scheduler.js";
 
-const REGULAR_INTERVAL = 4 * 60 * 60_000;
+const MINUTE = 60_000;
+const FIRST_CHECK_DELAY = MINUTE / 4;
+const REGULAR_INTERVAL = 4 * 60 * MINUTE;
 const RETRY_BUDGET = 3;
+const FIRST_RETRY_DELAY = MINUTE;
+const LONGEST_RETRY_DELAY = 15 * MINUTE;
+const RETRY_JITTER = 0.2;
 
 interface UpdateChecks {
 	readonly timer: OwnedTimer;
@@ -29,21 +34,11 @@ export class UpdateCheckScheduler {
 		readonly enabled: boolean;
 		readonly paused: boolean;
 	}): void {
-		if (enabled !== this.#enabled) {
-			this.#enabled = enabled;
-			this.#epoch += 1;
-			this.#retries = 0;
-			this.#retryAt = null;
-			this.#regularAt = this.#now() + 15_000;
-			this.#pausedAt = null;
-		}
-		if (paused && this.#pausedAt === null) this.#pausedAt = this.#now();
-		if (!paused && this.#pausedAt !== null) {
-			const elapsed = this.#now() - this.#pausedAt;
-			this.#regularAt += elapsed;
-			if (this.#retryAt !== null) this.#retryAt += elapsed;
-			this.#pausedAt = null;
-		}
+		if (enabled !== this.#enabled) this.#startOver({ enabled });
+
+		if (paused) this.#pausedAt ??= this.#now();
+		else this.#resume();
+
 		this.#arm();
 	}
 
@@ -53,6 +48,24 @@ export class UpdateCheckScheduler {
 		this.#retryAt = null;
 		this.#regularAt = (this.#pausedAt ?? this.#now()) + REGULAR_INTERVAL;
 		this.#arm();
+	}
+
+	#startOver({ enabled }: { readonly enabled: boolean }): void {
+		this.#enabled = enabled;
+		this.#epoch += 1;
+		this.#retries = 0;
+		this.#retryAt = null;
+		this.#regularAt = this.#now() + FIRST_CHECK_DELAY;
+		this.#pausedAt = null;
+	}
+
+	#resume(): void {
+		if (this.#pausedAt === null) return;
+
+		const elapsed = this.#now() - this.#pausedAt;
+		this.#regularAt += elapsed;
+		if (this.#retryAt !== null) this.#retryAt += elapsed;
+		this.#pausedAt = null;
 	}
 
 	#now(): number {
@@ -87,15 +100,22 @@ export class UpdateCheckScheduler {
 			if (epoch === this.#epoch) this.#retries = 0;
 		} catch {
 			if (epoch === this.#epoch && this.#retries < RETRY_BUDGET) {
-				const delay = Math.min(15 * 60_000, 60_000 * 2 ** this.#retries);
+				this.#retryAt = (this.#pausedAt ?? this.#now()) + this.#retryDelay();
 				this.#retries += 1;
-				this.#retryAt =
-					(this.#pausedAt ?? this.#now()) +
-					Math.round(delay * (0.8 + this.checks.random() * 0.4));
 			}
 		} finally {
 			this.#running = false;
 			this.#arm();
 		}
+	}
+
+	#retryDelay(): number {
+		const delay = Math.min(
+			LONGEST_RETRY_DELAY,
+			FIRST_RETRY_DELAY * 2 ** this.#retries,
+		);
+		const jitter = (2 * this.checks.random() - 1) * RETRY_JITTER;
+
+		return Math.round(delay * (1 + jitter));
 	}
 }

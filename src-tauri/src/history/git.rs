@@ -3,7 +3,7 @@ use std::process::Output;
 
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::history_start::HistoryStart;
-use trunk_git::setting;
+use trunk_git::{object_id, setting};
 
 use crate::off_the_runtime::off_the_runtime;
 use crate::shell_env;
@@ -89,8 +89,7 @@ impl HistoryGit {
 
         reason
             .split(|c: char| !c.is_ascii_hexdigit())
-            .filter(|word| word.len() == 40 || word.len() == 64)
-            .filter_map(|word| git2::Oid::from_str(word).ok())
+            .filter_map(object_id::whole)
             .any(|id| !odb.exists(id))
     }
 

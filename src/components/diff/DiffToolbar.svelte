@@ -71,8 +71,9 @@ const paged = $derived(
 	position !== null && position.total >= (modes.content === "hunk" ? 2 : 1),
 );
 
+const WHOLE_BACK_FITS = 488;
 const toolbarWidth = new ContentWidth();
-const compactBack = $derived(toolbarWidth.px < 488);
+const compactBack = $derived(toolbarWidth.px < WHOLE_BACK_FITS);
 </script>
 
 <div data-testid="diff-toolbar" class="toolbar-container">

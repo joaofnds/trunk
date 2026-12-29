@@ -128,12 +128,16 @@ impl<'a> Utf16Offsets<'a> {
                 break;
             };
 
-            self.byte += u32::from(u8::try_from(character.len_utf8()).unwrap_or(4));
-            self.utf16 += u32::from(u8::try_from(character.len_utf16()).unwrap_or(2));
+            self.byte += units(character.len_utf8());
+            self.utf16 += units(character.len_utf16());
         }
 
         self.utf16
     }
+}
+
+fn units(of_a_character: usize) -> u32 {
+    u32::try_from(of_a_character).expect("a character takes four units at most")
 }
 
 #[cfg(test)]

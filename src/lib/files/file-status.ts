@@ -1,4 +1,5 @@
 import type { FileStatus, GitPath } from "../command-replies.js";
+import { SLASH } from "./file-path.js";
 
 declare const keyed: unique symbol;
 
@@ -76,7 +77,7 @@ export function filesUnder<File extends FileStatus>(
 		const path = file.path_bytes ?? encoder.encode(file.path);
 
 		return (
-			path[bytes.length] === 47 && bytes.every((byte, i) => path[i] === byte)
+			path[bytes.length] === SLASH && bytes.every((byte, i) => path[i] === byte)
 		);
 	});
 }

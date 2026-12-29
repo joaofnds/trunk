@@ -1,4 +1,4 @@
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use trunk_git::status::{Change, ChangedFile};
 
@@ -48,12 +48,14 @@ pub(super) fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
 }
 
 fn badge(change: Change) -> Span<'static> {
+    const TYPE_CHANGED: Color = theme::lane(3);
+
     let (letter, colour) = match change {
         Change::New => ('A', theme::SUCCESS),
         Change::Modified => ('M', theme::WARNING),
         Change::Deleted => ('D', theme::DANGER),
         Change::Renamed => ('R', theme::INFO),
-        Change::Typechange => ('T', theme::lane(3)),
+        Change::Typechange => ('T', TYPE_CHANGED),
         Change::Conflicted => ('C', theme::WARNING),
     };
 

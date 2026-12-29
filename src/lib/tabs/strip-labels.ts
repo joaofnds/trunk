@@ -9,6 +9,10 @@ import type { TabInfo } from "./tab-info.js";
 import { groupName, groupOf, type TabGroup } from "./tab-strip.js";
 
 const LONGEST_FOLDER = 18;
+const EXCERPT = 16;
+const SHARED_IN_EXCERPT = 5;
+const KEPT_START = 7;
+const KEPT_END = 8;
 
 interface ParentLabel {
 	readonly ancestor: string;
@@ -157,8 +161,11 @@ function distinctExcerpt(
 		0,
 		...peers.map((peer) => sharedPrefix({ name, peer }).length),
 	);
-	const start = Math.min(Math.max(0, shared - 5), name.length - 16);
-	const end = start + 16;
+	const start = Math.min(
+		Math.max(0, shared - SHARED_IN_EXCERPT),
+		name.length - EXCERPT,
+	);
+	const end = start + EXCERPT;
 	const excerpt = name.slice(start, end);
 	if (peers.some((peer) => peer.includes(excerpt))) return undefined;
 
@@ -179,7 +186,8 @@ function sharedPrefix({
 }
 
 function bothEnds(name: string, peers: readonly string[]): string {
-	const ends = (value: string) => `${value.slice(0, 7)}…${value.slice(-8)}`;
+	const ends = (value: string) =>
+		`${value.slice(0, KEPT_START)}…${value.slice(-KEPT_END)}`;
 	const label = ends(name);
 	const similar = peers.filter((peer) => ends(peer) === label);
 	if (similar.length === 0) return label;

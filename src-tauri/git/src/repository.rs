@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::error::{Code, TrunkError};
 
 /// # Errors
@@ -24,12 +26,17 @@ pub fn shared_directory(repo: &git2::Repository) -> Result<std::path::PathBuf, T
     })
 }
 
+/// # Errors
+///
+/// Returns `bare_repo` when it has none.
+pub(crate) fn working_tree(repo: &git2::Repository) -> Result<&Path, TrunkError> {
+    repo.workdir()
+        .ok_or_else(|| TrunkError::new(Code::BareRepo, "This repository has no working tree"))
+}
+
 pub(crate) fn writing_in_memory(repo: &git2::Repository) -> Result<git2::Repository, TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new(Code::BareRepo, "The repository has no working tree"))?;
     let second = git2::Repository::open(repo.path())?;
-    second.set_workdir(workdir, false)?;
+    second.set_workdir(working_tree(repo)?, false)?;
     second.odb()?.add_new_mempack_backend(1000)?;
 
     Ok(second)

@@ -37,6 +37,7 @@ check in the same commit and give it the case it got wrong.
 | One field is read from its object, never through a pattern. | `scripts/biome/one-field-pattern.grit` |
 | A list is copied with `Array.from`, never with a spread that stands alone. | `scripts/biome/lone-spread.grit` |
 | A private member is written with `#`. Only what a constructor is handed takes the word `private`. | `scripts/keyword-privates.ts` |
+| A number says what it counts. Give it a constant, a field or a place in a list, except 0, 1, 2, 100 and 1000. | `scripts/unnamed-numbers.ts`, `src-tauri/tests/suite/unnamed_numbers.rs` |
 
 ### Empty lines
 

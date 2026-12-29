@@ -1,6 +1,7 @@
 use crate::error::{Code, TrunkError};
 use crate::git_path::GitPath;
 use crate::head;
+use crate::repository::working_tree;
 use crate::rev_spec::RevSpec;
 use crate::tree_entry;
 use crate::working_tree_file::read_working_tree_bytes_or_link;
@@ -57,10 +58,7 @@ fn read_working_tree_file(
     repo: &git2::Repository,
     file_path: &GitPath,
 ) -> Result<Vec<u8>, TrunkError> {
-    let workdir = repo.workdir().ok_or_else(|| {
-        TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
-    })?;
-    let root = workdir.canonicalize()?;
+    let root = working_tree(repo)?.canonicalize()?;
     let target = root
         .join(file_path.as_path()?)
         .canonicalize()

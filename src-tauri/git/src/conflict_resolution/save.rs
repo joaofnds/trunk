@@ -7,6 +7,7 @@ use crate::error::{Code, TrunkError};
 use crate::git_path::GitPath;
 use crate::git_process::UsersGit;
 use crate::index_change::change_index;
+use crate::repository::working_tree;
 use crate::working_tree_file::WorkingTreeEdit;
 use crate::{file_mode, staging, write_gate};
 
@@ -30,9 +31,7 @@ pub fn save(
     draft: Draft<'_>,
     users_git: UsersGit,
 ) -> Result<(), TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Bare repository"))?;
+    let workdir = working_tree(repo)?;
     let approved = draft.text.as_bytes();
 
     let written = write_gate::hold(repo, |repo| {

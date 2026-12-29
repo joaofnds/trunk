@@ -24,8 +24,10 @@ $effect(() => {
 	prefixWidth = prefixes.offsetWidth;
 });
 
+const PREFIX_LETTERS = 5;
+
 function prefixOf({ letters }: TabLabel): string {
-	return `${letters.slice(0, 5).join("")}…`;
+	return `${letters.slice(0, PREFIX_LETTERS).join("")}…`;
 }
 
 function textOf({ name, machine, parent }: TabLabel): string {

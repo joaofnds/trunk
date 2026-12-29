@@ -44,7 +44,6 @@ const textColor = $derived(
 );
 const top = $derived(pill.centerY - PILL_HEIGHT / 2);
 const right = $derived(pill.x + pill.width);
-const outline = $derived(pill.isGhost ? 0.25 : 0.5);
 const strength = $derived(strengthOf(pill));
 const PillIcon = $derived(REF_ICONS[ref.refType]);
 
@@ -53,11 +52,12 @@ const badgeTop = $derived(pill.centerY - BADGE_HEIGHT / 2);
 const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
-	if (isGhost) return { line: 0.45, fill: 0.06 };
+	if (isGhost) return { line: 0.45, fill: 0.06, outline: 0.25, icon: 0.45 };
 
-	if (isRemoteOnly) return { line: 0.67, fill: 0.1 };
+	const whole = { outline: 0.5, icon: 0.9 };
+	if (isRemoteOnly) return { line: 0.67, fill: 0.1, ...whole };
 
-	return { line: 1, fill: FILL_OPACITY };
+	return { line: 1, fill: FILL_OPACITY, ...whole };
 }
 </script>
 
@@ -96,13 +96,13 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		fill={color}
 		fill-opacity={strength.fill}
 		stroke={color}
-		stroke-opacity={outline}
+		stroke-opacity={strength.outline}
 	/>
 
 	<g
 		transform="translate({pill.x + PILL_PADDING_X}, {pill.centerY -
 			ICON_WIDTH / 2})"
-		opacity={pill.isGhost ? 0.45 : 0.9}
+		opacity={strength.icon}
 	>
 		<PillIcon size={ICON_WIDTH} />
 	</g>
@@ -135,7 +135,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 			fill={color}
 			fill-opacity={FILL_OPACITY}
 			stroke={color}
-			stroke-opacity={outline}
+			stroke-opacity={strength.outline}
 		/>
 		<foreignObject
 			x={badgeX}

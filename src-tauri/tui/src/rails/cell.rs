@@ -144,6 +144,10 @@ const fn box_lines(directions: u8, solid: bool) -> char {
     const VERTICAL_RIGHT: u8 = VERTICAL | RIGHT;
     const HORIZONTAL_UP: u8 = HORIZONTAL | UP;
     const HORIZONTAL_DOWN: u8 = HORIZONTAL | DOWN;
+    const UP_AND_LEFT: u8 = UP | LEFT;
+    const UP_AND_RIGHT: u8 = UP | RIGHT;
+    const DOWN_AND_LEFT: u8 = DOWN | LEFT;
+    const DOWN_AND_RIGHT: u8 = DOWN | RIGHT;
 
     match directions {
         0 => ' ',
@@ -151,10 +155,10 @@ const fn box_lines(directions: u8, solid: bool) -> char {
         UP | DOWN | VERTICAL => '┊',
         LEFT | RIGHT | HORIZONTAL if solid => '─',
         LEFT | RIGHT | HORIZONTAL => '┄',
-        0b0101 => '╯',
-        0b1001 => '╰',
-        0b0110 => '╮',
-        0b1010 => '╭',
+        UP_AND_LEFT => '╯',
+        UP_AND_RIGHT => '╰',
+        DOWN_AND_LEFT => '╮',
+        DOWN_AND_RIGHT => '╭',
         VERTICAL_LEFT => '┤',
         VERTICAL_RIGHT => '├',
         HORIZONTAL_UP => '┴',
@@ -164,8 +168,9 @@ const fn box_lines(directions: u8, solid: bool) -> char {
 }
 
 /// The set orders its sixteen edge combinations so each has a filled glyph then a hollow
-/// one, from U+F5EE. A stash and the WIP row keep their own shapes, which the set lacks.
+/// one. A stash and the WIP row keep their own shapes, which the set lacks.
 fn branch_node(marker: Marker, edges: u8) -> char {
+    const FIRST: u32 = 0xF5EE;
     const ORDER: [u8; 16] = [
         0,
         RIGHT,
@@ -191,7 +196,7 @@ fn branch_node(marker: Marker, edges: u8) -> char {
         Marker::Stash | Marker::Wip => return marker_glyph(marker),
     };
 
-    let (filled, _) = (0xF5EE..)
+    let (filled, _) = (FIRST..)
         .step_by(2)
         .zip(ORDER)
         .find(|(_, combination)| *combination == edges)

@@ -3,6 +3,7 @@ use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use crate::filter_list::{ALLOW_UNSAFE, FilterList};
 use crate::git_path::GitPath;
+use crate::repository::working_tree;
 use crate::widen;
 #[cfg(unix)]
 use cap_fs_ext::OpenOptionsSyncExt;
@@ -183,10 +184,7 @@ pub(super) fn open_parent(
     repo: &git2::Repository,
     path: &ValidatedRelativePath<'_>,
 ) -> Result<Dir, TrunkError> {
-    let workdir = repo.workdir().ok_or_else(|| {
-        TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
-    })?;
-    let mut directory = Dir::open_ambient_dir(workdir, cap_std::ambient_authority())
+    let mut directory = Dir::open_ambient_dir(working_tree(repo)?, cap_std::ambient_authority())
         .map_err(|error| io_error(path.input, error))?;
 
     for parent in &path.parents {

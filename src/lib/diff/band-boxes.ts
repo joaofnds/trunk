@@ -39,7 +39,7 @@ export function bandBoxes(
 	}
 
 	const last = Math.max(...lines.keys());
-	const wraps = row.height > row.lineHeight * 1.5;
+	const wraps = Math.round(row.height / row.lineHeight) > 1;
 
 	return Array.from(lines).flatMap(([line, boxes]) => {
 		const runs = joined(boxes);

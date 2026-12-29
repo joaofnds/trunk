@@ -14,18 +14,24 @@ export function isImagePath(path: string): boolean {
 	return Object.hasOwn(IMAGE_TYPES, path.slice(dot + 1).toLowerCase());
 }
 
-/** As Finder writes one: decimal units, three digits. */
+/** As Finder writes one, in decimal units. */
 export function formatSize(bytes: number): string {
 	if (bytes < 1000) return plural(bytes, "byte");
 
 	let value = bytes / 1000;
 	let unit = 0;
-	while (Number(value.toPrecision(3)) >= 1000 && unit < SIZE_UNITS.length - 1) {
+	while (inThreeDigits(value) >= 1000 && unit < SIZE_UNITS.length - 1) {
 		value /= 1000;
 		unit += 1;
 	}
 
-	return `${Number(value.toPrecision(3))} ${SIZE_UNITS[unit]}`;
+	return `${inThreeDigits(value)} ${SIZE_UNITS[unit]}`;
+}
+
+function inThreeDigits(value: number): number {
+	const DIGITS = 3;
+
+	return Number(value.toPrecision(DIGITS));
 }
 
 function revToken(rev: RevSpec): string {

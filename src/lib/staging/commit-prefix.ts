@@ -43,10 +43,12 @@ const PREFIX_TONE: ReadonlyMap<string, string> = new Map([
 	["ci", "var(--lane-1)"],
 ]);
 
+const HASH_FACTOR = 31;
+
 function neutralLaneFor(prefix: string): string {
 	let hash = 0;
 	for (let i = 0; i < prefix.length; i++) {
-		hash = (hash * 31 + prefix.charCodeAt(i)) | 0;
+		hash = (hash * HASH_FACTOR + prefix.charCodeAt(i)) | 0;
 	}
 
 	return itemAt(NEUTRAL_LANES, Math.abs(hash) % NEUTRAL_LANES.length);

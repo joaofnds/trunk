@@ -26,6 +26,8 @@ pub fn unquote(field: &[u8]) -> Result<Vec<u8>, &'static str> {
 }
 
 fn escaped(bytes: &mut impl Iterator<Item = u8>) -> Result<u8, &'static str> {
+    const OCTAL: u8 = 8;
+
     let escape = bytes.next().ok_or("a quoted path ends in a backslash")?;
 
     match escape {
@@ -40,7 +42,7 @@ fn escaped(bytes: &mut impl Iterator<Item = u8>) -> Result<u8, &'static str> {
         b'0'..=b'3' => {
             let (high, middle, low) = (escape - b'0', octal_digit(bytes)?, octal_digit(bytes)?);
 
-            Ok(high * 64 + middle * 8 + low)
+            Ok((high * OCTAL + middle) * OCTAL + low)
         }
         _ => Err(UNKNOWN_ESCAPE),
     }

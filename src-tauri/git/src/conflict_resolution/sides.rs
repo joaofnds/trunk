@@ -12,6 +12,7 @@ use crate::error::{Code, TrunkError};
 use crate::file_mode;
 use crate::git_path::GitPath;
 use crate::object_id::ObjectId;
+use crate::repository::working_tree;
 use crate::working_tree_file::WorkingTreeFile;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
@@ -47,9 +48,7 @@ impl ConflictSides {
         file_path: &GitPath,
         purpose: MergeReadPurpose,
     ) -> Result<Self, TrunkError> {
-        if repo.workdir().is_none() {
-            return Err(TrunkError::new(Code::BareRepo, "Bare repository"));
-        }
+        working_tree(repo)?;
 
         let conflict = conflict_entry(repo, file_path)?;
         let (our, their) = sides_with_text(&conflict, file_path)?;

@@ -3,7 +3,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
 
 use git2::{ErrorCode, Index, Repository};
-use trunk_git::{file_mode, setting};
+use trunk_git::{file_mode, index_stages, setting};
 
 /// The index is kept between batches, because parsing it is what an answer costs. Each
 /// batch opens the repository afresh, so the config and the ignore files read as they are
@@ -106,7 +106,9 @@ impl IgnoreView<'_> {
     }
 
     fn tracks(&self, relative: &Path) -> bool {
-        (0..=3).any(|stage| self.index.get_path(relative, stage).is_some())
+        index_stages::EVERY
+            .into_iter()
+            .any(|stage| self.index.get_path(relative, stage).is_some())
     }
 
     /// Any answer but "nothing found" counts as yes, so a failed look refreshes rather
@@ -124,7 +126,7 @@ impl IgnoreView<'_> {
             .skip(1)
             .take_while(|parent| !parent.as_os_str().is_empty())
             .any(|parent| {
-                (0..=3).any(|stage| {
+                index_stages::EVERY.into_iter().any(|stage| {
                     self.index
                         .get_path(parent, stage)
                         .is_some_and(|entry| file_mode::is_submodule(entry.mode))

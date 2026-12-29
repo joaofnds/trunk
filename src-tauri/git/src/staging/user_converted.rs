@@ -11,6 +11,7 @@ use git2::{Index, IndexEntry, Repository};
 use crate::error::{Code, TrunkError};
 use crate::git_path::GitPath;
 use crate::git_process::{self, UsersGit};
+use crate::index_stages;
 use crate::working_text;
 
 pub(super) fn is_at(repo: &Repository, path: &Path) -> Result<bool, TrunkError> {
@@ -99,7 +100,10 @@ fn write_what_conversion_reads(
         own.add(&entry)?;
     }
     for path in paths {
-        for entry in (0..=3).filter_map(|stage| index.get_path(path.as_ref(), stage)) {
+        for entry in index_stages::EVERY
+            .into_iter()
+            .filter_map(|stage| index.get_path(path.as_ref(), stage))
+        {
             own.add(&entry)?;
         }
     }

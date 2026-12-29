@@ -80,18 +80,20 @@ fn is_set(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError
 /// Ported from `ident_find_id` in libgit2's `src/libgit2/ident.c`. The closing `$` may be
 /// anywhere after `$Id`, newlines included.
 fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
+    const SHORTEST: usize = b"Id$".len();
+
     let end = text.len();
     let mut start = 0;
     let mut len = end;
     let mut found = None;
-    while len > 3 {
+    while len > SHORTEST {
         let Some(dollar) = position(&text[start..start + len], b'$').map(|at| start + at) else {
             return Vec::new();
         };
 
         found = Some(dollar);
         let remaining = end - dollar - 1;
-        if remaining < 3 {
+        if remaining < SHORTEST {
             return Vec::new();
         }
 
@@ -105,7 +107,7 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
         return Vec::new();
     };
 
-    if len < 3 {
+    if len < SHORTEST {
         return Vec::new();
     }
 
@@ -122,24 +124,26 @@ fn libgit2_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
 /// Ported from `ident_to_git` in git's `convert.c`. The closing `$` has to be on the same
 /// line.
 fn git_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
+    const START: &[u8] = b"Id:";
+
     let mut spans = Vec::new();
     let mut at = 0;
     while let Some(dollar) = position(&text[at..], b'$').map(|offset| at + offset) {
         at = dollar + 1;
         let rest = &text[at..];
-        if rest.len() <= 3 || !rest.starts_with(b"Id:") {
+        if rest.len() <= START.len() || !rest.starts_with(START) {
             continue;
         }
 
-        let Some(close) = position(&rest[3..], b'$') else {
+        let Some(close) = position(&rest[START.len()..], b'$') else {
             break;
         };
 
-        if rest[3..3 + close].contains(&b'\n') {
+        if rest[START.len()..START.len() + close].contains(&b'\n') {
             continue;
         }
 
-        let span_end = at + 3 + close + 1;
+        let span_end = at + START.len() + close + 1;
         spans.push(dollar..span_end);
         at = span_end;
     }

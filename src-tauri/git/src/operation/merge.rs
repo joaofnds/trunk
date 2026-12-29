@@ -6,6 +6,7 @@ use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{UsersGit, output_or, refusal, run};
 use crate::head;
+use crate::object_id;
 use crate::operation::conflict_stop::ConflictStop;
 use crate::operation::in_progress::OperationKind;
 use crate::operation::integration::brought_nothing;
@@ -155,9 +156,7 @@ fn typed_name(repo: &Repository, RefName(branch): &RefName) -> String {
 }
 
 fn git_reads_as_another_name(short: &str) -> bool {
-    let object_id =
-        matches!(short.len(), 40 | 64) && short.bytes().all(|byte| byte.is_ascii_hexdigit());
-    object_id || short == "-"
+    object_id::whole(short).is_some() || short == "-"
 }
 
 #[cfg(test)]

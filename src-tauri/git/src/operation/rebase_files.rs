@@ -53,14 +53,16 @@ impl RebaseFiles {
     }
 
     pub(crate) fn refs_to_move(&self) -> Result<Vec<Vec<u8>>, TrunkError> {
+        /// Its name, then its oid before and after the rebase.
+        const LINES_FOR_A_REF: usize = 3;
+
         let Some(update_refs) = self.recorded("update-refs")? else {
             return Ok(Vec::new());
         };
 
-        // Each ref takes three lines: its name, then its oid before and after the rebase.
         let names = update_refs
             .split(|byte| *byte == b'\n')
-            .step_by(3)
+            .step_by(LINES_FOR_A_REF)
             .map(|name| name.trim_ascii().to_vec())
             .collect();
 

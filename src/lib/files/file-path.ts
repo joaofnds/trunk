@@ -1,3 +1,6 @@
+/** The byte between two folders of a path as Git holds it. */
+export const SLASH = 0x2f;
+
 /** Keep Git's trailing slash on an untracked directory entry. */
 export function splitFilePath(path: string) {
 	const end = path.endsWith("/") ? path.length - 1 : path.length;
@@ -31,7 +34,7 @@ export function filePathText(path: string, bytes?: readonly number[]): string {
 	const labels: string[] = [];
 	let start = 0;
 	for (const escaped of path.split("/")) {
-		const slash = bytes.indexOf(47, start);
+		const slash = bytes.indexOf(SLASH, start);
 		const end = slash < 0 ? bytes.length : slash;
 		labels.push(decodeGitName(bytes.slice(start, end)) ?? escaped);
 		start = end + 1;

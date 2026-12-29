@@ -211,6 +211,8 @@ fn decoded(value: &str) -> String {
 }
 
 fn q_decoded(text: &str) -> Option<String> {
+    const HEXADECIMAL: u32 = 16;
+
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.bytes();
     while let Some(byte) = rest.next() {
@@ -219,7 +221,7 @@ fn q_decoded(text: &str) -> Option<String> {
             b'=' => {
                 let pair = [rest.next()?, rest.next()?];
                 let hex = std::str::from_utf8(&pair).ok()?;
-                bytes.push(u8::from_str_radix(hex, 16).ok()?);
+                bytes.push(u8::from_str_radix(hex, HEXADECIMAL).ok()?);
             }
             byte => bytes.push(byte),
         }

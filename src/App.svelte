@@ -56,6 +56,7 @@ const updates = new AppUpdates({
 		tabs.all.every((tab) => tabs.isRecovered(tab)),
 });
 provideUpdatePreparation(updates.preparation);
+const WINDOW_BUTTONS_WIDTH = 78;
 const windowState = new WindowState();
 const windowButtonsShown = $derived(onMac() && !windowState.fullscreen);
 const zoom = new WindowZoom();
@@ -131,7 +132,9 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
-		style:padding-left="{windowButtonsShown ? 78 / zoom.level : 0}px"
+		style:padding-left="{windowButtonsShown
+			? WINDOW_BUTTONS_WIDTH / zoom.level
+			: 0}px"
 	>
 		<div
 			data-tauri-drag-region

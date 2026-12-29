@@ -14,11 +14,13 @@ export function keyChord(event: KeyboardEvent): string {
 	return [...held, normalizeKey(event.key)].join("+");
 }
 
+const TAKEN_BY_INPUT_METHOD = 229;
+
 /** An input method takes Enter, Escape and the arrows to choose and confirm the
  *  text it composes. WebKit can end the composition before the Enter that
  *  confirms it arrives, which still carries the input method's key code. */
 export function inputMethodTakes(event: KeyboardEvent): boolean {
-	return event.isComposing || event.keyCode === 229;
+	return event.isComposing || event.keyCode === TAKEN_BY_INPUT_METHOD;
 }
 
 const MODIFIER_NAMES = new Set(["Meta", "Control", "Alt", "Shift"]);

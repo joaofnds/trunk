@@ -1,5 +1,6 @@
 const SCROLL_EDGE = 36;
 const FASTEST_SCROLL = 960;
+const SPEED_FOR_A_PIXEL = 20;
 
 export interface Point {
 	readonly x: number;
@@ -47,7 +48,10 @@ export function edgeScroll(at: Point, bounds: DOMRect): number {
 			? Math.min(0, at.x - left - SCROLL_EDGE)
 			: Math.max(0, at.x - right + SCROLL_EDGE);
 
-	return Math.sign(depth) * Math.min(Math.abs(depth) * 20, FASTEST_SCROLL);
+	return (
+		Math.sign(depth) *
+		Math.min(Math.abs(depth) * SPEED_FOR_A_PIXEL, FASTEST_SCROLL)
+	);
 }
 
 export function inStrip(

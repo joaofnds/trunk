@@ -46,9 +46,11 @@ function setSubject(value: string) {
 	session.write({ subject: value });
 }
 
+const COUNTED_FROM = 60;
+const LONGEST_SUBJECT = 72;
 const subjectLength = $derived(session.message.subject.length);
-const counterVisible = $derived(subjectLength >= 60);
-const subjectOverLimit = $derived(subjectLength > 72);
+const counterVisible = $derived(subjectLength >= COUNTED_FROM);
+const subjectOverLimit = $derived(subjectLength > LONGEST_SUBJECT);
 
 const buttonLabel = $derived.by(() => {
 	if (showStagedCount && session.mode === "commit") {

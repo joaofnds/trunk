@@ -5,14 +5,14 @@ use cap_fs_ext::DirExt;
 use cap_std::fs::Dir;
 use git2::Repository;
 
+use crate::repository;
+
 pub(super) fn open_parent(repo: &Repository, path: &Path) -> io::Result<Dir> {
     descend(working_tree(repo)?, path)
 }
 
 pub(in crate::staging) fn working_tree(repo: &Repository) -> io::Result<Dir> {
-    let root = repo
-        .workdir()
-        .ok_or_else(|| io::Error::other("No working tree"))?;
+    let root = repository::working_tree(repo).map_err(io::Error::other)?;
 
     Dir::open_ambient_dir(root, cap_std::ambient_authority())
 }

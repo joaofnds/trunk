@@ -16,6 +16,7 @@ use super::{
 };
 use crate::error::{Code, TrunkError};
 use crate::git_path::{GitPath, git_path};
+use crate::repository;
 
 /// An editor can recreate a deleted path during status or replace an untracked file while
 /// tracked files are being restored.
@@ -30,12 +31,7 @@ impl<'a> DiscardBatch<'a> {
         repo: &'a Repository,
         paths: impl IntoIterator<Item = &'a Path>,
     ) -> Result<Self, TrunkError> {
-        if repo.workdir().is_none() {
-            return Err(TrunkError::new(
-                Code::BareRepo,
-                "Cannot discard in a bare repository",
-            ));
-        }
+        repository::working_tree(repo)?;
 
         let root = working_tree(repo)?;
         let index = repo.index()?;

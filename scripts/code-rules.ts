@@ -16,6 +16,7 @@ import { crowdedStatements, unbrokenBodies } from "./paragraph-breaks.js";
 import { quotedSubjects } from "./quoted-subjects.js";
 import { repositoryFiles } from "./repository-files.js";
 import { unclearNames } from "./unclear-names.js";
+import { unnamedNumbers } from "./unnamed-numbers.js";
 import { unnamedSubjects } from "./unnamed-subjects.js";
 
 interface Rule {
@@ -62,6 +63,10 @@ const RULES: readonly Rule[] = [
 	{
 		why: "A private member is written with a hash. The word private stays on what a constructor is handed.",
 		broken: keywordPrivates,
+	},
+	{
+		why: "A bare number does not say what it counts or where it comes from. Give it a constant, a field or a place in a list.",
+		broken: unnamedNumbers,
 	},
 	{
 		why: "An empty line follows each early return and stands above each result.",

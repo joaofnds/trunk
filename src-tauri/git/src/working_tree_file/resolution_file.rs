@@ -1,7 +1,8 @@
 use super::without_links::{ValidatedRelativePath, io_error, open_regular_file, read_link};
-use crate::error::{Code, TrunkError};
+use crate::error::TrunkError;
 use crate::file_mode;
 use crate::git_path::GitPath;
+use crate::repository::working_tree;
 use cap_fs_ext::{DirExt, MetadataExt};
 use cap_std::fs::{Dir, Metadata};
 use git2::FileMode;
@@ -22,9 +23,7 @@ impl ResolutionFile {
     /// Refuses linked parents and working entries Git cannot stage as a file.
     pub fn read(repo: &git2::Repository, input: &GitPath) -> Result<Option<Self>, TrunkError> {
         let path = ValidatedRelativePath::parse(input)?;
-        let root = repo
-            .workdir()
-            .ok_or_else(|| TrunkError::new(Code::BareRepo, "Bare repository"))?;
+        let root = working_tree(repo)?;
         let root_directory = Dir::open_ambient_dir(root, cap_std::ambient_authority())
             .map_err(|error| io_error(input, error))?;
         let parent = path

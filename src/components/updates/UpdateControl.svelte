@@ -9,6 +9,7 @@ import Button from "../../lib/ui/Button.svelte";
 import { dismissible } from "../../lib/ui/dismissible.js";
 import { hangsFrom } from "../../lib/ui/hangs-from.js";
 import Progress from "../../lib/ui/Progress.svelte";
+import { downloadedPercent } from "../../lib/updates/updates.js";
 
 interface Props {
 	status: UpdateStatus | null;
@@ -43,11 +44,7 @@ const checking = $derived(status?.phase === "checking");
 const downloading = $derived(status?.phase === "downloading");
 const ready = $derived(status?.phase === "ready");
 const available = $derived(status?.phase === "available");
-const percent = $derived(
-	status?.total
-		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
-		: null,
-);
+const percent = $derived(downloadedPercent(status));
 const label = $derived.by(() => {
 	if (waiting) return "Waiting to restart…";
 

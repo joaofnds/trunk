@@ -8,6 +8,8 @@ use crate::error::{Code, TrunkError};
 use crate::git_path::{GitPath, git_path, index_name, selected_paths};
 use crate::git_process::UsersGit;
 use crate::index_change::change_index;
+use crate::index_stages;
+use crate::repository::working_tree;
 
 /// # Errors
 ///
@@ -25,9 +27,7 @@ pub fn stage_paths(
         return Ok(());
     }
 
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new(Code::BareRepo, "Cannot stage in a bare repository"))?;
+    let workdir = working_tree(repo)?;
     let paths = selected_paths(file_paths)?
         .into_iter()
         .map(index_name)
@@ -90,7 +90,7 @@ pub(super) fn add_path(index: &mut Index, path: &Path) -> Result<(), TrunkError>
 /// workflow.
 pub(super) fn ensure_no_conflicts(index: &Index, paths: &HashSet<&Path>) -> Result<(), TrunkError> {
     for path in paths {
-        if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
+        if index_stages::hold_a_conflict(index, path) {
             return Err(TrunkError::new(
                 Code::FileConflicted,
                 format!("{} now has a conflict", GitPath::from(*path)),

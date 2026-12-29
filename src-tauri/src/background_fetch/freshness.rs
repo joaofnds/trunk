@@ -11,6 +11,8 @@ use crate::repo_path::RepoPath;
 use crate::state::{RepoSession, SessionId};
 
 const MAX_BACKOFF: Duration = Duration::from_mins(15);
+const MOST_DOUBLINGS: u32 = 20;
+const LARGEST_JITTER_PERCENT: u32 = 20;
 
 #[derive(Default)]
 pub(super) struct Freshness {
@@ -124,9 +126,11 @@ impl Freshness {
 
     fn retry_delay(&self, now: Moment, interval: Duration) -> Duration {
         let ceiling = interval
-            .saturating_mul(1 << self.failures.min(20))
+            .saturating_mul(1 << self.failures.min(MOST_DOUBLINGS))
             .min(MAX_BACKOFF.max(interval));
-        let floor = ceiling.saturating_sub(ceiling / 5).max(interval);
+        let floor = ceiling
+            .saturating_sub(ceiling / 100 * LARGEST_JITTER_PERCENT)
+            .max(interval);
         let spread = whole_ms(ceiling.saturating_sub(floor));
         let jitter = self.jitter.hash_one((now, self.failures)) % (spread + 1);
 

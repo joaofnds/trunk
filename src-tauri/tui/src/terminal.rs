@@ -35,6 +35,7 @@ pub fn from_env(var: impl Fn(&str) -> Option<String>) -> Option<Glyphs> {
 #[must_use]
 pub fn from_xtversion(reply: &[u8]) -> Glyphs {
     const START: &[u8] = b"\x1bP>|";
+    const ESCAPE: u8 = 0x1b;
 
     let name = reply
         .windows(START.len())
@@ -43,7 +44,7 @@ pub fn from_xtversion(reply: &[u8]) -> Glyphs {
         .map(|rest| {
             let end = rest
                 .iter()
-                .position(|&byte| byte == 0x1b)
+                .position(|&byte| byte == ESCAPE)
                 .unwrap_or(rest.len());
             String::from_utf8_lossy(&rest[..end]).to_ascii_lowercase()
         })
@@ -106,9 +107,11 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
 
 /// A primary device attributes answer reads `ESC [ ? … c`.
 fn answered_attributes(reply: &[u8]) -> bool {
+    const START: &[u8] = b"\x1b[?";
+
     reply
-        .windows(3)
-        .position(|window| window == b"\x1b[?")
+        .windows(START.len())
+        .position(|window| window == START)
         .is_some_and(|at| reply[at..].contains(&b'c'))
 }
 

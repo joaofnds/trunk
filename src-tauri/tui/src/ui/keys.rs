@@ -8,6 +8,9 @@ use ratatui::widgets::{Block, Clear, Paragraph};
 use super::fit::cells;
 use crate::theme;
 
+const BORDERS: usize = 2;
+const MARGIN: usize = 1;
+
 const KEYS: &[(&[KeyEvent], &str)] = &[
     (
         &[
@@ -131,7 +134,7 @@ pub(super) fn draw(frame: &mut Frame<'_>, area: Rect) {
         .max()
         .unwrap_or(0);
 
-    let popup = centred(area, widest + 3, lines.len() + 2);
+    let popup = centred(area, widest + MARGIN + BORDERS, lines.len() + BORDERS);
     let block = Block::bordered()
         .border_style(Style::new().fg(theme::TEXT_SUBTLE))
         .title(Span::styled(

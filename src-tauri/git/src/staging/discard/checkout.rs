@@ -15,6 +15,7 @@ use super::{changed_or_refused, failed};
 use crate::error::TrunkError;
 use crate::file_mode;
 use crate::git_path::GitPath;
+use crate::repository;
 use crate::staging::selected_lines::stale_hunk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,8 +124,7 @@ fn prepare(
     {
         repo.path()
     } else {
-        repo.workdir()
-            .ok_or_else(|| io::Error::other("No working tree"))?
+        repository::working_tree(repo).map_err(io::Error::other)?
     };
     let scratch = tempfile::Builder::new()
         .prefix(".trunk-checkout-")

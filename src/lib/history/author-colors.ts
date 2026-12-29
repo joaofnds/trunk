@@ -3,6 +3,8 @@ import { itemAt } from "../item-at.js";
 /** As many as the `--author-N` tokens. */
 export const AUTHOR_COLORS = 8;
 
+const HASH_FACTOR = 31;
+
 export function authorColors(
 	names: Iterable<string>,
 ): ReadonlyMap<string, number> {
@@ -35,7 +37,7 @@ export function authorColors(
 function askedColor(name: string): number {
 	let hash = 0;
 	for (const char of name) {
-		hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) >>> 0;
+		hash = (Math.imul(hash, HASH_FACTOR) + (char.codePointAt(0) ?? 0)) >>> 0;
 	}
 
 	return hash % AUTHOR_COLORS;

@@ -9,6 +9,9 @@ import type { MovableSlot, Slot } from "./strip-slots.js";
 import { groupForTabDrop, type TrailingTabDrop } from "./tab-drops.js";
 import type { TabGroup } from "./tab-strip.js";
 
+/** The share of its width a tab goes past its group's end before it leaves. */
+const SLACK_IN_ITS_GROUP = 0.25;
+
 export interface Held {
 	readonly source: MovableSlot;
 	readonly at: Point;
@@ -194,7 +197,7 @@ function joinsGroupBefore(
 	const offset = offsets.get(previous.key) ?? 0;
 	const stays = source.group?.id === previous.group.id;
 	const probe = stays || offset < 0 ? run.left : at.x;
-	const slack = stays ? (place.right - place.left) / 4 : 0;
+	const slack = stays ? (place.right - place.left) * SLACK_IN_ITS_GROUP : 0;
 
 	return probe <= edge + offset + slack;
 }

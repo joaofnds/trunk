@@ -14,6 +14,9 @@ use super::cancellation::Cancellation;
 use public_address::is_public;
 use release_url::release_url;
 
+const HTTPS_PORT: u16 = 443;
+const MOST_ADDRESSES: usize = 32;
+
 pub(super) struct Bounds {
     pub(super) bytes: usize,
     pub(super) time: Duration,
@@ -119,7 +122,7 @@ async fn download(
 async fn resolve_public(network: &impl Network, host: &str) -> Result<Vec<SocketAddr>, TrunkError> {
     let addresses = network.resolve(host).await?;
     if addresses.is_empty()
-        || addresses.len() > 32
+        || addresses.len() > MOST_ADDRESSES
         || addresses.iter().any(|address| !is_public(address.ip()))
     {
         return Err(untrusted("Update service resolved to a non-public address"));
@@ -144,7 +147,7 @@ struct ReleaseNetwork;
 
 impl Network for ReleaseNetwork {
     async fn resolve(&self, host: &str) -> Result<Vec<SocketAddr>, TrunkError> {
-        tokio::net::lookup_host((host, 443))
+        tokio::net::lookup_host((host, HTTPS_PORT))
             .await
             .map(Iterator::collect)
             .map_err(|error| undelivered(format!("Could not resolve the update service: {error}")))

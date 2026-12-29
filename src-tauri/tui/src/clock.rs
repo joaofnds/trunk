@@ -51,26 +51,36 @@ pub fn readable_within(fd: impl AsFd, timeout: Duration) -> io::Result<bool> {
     Ok(poll(&mut fds, Some(&timeout))? > 0)
 }
 
+const MINUTE: Duration = Duration::from_mins(1);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Minute(i64);
 
 impl Minute {
     #[must_use]
     pub fn of(since_epoch: Duration) -> Self {
-        Self(i64::try_from(since_epoch.as_secs() / 60).unwrap_or(i64::MAX))
+        Self(i64::try_from(since_epoch.as_secs() / MINUTE.as_secs()).unwrap_or(i64::MAX))
     }
 
     #[must_use]
     pub const fn since(self, timestamp: i64) -> i64 {
-        self.0 - timestamp.div_euclid(60)
+        self.0 - minutes_to(timestamp)
     }
 }
 
 #[must_use]
-pub const fn until_next_minute(since_epoch: Duration) -> Duration {
-    let into_this_minute = Duration::new(since_epoch.as_secs() % 60, since_epoch.subsec_nanos());
+pub(crate) const fn minutes_to(timestamp: i64) -> i64 {
+    timestamp.div_euclid(MINUTE.as_secs().cast_signed())
+}
 
-    Duration::from_secs(60).saturating_sub(into_this_minute)
+#[must_use]
+pub const fn until_next_minute(since_epoch: Duration) -> Duration {
+    let into_this_minute = Duration::new(
+        since_epoch.as_secs() % MINUTE.as_secs(),
+        since_epoch.subsec_nanos(),
+    );
+
+    MINUTE.saturating_sub(into_this_minute)
 }
 
 #[cfg(test)]

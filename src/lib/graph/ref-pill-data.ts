@@ -21,6 +21,8 @@ import {
 import { makePathContext } from "./overlay-paths.js";
 import { type GraphRow, WipRow } from "./wip-row.js";
 
+const BADGE_LETTER_WIDTH = TEXT_STEPS.caption * 0.7;
+
 const TYPE_ORDER: Record<RefType, number> = {
 	DetachedHead: 0,
 	LocalBranch: 1,
@@ -48,7 +50,7 @@ function isRemoteOnlyRef(ref: RefLabel, allRefs: readonly RefLabel[]): boolean {
 export function overflowBadgeWidth(count: number): number {
 	if (count <= 0) return 0;
 
-	return `+${count}`.length * TEXT_STEPS.caption * 0.7 + PILL_PADDING_X * 2;
+	return `+${count}`.length * BADGE_LETTER_WIDTH + PILL_PADDING_X * 2;
 }
 
 export function rowPill(refs: readonly RefLabel[]): {

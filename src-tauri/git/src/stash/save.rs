@@ -10,7 +10,7 @@ use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::index_change::change_index_in_turn;
 use crate::intent_to_add;
-use crate::repository::writing_in_memory;
+use crate::repository::{working_tree, writing_in_memory};
 use crate::staging::restore_staged_paths;
 use crate::status::changed_files;
 use crate::tree_entry;
@@ -33,12 +33,7 @@ pub fn save_staged(repo: &Repository, message: &str) -> Result<(), TrunkError> {
 /// instead leave it only in the index, over a worktree already reverted, where one ordinary
 /// unstage destroys it.
 fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkError> {
-    if repo.is_bare() {
-        return Err(TrunkError::new(
-            Code::BareRepo,
-            "Cannot stash in a bare repository",
-        ));
-    }
+    working_tree(repo)?;
 
     let head = born_head(repo)?;
     let head_tree = head.peel_to_tree()?;
