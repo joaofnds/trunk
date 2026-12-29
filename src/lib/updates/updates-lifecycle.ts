@@ -16,9 +16,9 @@ export interface PreparationHost {
 	drained(permit: UpdatePermit): Promise<void>;
 	install(version: string, permit: UpdatePermit): Promise<void>;
 	abort(permit: UpdatePermit): Promise<unknown>;
-	freeze(frozen: boolean): void;
+	setFrozen(frozen: boolean): void;
 	settle(): Promise<void>;
-	waiting(waiting: boolean): void;
+	setWaiting(waiting: boolean): void;
 }
 
 interface Capture {
@@ -67,24 +67,24 @@ export class UpdatePreparation {
 		const cancelled = new Promise<false>((resolve) => {
 			this.stopWaiting = () => resolve(false);
 		});
-		this.host.waiting(true);
+		this.host.setWaiting(true);
 		try {
 			return await Promise.race([work.then(() => true), cancelled]);
 		} finally {
 			this.stopWaiting = null;
-			this.host.waiting(false);
+			this.host.setWaiting(false);
 		}
 	}
 
 	private async prepareAndInstall(version: string): Promise<void> {
-		this.host.freeze(true);
+		this.host.setFrozen(true);
 		let captures: Capture[];
 		let permit: UpdatePermit;
 		try {
 			captures = this.capture();
 			permit = await this.host.prepare(version);
 		} catch (error) {
-			this.host.freeze(false);
+			this.host.setFrozen(false);
 			throw error;
 		}
 
@@ -155,7 +155,7 @@ export class UpdatePreparation {
 		cause: unknown,
 	): Promise<void> {
 		await this.host.abort(permit);
-		this.host.freeze(false);
+		this.host.setFrozen(false);
 		const cleanup = await Promise.allSettled(
 			captures.map(({ capture }) =>
 				Promise.resolve().then(() => capture.discard?.()),

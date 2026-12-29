@@ -82,7 +82,7 @@ export async function pickCurrentFile(host: RepoViewHost) {
 		{ path: "current.txt", changed: false },
 	]);
 	const view = await host.openRepository();
-	await view.reviewing(true);
+	await view.setReviewing(true);
 	await fireEvent.click(await screen.findByText(/Comment on a File/));
 	await fireEvent.click(
 		await screen.findByRole("option", { name: "current.txt" }),

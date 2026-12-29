@@ -23,7 +23,7 @@ describe(RepoView, () => {
 			await host.pickTrackedFile(
 				unchangedFile({ name: "README", content: "the way it reads now" }),
 			);
-			await view.reviewing(false);
+			await view.setReviewing(false);
 		});
 
 		it("gives way to the graph once an uncommitted file is closed", async () => {

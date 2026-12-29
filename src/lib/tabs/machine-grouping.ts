@@ -3,5 +3,5 @@ import { savedBoolean } from "../settings/saved-values.js";
 
 export const machineGroupingPreference = preference(
 	"group_machine_tabs",
-	(saved) => savedBoolean(saved, true),
+	(saved) => savedBoolean(saved, { fallback: true }),
 );

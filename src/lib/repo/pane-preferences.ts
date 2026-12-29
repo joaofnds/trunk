@@ -19,5 +19,5 @@ export const reviewSidebarCollapsedPreference = collapsed(
 );
 
 function collapsed(key: string) {
-	return preference(key, (saved) => savedBoolean(saved, false));
+	return preference(key, (saved) => savedBoolean(saved, { fallback: false }));
 }

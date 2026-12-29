@@ -8,10 +8,10 @@ import { savedBoolean } from "./settings/saved-values.js";
 import { machineGroupingPreference } from "./tabs/machine-grouping.js";
 
 const treeViewPreference = preference("tree_view_enabled", (saved) =>
-	savedBoolean(saved, false),
+	savedBoolean(saved, { fallback: false }),
 );
 const hiddenFoldersPreference = preference("picker_hidden_folders", (saved) =>
-	savedBoolean(saved, false),
+	savedBoolean(saved, { fallback: false }),
 );
 
 /** No repository may be drawn before `loaded`: a diff drawn under the defaults

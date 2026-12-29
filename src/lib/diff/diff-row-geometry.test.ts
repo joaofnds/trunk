@@ -7,7 +7,7 @@ describe(SplitRowGeometry, () => {
 	it("pans each side as far as that side's own widest line", () => {
 		const geometry = new SplitRowGeometry(
 			{ columns: [27, 5], gutterChars: 2, markerChars: 3 },
-			false,
+			{ blameColumn: false },
 		);
 
 		expect(geometry.maxLeftPx(metrics)).toBe((2 + 3 + 27) * 9 + 28);
@@ -17,7 +17,7 @@ describe(SplitRowGeometry, () => {
 	it("widens the content by the wider side", () => {
 		const geometry = new SplitRowGeometry(
 			{ columns: [27, 5], gutterChars: 2, markerChars: 3 },
-			false,
+			{ blameColumn: false },
 		);
 
 		expect(geometry.contentWidth(metrics)).toBe(

@@ -27,7 +27,13 @@ fn a_worktree_stays_when_the_main_one_has_its_branch_checked_out_too() {
     let third = Repository::open(add_another_worktree(&held)).unwrap();
     held.session.repository.record_as_checked_out("wt", "main");
 
-    let error = remove(&third, &branch("main"), &held.removal(true), &[]).unwrap_err();
+    let error = remove(
+        &third,
+        &branch("main"),
+        &held.removal_despite_warnings(),
+        &[],
+    )
+    .unwrap_err();
 
     assert_eq!(error.code, Code::WorktreeRefused);
     assert!(held.worktree.join("file.txt").exists());

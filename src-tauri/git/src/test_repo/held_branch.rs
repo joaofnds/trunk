@@ -38,18 +38,26 @@ impl HeldBranch {
     }
 
     pub(crate) fn accept_the_offer(&self) -> Result<DeletedBranch, TrunkError> {
-        self.session.delete_with("held", &self.removal(false))
+        self.session.delete_with("held", &self.removal())
     }
 
     pub(crate) fn go_ahead(&self) -> Result<DeletedBranch, TrunkError> {
-        self.session.delete_with("held", &self.removal(true))
+        self.session
+            .delete_with("held", &self.removal_despite_warnings())
     }
 
-    pub(crate) fn removal(&self, go_ahead: bool) -> WorktreeRemoval {
+    fn removal(&self) -> WorktreeRemoval {
         WorktreeRemoval {
             name: "wt".into(),
             path: self.path(),
-            go_ahead,
+            go_ahead: false,
+        }
+    }
+
+    pub(crate) fn removal_despite_warnings(&self) -> WorktreeRemoval {
+        WorktreeRemoval {
+            go_ahead: true,
+            ..self.removal()
         }
     }
 

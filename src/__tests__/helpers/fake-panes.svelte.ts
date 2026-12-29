@@ -45,7 +45,7 @@ class FakePane implements SidePane {
 		this.keptWidth = this.#width;
 	}
 
-	collapse(collapsed: boolean): void {
+	setCollapsed(collapsed: boolean): void {
 		this.#collapsed = collapsed;
 		this.onchange(`collapsed ${collapsed}`);
 	}

@@ -29,11 +29,11 @@ export class UpdateRepositoryHarness {
 		abort: async (token) => {
 			this.aborted.push(token);
 		},
-		freeze: setUpdateFrozen,
+		setFrozen: setUpdateFrozen,
 		settle: async () => {
 			await tick();
 		},
-		waiting: () => {},
+		setWaiting: () => {},
 	});
 
 	constructor() {

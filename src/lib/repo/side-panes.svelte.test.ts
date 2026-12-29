@@ -183,20 +183,20 @@ describe(SidePanes, () => {
 
 	describe("while the sidebar lists a file's history", () => {
 		it("draws the sidebar no narrower than the history's floor", async () => {
-			const { sidePanes, listHistory } = await sidePanesIn({
+			const { sidePanes, setListsHistory } = await sidePanesIn({
 				view: "main",
 				rowWidth: 1280,
 				sidebarWidth: 120,
 				detailPaneWidth: 300,
 			});
 
-			listHistory(true);
+			setListsHistory(true);
 
 			expect(sidePanes.sidebar.width).toBe(280);
 		});
 
 		it("draws a collapsed sidebar open", async () => {
-			const { sidePanes, listHistory } = await sidePanesIn({
+			const { sidePanes, setListsHistory } = await sidePanesIn({
 				view: "main",
 				rowWidth: 1280,
 				sidebarWidth: 220,
@@ -204,22 +204,22 @@ describe(SidePanes, () => {
 				sidebarCollapsed: true,
 			});
 
-			listHistory(true);
+			setListsHistory(true);
 
 			expect(sidePanes.sidebar.width).toBe(280);
 		});
 
 		it("draws the sidebar as the user left it once the history closes", async () => {
-			const { sidePanes, listHistory } = await sidePanesIn({
+			const { sidePanes, setListsHistory } = await sidePanesIn({
 				view: "main",
 				rowWidth: 1280,
 				sidebarWidth: 220,
 				detailPaneWidth: 300,
 				sidebarCollapsed: true,
 			});
-			listHistory(true);
+			setListsHistory(true);
 
-			listHistory(false);
+			setListsHistory(false);
 
 			expect(sidePanes.sidebar.width).toBe(0);
 		});

@@ -7,7 +7,7 @@ export interface ViewToggle {
 	readonly text: string;
 	readonly checked: boolean;
 	readonly enabled: boolean;
-	readonly change: (on: boolean) => void;
+	readonly setOn: (on: boolean) => void;
 }
 
 type ToggledSettings = Pick<
@@ -30,19 +30,19 @@ export function viewToggles(
 			text: "Wrap Lines",
 			checked: settings.wordWrap.value && wraps,
 			enabled: wraps,
-			change: (on) => settings.wordWrap.choose(on),
+			setOn: (on) => settings.wordWrap.choose(on),
 		},
 		{
 			text: "Show Invisible Characters",
 			checked: settings.showInvisibles.value,
 			enabled: drawsInvisibles,
-			change: (on) => settings.showInvisibles.choose(on),
+			setOn: (on) => settings.showInvisibles.choose(on),
 		},
 		{
 			text: "Ignore Whitespace Changes",
 			checked: settings.ignoreWhitespace.value,
 			enabled: true,
-			change: (on) => settings.ignoreWhitespace.choose(on),
+			setOn: (on) => settings.ignoreWhitespace.choose(on),
 		},
 	];
 }
@@ -67,7 +67,7 @@ export async function showDiffViewMenu({
 		text: toggle.text,
 		checked: toggle.checked,
 		enabled: toggle.enabled,
-		action: () => toggle.change(!toggle.checked),
+		action: () => toggle.setOn(!toggle.checked),
 	}));
 	const options: MenuGroup =
 		blame === null

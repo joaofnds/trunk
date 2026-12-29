@@ -32,16 +32,16 @@ const contextLinesPreference = preference("diff_context_lines", (saved) =>
 );
 const ignoreWhitespacePreference = preference(
 	"diff_ignore_whitespace",
-	(saved) => savedBoolean(saved, false),
+	(saved) => savedBoolean(saved, { fallback: false }),
 );
 const showInvisiblesPreference = preference("diff_show_invisibles", (saved) =>
-	savedBoolean(saved, false),
+	savedBoolean(saved, { fallback: false }),
 );
 const wordWrapPreference = preference("diff_word_wrap", (saved) =>
-	savedBoolean(saved, false),
+	savedBoolean(saved, { fallback: false }),
 );
 const lineCreditPreference = preference("diff_line_credit", (saved) =>
-	savedBoolean(saved, true),
+	savedBoolean(saved, { fallback: true }),
 );
 
 export class DiffPreferences {
@@ -102,7 +102,7 @@ export class DiffPreferences {
 		};
 	}
 
-	changeBlameColumn(shown: boolean): void {
+	setBlameColumn(shown: boolean): void {
 		this.#blameColumn = shown;
 	}
 

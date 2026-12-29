@@ -29,9 +29,9 @@ describe(UpdatePreparation, () => {
 					installed = true;
 				},
 				abort: async () => {},
-				freeze: setUpdateFrozen,
+				setFrozen: setUpdateFrozen,
 				settle: () => invokesSettled(realScheduler),
-				waiting: () => {},
+				setWaiting: () => {},
 			});
 
 			const restart = preparation.install("2.0.0");
@@ -62,9 +62,9 @@ describe(UpdatePreparation, () => {
 					calls.push("install");
 				},
 				abort: async () => {},
-				freeze: setUpdateFrozen,
+				setFrozen: setUpdateFrozen,
 				settle: () => invokesSettled(clock),
-				waiting: () => {},
+				setWaiting: () => {},
 			});
 			const discarded = ask("Discard all changes?", {
 				title: "Discard All Changes",

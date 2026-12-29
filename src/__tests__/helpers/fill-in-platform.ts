@@ -1,5 +1,5 @@
 import { FakeIntersectionObserver } from "./fake-intersection-observer.js";
-import { mediaWithReducedMotion } from "./motion-preference.js";
+import { mediaThatPrefers } from "./motion-preference.js";
 import { installTextCanvas } from "./text-canvas.js";
 
 /** Gives the page what every WebView has and jsdom lacks. A test file runs it once, before
@@ -34,7 +34,7 @@ function fillInDialogs(): void {
 /** The user asks for reduced motion, and an animation the app starts all the same is over
  *  at once. */
 function fillInMotion(): void {
-	window.matchMedia = mediaWithReducedMotion(true);
+	window.matchMedia = mediaThatPrefers({ reducedMotion: true });
 	Element.prototype.animate = () =>
 		({
 			finished: Promise.resolve(),

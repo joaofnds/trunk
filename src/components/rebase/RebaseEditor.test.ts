@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import Sortable from "sortablejs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLayout, stubLayout } from "../../__tests__/helpers/layout-stub.js";
-import { preferReducedMotion } from "../../__tests__/helpers/motion-preference.js";
+import { setReducedMotion } from "../../__tests__/helpers/motion-preference.js";
 import {
 	findInPlan,
 	planList,
@@ -71,7 +71,7 @@ describe(RebaseEditor, () => {
 			animation: 0,
 		},
 	])("$motion", ({ reduced, animation }) => {
-		preferReducedMotion(reduced);
+		setReducedMotion(reduced);
 
 		new OpenRebaseEditor(host);
 

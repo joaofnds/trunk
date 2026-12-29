@@ -24,8 +24,14 @@ pub struct Graph {
 
 impl Graph {
     pub(super) fn of(commits: Vec<GraphCommit>, worktree_dirty: bool) -> Self {
+        let nodes = if worktree_dirty {
+            rows::nodes_below_wip(&commits)
+        } else {
+            rows::nodes(&commits)
+        };
+
         Self {
-            rails: rails::rasterize(&rows::nodes(&commits, worktree_dirty)),
+            rails: rails::rasterize(&nodes),
             commits,
             worktree_dirty,
             view: View::default(),

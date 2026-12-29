@@ -4,8 +4,10 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::refs::{Head, Refs};
 use trunk_git::stash::Stash;
 
-use crate::app::tests::apps::{app, commit, files_app, local, remote, selected, sidebar_app, tag};
-use crate::app::{Action, App, Entry, Focus, Motion, Section};
+use crate::app::tests::apps::{
+    app, commit, files_app, local, refs_alone, remote, selected, sidebar_app, tag,
+};
+use crate::app::{Action, App, Entry, Focus, History, Motion, Section};
 use remote_lines::remote_lines;
 
 #[test]
@@ -68,8 +70,12 @@ fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
         tags: vec![tag("v1", Some('a'))],
         ..Refs::default()
     };
-    let commits = vec![commit('b', &['a']), commit('a', &[])];
-    let mut app = App::new("repo".to_owned(), &refs, commits, true);
+    let history = History {
+        refs,
+        commits: vec![commit('b', &['a']), commit('a', &[])],
+        worktree_dirty: true,
+    };
+    let mut app = App::new("repo".to_owned(), history);
     app.apply(Action::PreviousPane, 10);
 
     app.apply(Action::Open, 10);
@@ -79,7 +85,7 @@ fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
 
 #[test]
 fn a_detached_head_is_named_as_such() {
-    let app = App::new("repo".to_owned(), &Refs::default(), Vec::new(), false);
+    let app = App::new("repo".to_owned(), History::default());
 
     assert_eq!(app.head(), "detached HEAD");
 }
@@ -87,7 +93,7 @@ fn a_detached_head_is_named_as_such() {
 #[test]
 fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() {
     let refs = Refs {
-        local: vec![local("main", false, None)],
+        local: vec![local("main", None)],
         remote: vec![remote(Some("origin"), "origin/main")],
         tags: vec![tag("v1", None)],
         stashes: vec![Stash {
@@ -99,7 +105,7 @@ fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() 
         ..Refs::default()
     };
 
-    let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+    let app = App::new("repo".to_owned(), refs_alone(refs));
 
     let shown: Vec<String> = app
         .sidebar
@@ -133,8 +139,12 @@ fn a_branch_with_no_commit_yet_is_still_the_one_checked_out() {
         head: Head::Branch("main".parse().unwrap()),
         ..Refs::default()
     };
+    let history = History {
+        worktree_dirty: true,
+        ..refs_alone(refs)
+    };
 
-    let app = App::new("repo".to_owned(), &refs, Vec::new(), true);
+    let app = App::new("repo".to_owned(), history);
 
     assert_eq!(app.head, "main");
 }

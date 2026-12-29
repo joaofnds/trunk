@@ -90,7 +90,7 @@ export class RepoViewFiles extends RepoViewHost {
 
 		await view.pressReview();
 		await this.pickTrackedFile(untouched);
-		await view.reviewing(false);
+		await view.setReviewing(false);
 		expect(screen.getByText(untouched.hunks[0].lines[0].content)).toBeVisible();
 
 		return view;

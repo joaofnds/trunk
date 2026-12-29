@@ -212,7 +212,7 @@ describe(DiffPanel, () => {
 		});
 
 		it("stays put on ] while its tab is hidden", async () => {
-			const { container, ready } = showNavigated([], false);
+			const { container, ready } = showNavigated([], { keysActive: false });
 			await ready;
 
 			await fireEvent.keyDown(window, { key: "]" });

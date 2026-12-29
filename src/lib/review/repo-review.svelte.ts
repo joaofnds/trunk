@@ -78,8 +78,8 @@ export class RepoReview implements TabReview, CommitReview {
 		return this.#entered;
 	}
 
-	show(open: boolean): void {
-		this.view.window.show(open, this);
+	setOpen(open: boolean): void {
+		this.view.window.setOpen(open, this);
 	}
 
 	showPanel(): void {

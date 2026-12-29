@@ -3,7 +3,7 @@ import { dirname, join } from "node:path/posix";
 import { type AST, parse } from "svelte/compiler";
 import { blanked, withoutComments } from "./source-text.js";
 
-const SVELTE_SCRIPT = /<script\b(?:"[^"]*"|[^">])*>(.*?)<\/script>/gs;
+const SVELTE_SCRIPT = /(?<=<script\b(?:"[^"]*"|[^">])*>).*?(?=<\/script>)/gs;
 
 export function sourcesUnder(root: string): Map<string, string> {
 	return new Map(
@@ -26,9 +26,20 @@ export function codeOf(
 ): string {
 	if (!path.endsWith(".svelte")) return source;
 
-	return Array.from(source.matchAll(SVELTE_SCRIPT))
-		.map(([, script]) => script)
+	return scriptsIn(source)
+		.map(({ start, end }) => source.slice(start, end))
 		.join("\n");
+}
+
+export interface Span {
+	readonly start: number;
+	readonly end: number;
+}
+
+export function scriptsIn(component: string): Span[] {
+	return Array.from(component.matchAll(SVELTE_SCRIPT)).map(
+		({ 0: script, index }) => ({ start: index, end: index + script.length }),
+	);
 }
 
 export function templateOf(

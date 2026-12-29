@@ -11,9 +11,16 @@ pub(super) fn found(names: &[&str]) -> Vec<FontFamily> {
         .collect()
 }
 
-pub(super) fn family(name: &str, monospace: bool) -> FontFamily {
+pub(super) fn monospace(name: &str) -> FontFamily {
     FontFamily {
         name: name.into(),
-        monospace,
+        monospace: true,
+    }
+}
+
+pub(super) fn proportional(name: &str) -> FontFamily {
+    FontFamily {
+        name: name.into(),
+        monospace: false,
     }
 }

@@ -74,7 +74,7 @@ function drawPart(cell: HTMLElement, text: CellText, columns: Columns) {
 		bandBoxes(
 			text.boxes(columns),
 			{ left: textLeft, top, height, lineHeight },
-			columns.to >= text.length,
+			{ runsOn: columns.to >= text.length },
 		),
 	);
 

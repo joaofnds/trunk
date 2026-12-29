@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use trunk_git::error::TrunkError;
-use trunk_lib::commands::review::RenderedThread;
+use trunk_lib::commands::review::{Batch, RenderedThread};
 use trunk_review::contents::{StoredContents, StoredReviews};
 use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::ids::ReviewId;
@@ -19,9 +19,13 @@ pub(crate) fn rendered_threads(
         return Ok(Vec::new());
     };
 
+    let batch = Batch {
+        held: stored.batch_held,
+    };
+
     Ok(stored
         .threads
         .into_iter()
-        .map(|thread| RenderedThread::of(thread, stored.batch_held))
+        .map(|thread| RenderedThread::of(thread, batch))
         .collect())
 }

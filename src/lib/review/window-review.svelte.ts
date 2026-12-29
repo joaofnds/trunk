@@ -64,10 +64,10 @@ export class WindowReview {
 		}
 
 		if (!this.open) this.#onScreen?.beforeReviewOpens();
-		this.show(!this.open);
+		this.setOpen(!this.open);
 	}
 
-	show(open: boolean, by?: TabReview): void {
+	setOpen(open: boolean, by?: TabReview): void {
 		if (open === this.open) return;
 
 		this.#open = open;
@@ -81,7 +81,7 @@ export class WindowReview {
 		return this.#threadsHidden.value;
 	}
 
-	hideThreads(hidden: boolean): void {
+	setThreadsHidden(hidden: boolean): void {
 		this.#threadsHidden.choose(hidden);
 	}
 }

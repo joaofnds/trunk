@@ -3,7 +3,7 @@ import type { RefLabel } from "../../../lib/command-replies.js";
 export function branchLabel(
 	name: string,
 	colorIndex: number,
-	isHead = false,
+	{ isHead } = { isHead: false },
 ): RefLabel {
 	return {
 		name: `refs/heads/${name}`,

@@ -44,7 +44,7 @@ export class SavedTabs {
 			if (this.#disposed) return false;
 
 			this.#session = session;
-			putBack(restoredTabs(session, grouping, this.newGroupId));
+			putBack(restoredTabs(session, { grouping, newGroupId: this.newGroupId }));
 			this.#restored = true;
 
 			return true;

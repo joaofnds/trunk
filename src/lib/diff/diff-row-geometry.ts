@@ -79,7 +79,7 @@ export class SplitRowGeometry implements RowGeometry {
 
 	constructor(
 		{ columns, gutterChars, markerChars }: RowColumns,
-		blameColumn: boolean,
+		{ blameColumn }: { readonly blameColumn: boolean },
 	) {
 		this.#columns = columns;
 		this.#gutterChars = gutterChars + markerChars;

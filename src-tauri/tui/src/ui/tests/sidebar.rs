@@ -1,6 +1,6 @@
 use trunk_git::refs::{Refs, RemoteTrackingBranch};
 
-use crate::app::App;
+use crate::app::{App, History};
 use crate::ui::tests::apps::app;
 use crate::ui::tests::drawing::{line_with, screen};
 
@@ -25,7 +25,11 @@ fn a_branch_of_no_remote_is_listed_under_unknown() {
         }],
         ..Refs::default()
     };
-    let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+    let history = History {
+        refs,
+        ..History::default()
+    };
+    let mut app = App::new("repo".to_owned(), history);
 
     let screen = screen(&mut app, 120, 10);
 

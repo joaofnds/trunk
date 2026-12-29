@@ -13,7 +13,7 @@ export class CreditedCode {
 	readonly openedBefore: LineAuthor[] = [];
 	readonly #credit: LineCredit;
 
-	private constructor(enabled: boolean) {
+	private constructor({ enabled }: { readonly enabled: boolean }) {
 		this.#credit = new LineCredit({
 			authors: this.authors,
 			enabled: () => enabled,
@@ -25,11 +25,11 @@ export class CreditedCode {
 	}
 
 	static turnedOn(): CreditedCode {
-		return new CreditedCode(true);
+		return new CreditedCode({ enabled: true });
 	}
 
 	static turnedOff(): CreditedCode {
-		return new CreditedCode(false);
+		return new CreditedCode({ enabled: false });
 	}
 
 	get shown(): ShownAuthors {

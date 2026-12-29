@@ -104,8 +104,8 @@ export class WanderingReader {
 		await repliesShown();
 	}
 
-	async toggleReview(open: boolean): Promise<void> {
-		await this.view?.reviewing(open);
+	async setReviewing(open: boolean): Promise<void> {
+		await this.view?.setReviewing(open);
 		await repliesShown();
 	}
 

@@ -434,8 +434,7 @@ describe(gatherMachines, () => {
 
 		const gathered = gatherMachines(
 			{ strip, memory: NO_MACHINES },
-			true,
-			countedIds(),
+			{ grouping: true, newGroupId: countedIds() },
 		);
 
 		expect(tabOrder(gathered.strip)).toEqual(["l", "d1", "d2", "e1"]);
@@ -466,8 +465,7 @@ describe(gatherMachines, () => {
 
 		const gathered = gatherMachines(
 			{ strip, memory: NO_MACHINES },
-			true,
-			countedIds(),
+			{ grouping: true, newGroupId: countedIds() },
 		);
 
 		expect(gathered.strip.groups).toEqual([
@@ -481,8 +479,7 @@ describe(gatherMachines, () => {
 
 		const gathered = gatherMachines(
 			{ strip, memory: NO_MACHINES },
-			false,
-			countedIds(),
+			{ grouping: false, newGroupId: countedIds() },
 		);
 
 		expect(gathered).toEqual({ strip, memory: NO_MACHINES });

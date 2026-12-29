@@ -62,7 +62,7 @@ describe(RepoView, () => {
 				await screen.findByText(NOTE);
 				await writeIn("Reply", "half a reply");
 
-				await view.reviewing(true);
+				await view.setReviewing(true);
 
 				const threads = await screen.findByRole("region", {
 					name: "Review threads",

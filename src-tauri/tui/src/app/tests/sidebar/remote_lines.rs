@@ -1,5 +1,6 @@
 use trunk_git::refs::{Refs, RemoteTrackingBranch};
 
+use crate::app::tests::apps::refs_alone;
 use crate::app::{App, Entry};
 
 pub(super) fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
@@ -7,7 +8,7 @@ pub(super) fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
         remote: branches,
         ..Refs::default()
     };
-    let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+    let app = App::new("repo".to_owned(), refs_alone(refs));
 
     app.sidebar
         .entries()

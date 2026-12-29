@@ -209,12 +209,16 @@ export function rememberedColors(memory: MachineMemory): LaneColor[] {
 	return memory.groups.map(({ color }) => color);
 }
 
+export interface Gathering {
+	readonly grouping: boolean;
+	readonly newGroupId: () => string;
+}
+
 export function gatherMachines<
 	T extends Identified & { readonly repoPath: string | null },
 >(
 	ungathered: RememberedStrip<T>,
-	grouping: boolean,
-	newGroupId: () => string,
+	{ grouping, newGroupId }: Gathering,
 ): RememberedStrip<T> {
 	let gathered = ungathered;
 	for (const { id, repoPath } of ungathered.strip.tabs) {

@@ -61,9 +61,15 @@ pub struct RenderedReply {
     pub seen: bool,
 }
 
+/// The comments of a review that wait to be sent together.
+#[derive(Debug, Clone, Copy)]
+pub struct Batch {
+    pub held: bool,
+}
+
 impl RenderedThread {
     #[must_use]
-    pub fn of(stored: StoredThread, batch_held: bool) -> Self {
+    pub fn of(stored: StoredThread, batch: Batch) -> Self {
         let StoredThread {
             thread,
             replies,
@@ -88,7 +94,7 @@ impl RenderedThread {
             channel: thread.channel,
             pending: thread.pending,
             whole_file: thread.target.is_whole_file(),
-            batch_held,
+            batch_held: batch.held,
             allowed_transitions: thread.state.allowed_transitions(Channel::Human),
             text_html,
             folded_text,

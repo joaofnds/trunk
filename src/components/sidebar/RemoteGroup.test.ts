@@ -26,7 +26,7 @@ describe(RemoteGroup, () => {
 	});
 
 	it("offers to hide only the matching branches under a search", () => {
-		showRemoteGroup("none", true);
+		showRemoteGroup("none", { filtered: true });
 
 		expect(
 			screen.getByRole("button", { name: "Hide matching origin branches" }),

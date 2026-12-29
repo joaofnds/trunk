@@ -25,7 +25,7 @@ describe(RepoView, () => {
 			const view = await host.openRepository({ reviewActive: true });
 			await screen.findByRole("navigation", { name: "Reviews" });
 
-			await view.reviewing(false);
+			await view.setReviewing(false);
 
 			expect(screen.getByTestId("branch-sidebar")).toBeVisible();
 			expect(screen.queryByRole("navigation", { name: "Reviews" })).toBeNull();
@@ -93,7 +93,7 @@ describe(RepoView, () => {
 			commits?.focus();
 			expect(commits).toHaveFocus();
 
-			await view.reviewing(true);
+			await view.setReviewing(true);
 			await reviews.settle();
 
 			expect(
@@ -154,7 +154,7 @@ describe(RepoView, () => {
 				await reviews.show(OTHER);
 				await reviews.openThread();
 
-				await view.reviewing(false);
+				await view.setReviewing(false);
 				await reviews.settle();
 
 				expect(await reviews.cardInTheDiff()).toHaveTextContent(ACTIVE.note);
@@ -163,7 +163,7 @@ describe(RepoView, () => {
 			it("takes a comment while threads are hidden", async () => {
 				const reviews = new TwoReviews(host);
 				const view = await host.openRepository({ reviewActive: true });
-				view.windowReview.hideThreads(true);
+				view.windowReview.setThreadsHidden(true);
 
 				await reviews.openThread();
 

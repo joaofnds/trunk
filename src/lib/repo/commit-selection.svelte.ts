@@ -237,7 +237,9 @@ export class CommitSelection {
 			return null;
 		}
 
-		return resolveDiffTarget(this.#fileInView, files, this.view.treeView());
+		return resolveDiffTarget(this.#fileInView, files, {
+			asTree: this.view.treeView(),
+		});
 	}
 
 	async #openAfterRead(kept: DiffTarget | null) {

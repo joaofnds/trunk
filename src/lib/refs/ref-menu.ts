@@ -132,7 +132,9 @@ async function showTagMenu(
 ): Promise<void> {
 	const remotes = await listRemotes(repoPath);
 	await popupTagMenu(
-		tagMenuEntriesOf(tag, remotes, remoteState.running !== null),
+		tagMenuEntriesOf(tag, remotes, {
+			remoteBusy: remoteState.running !== null,
+		}),
 		(action) => runTagAction(repoPath, tag, action, remoteState),
 		opener,
 	);

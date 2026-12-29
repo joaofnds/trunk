@@ -11,7 +11,7 @@ import { diffProps, flushPrefs, showDiff } from "./shown-diff.js";
 
 export function showNavigated(
 	threads: readonly Thread[] = [],
-	keysActive = true,
+	{ keysActive } = { keysActive: true },
 ) {
 	const clock = new FakeScheduler();
 	const result = render(DiffPanel, {

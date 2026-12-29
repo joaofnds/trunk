@@ -148,7 +148,7 @@ describe.concurrent("inline review history", () => {
 				await review.hoverRange(first);
 				await review.tabBetweenRanges(first, second);
 
-				await review.hoverRange(first, true);
+				await review.hoverRangeButton(first);
 
 				expect(await review.paintedRanges()).toEqual([
 					{ ...resting[0], tracedLines: tracedByFirst, sharesEdge: true },

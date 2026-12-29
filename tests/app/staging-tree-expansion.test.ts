@@ -72,19 +72,19 @@ it("shares a folder's expansion while it appears as a compressed path in the oth
 	await app.staging.switchToTreeView();
 	await app.staging.stageFile(NESTED_FILE);
 
-	await pressFolder("staged", true);
+	await pressFolder("staged", { expanded: true });
 	await iconButton("Expand all directories", document);
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([]);
-	await pressFolder("staged", false);
+	await pressFolder("staged", { expanded: false });
 	await iconButton("Collapse all directories", document);
 
-	await pressFolder("unstaged", true);
+	await pressFolder("unstaged", { expanded: true });
 	await iconButton("Expand all directories", document);
 
 	expect(visibleFiles("unstaged")).toEqual([]);
 	expect(visibleFiles("staged")).toEqual([]);
-	await pressFolder("staged", false);
+	await pressFolder("staged", { expanded: false });
 	await iconButton("Collapse all directories", document);
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE]);

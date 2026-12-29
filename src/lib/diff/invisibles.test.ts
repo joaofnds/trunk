@@ -28,13 +28,13 @@ describe(splitInvisibles, () => {
 			letter("a"),
 			blank(" ", "\u00B7"),
 			letter("b"),
-			blank("  ", "\u00B7\u00B7", true),
+			blank("  ", "\u00B7\u00B7", { isTrailing: true }),
 		]);
 	});
 
 	it("marks every blank of a slice past where the trailing ones begin", () => {
 		expect(splitInvisibles("  ", -3)).toEqual([
-			blank("  ", "\u00B7\u00B7", true),
+			blank("  ", "\u00B7\u00B7", { isTrailing: true }),
 		]);
 	});
 

@@ -63,11 +63,11 @@ export class PaneLayout implements WindowPanes {
 	}
 
 	toggleSidebar(): void {
-		this.sidebar.collapse(!this.sidebar.collapsed);
+		this.sidebar.setCollapsed(!this.sidebar.collapsed);
 	}
 
 	toggleDetailPane(): void {
-		this.detailPane.collapse(!this.detailPane.collapsed);
+		this.detailPane.setCollapsed(!this.detailPane.collapsed);
 	}
 }
 
@@ -96,7 +96,7 @@ class KeptPane implements SidePane {
 		void this.settings.width.save();
 	}
 
-	collapse(collapsed: boolean): void {
+	setCollapsed(collapsed: boolean): void {
 		if (!this.settings.drawn()) return;
 
 		this.settings.collapsed().choose(collapsed);

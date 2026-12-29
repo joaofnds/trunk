@@ -7,7 +7,7 @@ use trunk_git::remote_name::RemoteName;
 use trunk_git::status::{Change, ChangedFile, WorkingTree};
 use trunk_git::test_rows::blank_row;
 
-use crate::app::{Action, App, Entry};
+use crate::app::{Action, App, Entry, History};
 use crate::detail::{Changes, Changeset, Detail, Group, Selection};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
@@ -28,21 +28,22 @@ pub(crate) fn commit(digit: char, parents: &[char]) -> GraphCommit {
 }
 
 pub(crate) fn app() -> App {
-    let (refs, commits) = main_at_c();
-
-    App::new("repo".to_owned(), &refs, commits, false)
+    App::new("repo".to_owned(), main_at_c())
 }
 
 pub(crate) fn wip_app() -> App {
-    let (refs, commits) = main_at_c();
+    let history = History {
+        worktree_dirty: true,
+        ..main_at_c()
+    };
 
-    App::new("repo".to_owned(), &refs, commits, true)
+    App::new("repo".to_owned(), history)
 }
 
-pub(crate) fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch {
+pub(crate) fn local(name: &str, tip: Option<char>) -> LocalBranch {
     LocalBranch {
         name: name.parse().unwrap(),
-        is_head,
+        is_head: false,
         upstream: None,
         tip: tip.map(CommitId::repeating),
         ahead: 0,
@@ -67,25 +68,39 @@ pub(crate) fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
     }
 }
 
-pub(crate) fn main_at_c() -> (Refs, Vec<GraphCommit>) {
+pub(crate) fn main_at_c() -> History {
     let refs = Refs {
         head: Head::Branch("main".parse().unwrap()),
-        local: vec![local("main", true, Some('c'))],
+        local: vec![LocalBranch {
+            is_head: true,
+            ..local("main", Some('c'))
+        }],
         tags: vec![tag("v1", Some('a'))],
         ..Refs::default()
     };
     let commits = vec![commit('c', &['b']), commit('b', &['a']), commit('a', &[])];
 
-    (refs, commits)
+    History {
+        refs,
+        commits,
+        worktree_dirty: false,
+    }
+}
+
+pub(crate) fn refs_alone(refs: Refs) -> History {
+    History {
+        refs,
+        ..History::default()
+    }
 }
 
 pub(crate) fn sidebar_app() -> App {
     let refs = Refs {
-        local: vec![local("a", false, None), local("b", false, None)],
+        local: vec![local("a", None), local("b", None)],
         tags: (1..=5).map(|n| tag(&format!("t{n}"), None)).collect(),
         ..Refs::default()
     };
-    let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+    let mut app = App::new("repo".to_owned(), refs_alone(refs));
     app.apply(Action::PreviousPane, 10);
 
     app

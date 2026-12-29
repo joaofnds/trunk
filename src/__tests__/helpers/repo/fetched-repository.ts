@@ -14,7 +14,10 @@ export function refsWith(head: string, names: readonly string[]): RefsResponse {
 	});
 }
 
-export async function mountRepo(clock: FakeScheduler, tabActive: boolean) {
+export async function mountRepo(
+	clock: FakeScheduler,
+	{ tabActive }: { readonly tabActive: boolean },
+) {
 	const view = render(RepoView, {
 		props: repoViewProps({
 			tabActive,

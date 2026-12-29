@@ -1,6 +1,6 @@
 import { codeKeys } from "../../../lib/diff/code-keys.js";
 
-export function keyedCode(withSides = false): {
+export function keyedCode({ withSides } = { withSides: false }): {
 	pressed: readonly string[];
 	code: HTMLElement;
 	detach(): void;

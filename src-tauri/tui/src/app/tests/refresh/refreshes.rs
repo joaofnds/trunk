@@ -1,7 +1,7 @@
 use trunk_git::commit_id::CommitId;
 
-use crate::app::App;
 use crate::app::tests::apps::main_at_c;
+use crate::app::{App, History};
 use crate::detail::Selection;
 
 pub(super) fn commit_c_selected() -> Selection {
@@ -9,13 +9,12 @@ pub(super) fn commit_c_selected() -> Selection {
 }
 
 pub(super) fn refresh_a_clean_worktree(app: &mut App) {
-    let (refs, commits) = main_at_c();
-
-    app.reload(&refs, commits, false);
+    app.reload(main_at_c());
 }
 
 pub(super) fn refresh_a_dirty_worktree(app: &mut App) {
-    let (refs, commits) = main_at_c();
-
-    app.reload(&refs, commits, true);
+    app.reload(History {
+        worktree_dirty: true,
+        ..main_at_c()
+    });
 }

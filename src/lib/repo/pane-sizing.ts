@@ -5,7 +5,7 @@ export interface SidePane {
 	readonly collapsed: boolean;
 	resize(width: number): void;
 	keepWidth(): void;
-	collapse(collapsed: boolean): void;
+	setCollapsed(collapsed: boolean): void;
 }
 
 interface PaneSizingOptions {
@@ -55,7 +55,7 @@ export class PaneSizing {
 	}
 
 	toggle(): void {
-		this.#pane.collapse(!this.#pane.collapsed);
+		this.#pane.setCollapsed(!this.#pane.collapsed);
 	}
 
 	// A press that moves nothing leaves every width as the user gave it, so the
@@ -145,7 +145,7 @@ export class PaneSizing {
 
 	#setCollapsed(collapsed: boolean): void {
 		if (this.#pane.collapsed !== collapsed) {
-			this.#pane.collapse(collapsed);
+			this.#pane.setCollapsed(collapsed);
 		}
 	}
 

@@ -112,7 +112,7 @@ describe(RepoView, () => {
 
 			it("opens a collapsed detail pane", async () => {
 				const view = await host.openOn("first");
-				view.panes.detailPane.collapse(true);
+				view.panes.detailPane.setCollapsed(true);
 
 				await clickCommit("first");
 				await repliesShown();

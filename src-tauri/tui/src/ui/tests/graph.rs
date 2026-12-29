@@ -5,7 +5,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::graph_layout::{GraphCommit, RefLabel, RefType};
 use trunk_git::refs::{LocalBranch, Refs};
 
-use crate::app::{Action, App, Motion};
+use crate::app::{Action, App, History, Motion};
 use crate::gui_cases::assert_each;
 use crate::theme;
 use crate::ui::tests::apps::{app, app_of, commit};
@@ -23,7 +23,11 @@ fn the_graph_scrolls_to_keep_the_selection_on_screen() {
             ..commit()
         })
         .collect();
-    let mut app = App::new("trunk".to_owned(), &Refs::default(), commits, false);
+    let history = History {
+        commits,
+        ..History::default()
+    };
+    let mut app = App::new("trunk".to_owned(), history);
     app.apply(Action::ToggleDetail, 7);
     app.apply(Action::Move(Motion::Bottom), 7);
 
@@ -116,7 +120,11 @@ fn a_branch_shows_how_far_it_is_ahead_of_and_behind_its_upstream() {
         }],
         ..Refs::default()
     };
-    let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), false);
+    let history = History {
+        refs,
+        ..History::default()
+    };
+    let mut app = App::new("trunk".to_owned(), history);
     app.apply(Action::ToggleDetail, 7);
 
     let screen = screen(&mut app, 120, 10);
@@ -142,7 +150,11 @@ fn a_long_branch_name_stops_short_of_the_divider() {
         }],
         ..Refs::default()
     };
-    let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), false);
+    let history = History {
+        refs,
+        ..History::default()
+    };
+    let mut app = App::new("trunk".to_owned(), history);
 
     let screen = screen(&mut app, 120, 10);
 

@@ -37,8 +37,12 @@ export class DiffTextDriver {
 		this.layout = new CodeLayout(viewport, signal);
 	}
 
-	windowFocus(focused: boolean) {
-		return this.app.emit(focused ? "tauri://focus" : "tauri://blur");
+	focusWindow() {
+		return this.app.emit("tauri://focus");
+	}
+
+	blurWindow() {
+		return this.app.emit("tauri://blur");
 	}
 
 	editFile(file: string, content: string) {

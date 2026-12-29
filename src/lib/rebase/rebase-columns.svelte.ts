@@ -35,9 +35,9 @@ const visibilityPreference = preference(
 	(saved): Visibility => {
 		const visibility = savedRecord(saved);
 		return {
-			sha: savedBoolean(visibility.sha, true),
-			author: savedBoolean(visibility.author, true),
-			date: savedBoolean(visibility.date, true),
+			sha: savedBoolean(visibility.sha, { fallback: true }),
+			author: savedBoolean(visibility.author, { fallback: true }),
+			date: savedBoolean(visibility.date, { fallback: true }),
 		};
 	},
 );

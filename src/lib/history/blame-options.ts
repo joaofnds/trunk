@@ -75,11 +75,10 @@ function detectionFrom(held: unknown): Detection {
 	const choices = savedRecord(held);
 
 	return {
-		ignoreWhitespace: savedBoolean(
-			choices.ignoreWhitespace,
-			PLAIN_DETECTION.ignoreWhitespace,
-		),
-		moves: savedBoolean(choices.moves, PLAIN_DETECTION.moves),
-		copies: savedBoolean(choices.copies, PLAIN_DETECTION.copies),
+		ignoreWhitespace: savedBoolean(choices.ignoreWhitespace, {
+			fallback: PLAIN_DETECTION.ignoreWhitespace,
+		}),
+		moves: savedBoolean(choices.moves, { fallback: PLAIN_DETECTION.moves }),
+		copies: savedBoolean(choices.copies, { fallback: PLAIN_DETECTION.copies }),
 	};
 }

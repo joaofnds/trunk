@@ -26,14 +26,14 @@ describe(ReviewButtons, () => {
 	});
 
 	it("shows active state while the review panel is on show", () => {
-		review.show(true);
+		review.setOpen(true);
 		showReviewButtons(review);
 		const button = screen.getByRole("button", { name: /Review/ });
 		expect(button).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("shows inactive state when a diff is showing inside an active review", () => {
-		review.show(true);
+		review.setOpen(true);
 		review.join(new FakeTabReview("diff"));
 		showReviewButtons(review);
 		const button = screen.getByRole("button", { name: /Review/ });
@@ -41,7 +41,7 @@ describe(ReviewButtons, () => {
 	});
 
 	it("go back to the panel when clicked while a diff is showing in review", async () => {
-		review.show(true);
+		review.setOpen(true);
 		review.join(new FakeTabReview("diff"));
 		showReviewButtons(review);
 		const button = screen.getByRole("button", { name: /Review/ });
@@ -53,7 +53,7 @@ describe(ReviewButtons, () => {
 	});
 
 	it("end the review when clicked while the review panel is showing", async () => {
-		review.show(true);
+		review.setOpen(true);
 		review.join(new FakeTabReview("panel"));
 		showReviewButtons(review);
 
@@ -140,7 +140,7 @@ describe(ReviewButtons, () => {
 	});
 
 	it("presses the toggle off when review threads are hidden", () => {
-		review.hideThreads(true);
+		review.setThreadsHidden(true);
 		showReviewButtons(review);
 
 		expect(
@@ -154,7 +154,7 @@ describe(ReviewButtons, () => {
 	])(
 		"$outcome the review threads when $press is pressed",
 		async ({ hidden, press }) => {
-			review.hideThreads(hidden);
+			review.setThreadsHidden(hidden);
 			showReviewButtons(review);
 
 			await fireEvent.click(screen.getByRole("button", { name: press }));

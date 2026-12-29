@@ -90,6 +90,10 @@ enum Paths<'a> {
 
 fn change<'a>(raw: &Raw<'_>, paths: Paths<'a>) -> Result<(&'a [u8], Change), TrunkError> {
     let edited = raw.edited();
+    let came_from = |old| CameFrom {
+        edited,
+        ..CameFrom::path(old)
+    };
 
     let (path, change) = match (raw.status, paths) {
         (b'A', Paths::Kept(path)) => (path, Change::Added),
@@ -97,8 +101,8 @@ fn change<'a>(raw: &Raw<'_>, paths: Paths<'a>) -> Result<(&'a [u8], Change), Tru
         (b'M', Paths::Kept(path)) => (path, Change::ModeChanged),
         (b'D', Paths::Kept(path)) => (path, Change::Deleted),
         (b'T', Paths::Kept(path)) => (path, Change::TypeChanged),
-        (b'R', Paths::Moved { old, new }) => (new, Change::Renamed(CameFrom::path(old, edited))),
-        (b'C', Paths::Moved { old, new }) => (new, Change::Copied(CameFrom::path(old, edited))),
+        (b'R', Paths::Moved { old, new }) => (new, Change::Renamed(came_from(old))),
+        (b'C', Paths::Moved { old, new }) => (new, Change::Copied(came_from(old))),
         (status, _) => {
             return Err(malformed(&format!(
                 "a change has the unknown status {}",

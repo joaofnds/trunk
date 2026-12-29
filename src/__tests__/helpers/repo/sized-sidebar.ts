@@ -24,7 +24,7 @@ export function sidebarAt(width: number, layout: Layout = {}) {
 				pane.width = next;
 			},
 			keepWidth: () => stored.push(pane.width),
-			collapse: (next) => {
+			setCollapsed: (next) => {
 				collapses.push(next);
 				pane.collapsed = next;
 			},

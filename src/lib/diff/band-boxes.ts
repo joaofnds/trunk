@@ -29,7 +29,7 @@ const TOUCHING = 0.5;
 export function bandBoxes(
 	text: readonly TextBox[],
 	row: RowBox,
-	runsOn: boolean,
+	{ runsOn }: { readonly runsOn: boolean },
 ): BandBox[] {
 	const lines = new Map<number, TextBox[]>();
 	for (const box of text) {

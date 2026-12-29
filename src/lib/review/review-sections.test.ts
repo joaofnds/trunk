@@ -5,7 +5,7 @@ import { aThreadId } from "../../__tests__/helpers/review-ids.js";
 import { ThreadBuilder } from "../../__tests__/helpers/thread-builder.js";
 import { reviewSections } from "./review-sections.js";
 
-const main = branchLabel("main", 0, true);
+const main = branchLabel("main", 0, { isHead: true });
 const feature = branchLabel("feature", 3);
 
 describe(reviewSections, () => {

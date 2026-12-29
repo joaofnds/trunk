@@ -60,7 +60,7 @@ fn a_done_thread_offers_only_reopening() {
 
 #[test]
 fn a_thread_says_its_review_holds_a_batch() {
-    let rendered = RenderedThread::of(stored(Target::None), true);
+    let rendered = RenderedThread::of(stored(Target::None), Batch { held: true });
 
     assert!(rendered.batch_held);
 }

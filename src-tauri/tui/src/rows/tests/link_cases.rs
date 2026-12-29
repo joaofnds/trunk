@@ -3,19 +3,20 @@ use trunk_git::graph_layout::GraphCommit;
 
 use super::graph_rows::{commit, straight};
 use crate::rails::Node;
+use crate::rows::{nodes, nodes_below_wip};
 
 /// A repository's rows and the links between them, as `link-cases.json` states them for
 /// both apps.
 #[derive(Debug, Deserialize)]
 pub(super) struct LinkCase {
-    pub(super) dirty: bool,
-    pub(super) commits: Vec<CaseCommit>,
+    dirty: bool,
+    commits: Vec<CaseCommit>,
     pub(super) links: Vec<CaseLink>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct CaseCommit {
+struct CaseCommit {
     oid: char,
     column: usize,
     color: usize,
@@ -36,8 +37,20 @@ pub(super) struct CaseLink {
     dashed: bool,
 }
 
+impl LinkCase {
+    pub(super) fn nodes(&self) -> Vec<Node> {
+        let commits: Vec<GraphCommit> = self.commits.iter().map(CaseCommit::commit).collect();
+
+        if self.dirty {
+            nodes_below_wip(&commits)
+        } else {
+            nodes(&commits)
+        }
+    }
+}
+
 impl CaseCommit {
-    pub(super) fn commit(&self) -> GraphCommit {
+    fn commit(&self) -> GraphCommit {
         GraphCommit {
             edges: self
                 .lane_color

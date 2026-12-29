@@ -40,7 +40,7 @@ describe("a Mac's folders", () => {
 		const inCode = { folder: "~/code", filter: "" };
 
 		it("lists the subfolders in the order the Mac answered, below the way up, leaving out hidden ones", () => {
-			expect(fieldItems(inCode, code, false)).toEqual([
+			expect(fieldItems(inCode, code, { showHidden: false })).toEqual([
 				{ kind: "up", path: "/Users/ada" },
 				{ kind: "entry", entry: code.entries[1], marks: [] },
 				{ kind: "entry", entry: code.entries[2], marks: [] },
@@ -48,7 +48,7 @@ describe("a Mac's folders", () => {
 		});
 
 		it("lists the hidden subfolders once they are shown", () => {
-			expect(fieldItems(inCode, code, true)).toContainEqual({
+			expect(fieldItems(inCode, code, { showHidden: true })).toContainEqual({
 				kind: "entry",
 				entry: code.entries[0],
 				marks: [],
@@ -56,21 +56,21 @@ describe("a Mac's folders", () => {
 		});
 
 		it("lists the hidden subfolders once the filter starts with a dot", () => {
-			expect(fieldItems(filteredField(".c"), code, false)).toEqual([
-				{ kind: "entry", entry: code.entries[0], marks: [0, 1] },
-			]);
+			expect(
+				fieldItems(filteredField(".c"), code, { showHidden: false }),
+			).toEqual([{ kind: "entry", entry: code.entries[0], marks: [0, 1] }]);
 		});
 
 		it("matches the letters of the filter in order, marks them, and leaves the way up out", () => {
-			expect(fieldItems(filteredField("tk"), code, false)).toEqual([
-				{ kind: "entry", entry: code.entries[1], marks: [0, 4] },
-			]);
+			expect(
+				fieldItems(filteredField("tk"), code, { showHidden: false }),
+			).toEqual([{ kind: "entry", entry: code.entries[1], marks: [0, 4] }]);
 		});
 
 		it("leaves the hidden folders out of a filter that starts with a letter", () => {
-			expect(fieldItems(filteredField("e"), code, false)).toEqual([
-				{ kind: "entry", entry: code.entries[2], marks: [3] },
-			]);
+			expect(
+				fieldItems(filteredField("e"), code, { showHidden: false }),
+			).toEqual([{ kind: "entry", entry: code.entries[2], marks: [3] }]);
 		});
 
 		it("ranks the name the filter spells first, then the names it starts, newest first", () => {
@@ -80,7 +80,9 @@ describe("a Mac's folders", () => {
 			const spelled = entryAt("/Users/ada/code/trunk", { modified: 2 });
 			const folder = { ...code, entries: [holding, older, newer, spelled] };
 
-			expect(fieldItems(filteredField("trunk"), folder, false)).toMatchObject([
+			expect(
+				fieldItems(filteredField("trunk"), folder, { showHidden: false }),
+			).toMatchObject([
 				{ entry: spelled },
 				{ entry: newer },
 				{ entry: older },
@@ -92,7 +94,7 @@ describe("a Mac's folders", () => {
 			const root: FolderThere = { ...code, path: "/", entries: [] };
 
 			expect(
-				fieldItems({ folder: "/", filter: "" }, root, false),
+				fieldItems({ folder: "/", filter: "" }, root, { showHidden: false }),
 			).not.toContainEqual(expect.objectContaining({ kind: "up" }));
 		});
 
@@ -104,7 +106,7 @@ describe("a Mac's folders", () => {
 				repository: true,
 			};
 
-			expect(fieldItems(inCode, trunk, false)[0]).toEqual({
+			expect(fieldItems(inCode, trunk, { showHidden: false })[0]).toEqual({
 				kind: "here",
 				name: "tailnet://m5p/Users/ada/code/trunk",
 			});
@@ -112,12 +114,18 @@ describe("a Mac's folders", () => {
 
 		it("lists nothing for a folder it could not list, which the failure says", () => {
 			expect(
-				fieldItems(inCode, { kind: "failed", why: "gone" }, false),
+				fieldItems(
+					inCode,
+					{ kind: "failed", why: "gone" },
+					{ showHidden: false },
+				),
 			).toEqual([]);
 		});
 
 		it("says no subfolder matches the filter", () => {
-			expect(fieldItems(filteredField("zz"), code, false)).toEqual([
+			expect(
+				fieldItems(filteredField("zz"), code, { showHidden: false }),
+			).toEqual([
 				{ kind: "notice", text: 'No folder matching "zz" in ~/code' },
 			]);
 		});
@@ -139,16 +147,16 @@ describe("a Mac's folders", () => {
 			runOnPlatform("MacIntel");
 			const folder: FolderThere = { ...code, path: "/x", entries };
 
-			expect(fieldItems(inCode, folder, false)).toContainEqual({
+			expect(fieldItems(inCode, folder, { showHidden: false })).toContainEqual({
 				kind: "notice",
 				text,
 			});
 		});
 
 		it("says how many subfolders are not shown", () => {
-			expect(fieldItems(inCode, { ...code, dropped: 2 }, false)).toContainEqual(
-				{ kind: "notice", text: "2 folders not shown" },
-			);
+			expect(
+				fieldItems(inCode, { ...code, dropped: 2 }, { showHidden: false }),
+			).toContainEqual({ kind: "notice", text: "2 folders not shown" });
 		});
 	});
 });

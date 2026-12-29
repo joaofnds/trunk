@@ -129,14 +129,14 @@ describe("find in a diff", () => {
 		await expect(
 			waitFor("the marked deletion", () => app.diffPane.markedLine()),
 		).resolves.toBe("old needle");
-		await app.search.step(true);
+		await app.search.previousMatch();
 		await waitFor(
 			"the offscreen addition after backward wrap",
 			() => app.diffPane.markedLine() === "new needle",
 		);
 		expect(app.search.matchCount()).toBe("2 of 2");
 
-		await app.search.step();
+		await app.search.nextMatch();
 		await waitFor(
 			"the deletion after forward wrap",
 			() => app.diffPane.markedLine() === "old needle",
@@ -171,7 +171,7 @@ describe("find in a diff", () => {
 			() => app.diffPane.markedLine() === null,
 		);
 
-		await app.search.step();
+		await app.search.nextMatch();
 
 		await expect(
 			waitFor("the marked line again", () => app.diffPane.markedLine()),

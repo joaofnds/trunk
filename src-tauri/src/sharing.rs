@@ -18,7 +18,7 @@ mod waits;
 mod fixture;
 
 pub(crate) use folders::folders;
-pub(crate) use host::{Host, host, places};
+pub(crate) use host::{Build, Host, host, places};
 pub(crate) use login_items::open_login_items;
 pub(crate) use mac::Mac;
 pub(crate) use one_at_a_time::one_at_a_time;

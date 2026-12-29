@@ -17,7 +17,7 @@ use crate::cli::lookup::discover_repo;
 use crate::data_folder;
 use clap::Subcommand;
 use output::Format;
-use reply::ReplyText;
+use reply::{Given, ReplyText};
 use std::io::Write;
 use std::path::PathBuf;
 use trunk_git::environment::Environment;
@@ -132,7 +132,7 @@ pub(crate) fn run(
             stdin,
             repo,
         } => {
-            let text = ReplyText::from_parts(text, stdin)?;
+            let text = ReplyText::try_from(Given { text, stdin })?;
             reply::reply(&open()?, &discover_repo(repo)?, &id, text, out)
         }
         ReviewCmd::Address { id, commit, repo } => {

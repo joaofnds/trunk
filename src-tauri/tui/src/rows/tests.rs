@@ -3,28 +3,25 @@ mod link_cases;
 
 use trunk_git::graph_layout::GraphCommit;
 
-use super::nodes;
+use super::{nodes, nodes_below_wip};
 use crate::gui_cases::assert_each;
 use crate::rails::{Link, Marker, Node};
 use graph_rows::{commit, link};
-use link_cases::{CaseCommit, LinkCase, links};
+use link_cases::{LinkCase, links};
 
 #[test]
 fn rows_are_linked_as_in_the_gui() {
     let cases: Vec<LinkCase> =
         serde_json::from_str(include_str!("../../../../src/lib/graph/link-cases.json")).unwrap();
 
-    assert_each(&cases, |case| {
-        let commits: Vec<GraphCommit> = case.commits.iter().map(CaseCommit::commit).collect();
-        (links(&nodes(&commits, case.dirty)), case.links.clone())
-    });
+    assert_each(&cases, |case| (links(&case.nodes()), case.links.clone()));
 }
 
 #[test]
 fn a_parent_outside_the_loaded_history_gets_no_link() {
     let commits = [commit('b', 0, 0, &['a', 'x']), commit('a', 0, 0, &[])];
 
-    let nodes = nodes(&commits, false);
+    let nodes = nodes(&commits);
 
     assert_eq!(nodes[0].links, [link(1, 0)]);
 }
@@ -37,7 +34,7 @@ fn a_stash_is_marked_and_its_link_dashed() {
     };
     let commits = [stash, commit('a', 0, 0, &[])];
 
-    let nodes = nodes(&commits, false);
+    let nodes = nodes(&commits);
 
     assert_eq!(
         nodes[0],
@@ -62,7 +59,7 @@ fn a_dirty_worktree_puts_a_wip_row_above_the_head_chain() {
     };
     let commits = [commit('t', 0, 0, &['h']), head];
 
-    let nodes = nodes(&commits, true);
+    let nodes = nodes_below_wip(&commits);
 
     assert_eq!(
         nodes[0],

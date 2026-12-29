@@ -1,8 +1,7 @@
 use trunk_git::commit_id::CommitId;
-use trunk_git::refs::Refs;
 
 use crate::app::tests::apps::{app, commit, commit_c, file, files_app, unread, wip, wip_app};
-use crate::app::{Action, App, Motion};
+use crate::app::{Action, App, History, Motion};
 use crate::detail::{Changeset, Group, Selection};
 
 #[test]
@@ -24,8 +23,12 @@ fn the_selected_commit_wants_its_detail_until_it_is_shown() {
 
 #[test]
 fn the_wip_row_wants_the_uncommitted_changes() {
-    let commits = vec![commit('a', &[])];
-    let app = App::new("repo".to_owned(), &Refs::default(), commits, true);
+    let history = History {
+        commits: vec![commit('a', &[])],
+        worktree_dirty: true,
+        ..History::default()
+    };
+    let app = App::new("repo".to_owned(), history);
 
     assert_eq!(app.detail_wanted(), Some(Selection::Wip));
 }
@@ -41,7 +44,7 @@ fn a_hidden_detail_pane_wants_nothing_read() {
 
 #[test]
 fn an_empty_history_wants_nothing_read() {
-    let app = App::new("repo".to_owned(), &Refs::default(), Vec::new(), false);
+    let app = App::new("repo".to_owned(), History::default());
 
     assert_eq!(app.detail_wanted(), None);
 }

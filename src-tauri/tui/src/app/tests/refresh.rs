@@ -1,5 +1,6 @@
 mod refreshes;
 
+use crate::app::History;
 use crate::app::tests::apps::{
     app, commit, commit_c, file, main_at_c, two_hunks_app, unread, unstaged_diff_app, wip, wip_app,
 };
@@ -29,9 +30,11 @@ fn leaves_a_commits_diff_standing() {
 fn wants_the_detail_of_a_commit_with_other_parents() {
     let mut app = app();
     app.show_detail(commit_c_selected(), Ok(commit_c(vec![file("one")])));
-    let (refs, _) = main_at_c();
 
-    app.reload(&refs, vec![commit('c', &['b', 'a'])], false);
+    app.reload(History {
+        commits: vec![commit('c', &['b', 'a'])],
+        ..main_at_c()
+    });
 
     assert_eq!(app.detail_wanted(), Some(commit_c_selected()));
 }

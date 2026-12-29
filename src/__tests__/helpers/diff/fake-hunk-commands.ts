@@ -12,7 +12,11 @@ export class FakeHunkCommands implements HunkCommands {
 		readonly place: HunkPlace;
 	}[] = [];
 
-	constructor(readonly busy = false) {}
+	readonly busy: boolean;
+
+	constructor({ busy } = { busy: false }) {
+		this.busy = busy;
+	}
 
 	change(command: StagingAction, part: HunkPart, place: HunkPlace): void {
 		this.asked.push({ command, part, place });

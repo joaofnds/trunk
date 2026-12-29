@@ -15,7 +15,11 @@ export const pending = {
 	awaiting: null,
 };
 
-export function awaitingDelta(needsAChange: boolean) {
+export function awaitingDelta({
+	needsAChange,
+}: {
+	readonly needsAChange: boolean;
+}) {
 	const connections = new MachineConnections(
 		new FakeScheduler(),
 		async () => {},

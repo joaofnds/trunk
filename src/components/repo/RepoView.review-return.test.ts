@@ -68,9 +68,9 @@ describe(RepoView, () => {
 		});
 
 		it("stays on the review when the commit answers late over an open diff", async () => {
-			await reader.toggleReview(false);
+			await reader.setReviewing(false);
 			await reader.host.openFileOf("second");
-			await reader.toggleReview(true);
+			await reader.setReviewing(true);
 			const first = await reader.host.pending("first", () =>
 				reader.followCommit(),
 			);
@@ -92,8 +92,8 @@ describe(RepoView, () => {
 
 		it("does nothing once the reader closed the review", async () => {
 			await reader.followCommit();
-			await reader.toggleReview(true);
-			await reader.toggleReview(false);
+			await reader.setReviewing(true);
+			await reader.setReviewing(false);
 
 			await reader.pressMouse("back");
 
@@ -102,8 +102,8 @@ describe(RepoView, () => {
 
 		it("does nothing once the reader closed the review in another tab", async () => {
 			await reader.followCommit();
-			await reader.toggleReview(true);
-			await reader.toggleReviewInAnotherTab(false);
+			await reader.setReviewing(true);
+			await reader.setReviewingInAnotherTab(false);
 
 			await reader.pressMouse("back");
 
@@ -112,9 +112,9 @@ describe(RepoView, () => {
 
 		it("starts on the panel again once the review opened in another tab", async () => {
 			await reader.openCode();
-			await reader.toggleReviewInAnotherTab(false);
+			await reader.setReviewingInAnotherTab(false);
 
-			await reader.toggleReviewInAnotherTab(true);
+			await reader.setReviewingInAnotherTab(true);
 
 			expect(reader.onReview).toBe(true);
 		});
@@ -159,8 +159,8 @@ describe(RepoView, () => {
 		it("does nothing once the reader left the review and opened it again", async () => {
 			await reader.followCommit();
 			await reader.pressMouse("back");
-			await reader.toggleReview(false);
-			await reader.toggleReview(true);
+			await reader.setReviewing(false);
+			await reader.setReviewing(true);
 
 			await reader.pressMouse("forward");
 

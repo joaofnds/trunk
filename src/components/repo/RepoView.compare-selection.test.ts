@@ -210,7 +210,7 @@ describe(RepoView, () => {
 			});
 			const view = await host.openComparison();
 			host.seedCommit("second");
-			await view.reviewing(true);
+			await view.setReviewing(true);
 
 			await fireEvent.click(
 				await screen.findByLabelText("Jump to commit second"),

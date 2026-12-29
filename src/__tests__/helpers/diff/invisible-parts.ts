@@ -5,7 +5,11 @@ export const letter = (text: string) => ({
 	isTrailing: false,
 });
 
-export const blank = (text: string, glyph: string, isTrailing = false) => ({
+export const blank = (
+	text: string,
+	glyph: string,
+	{ isTrailing } = { isTrailing: false },
+) => ({
 	text,
 	glyph,
 	isInvisible: true,

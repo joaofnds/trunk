@@ -102,7 +102,9 @@ export class BlameColumn {
 		this.#status = { kind: "loading" };
 
 		try {
-			const spans = shownSpans(this.#sides(), file, this.#ignoreWhitespace());
+			const spans = shownSpans(this.#sides(), file, {
+				ignoreWhitespace: this.#ignoreWhitespace(),
+			});
 			const read = await Promise.all(spans.map((span) => this.#readSpan(span)));
 			if (this.#reading !== reading) return;
 

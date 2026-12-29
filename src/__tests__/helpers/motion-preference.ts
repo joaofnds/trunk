@@ -1,15 +1,21 @@
 import { replaceUntilTestEnds } from "./replace-until-test-ends.js";
 
-export function preferReducedMotion(reduced: boolean): void {
-	replaceUntilTestEnds(window, "matchMedia", mediaWithReducedMotion(reduced));
+export function setReducedMotion(reducedMotion: boolean): void {
+	replaceUntilTestEnds(
+		window,
+		"matchMedia",
+		mediaThatPrefers({ reducedMotion }),
+	);
 }
 
-export function mediaWithReducedMotion(
-	reduced: boolean,
-): typeof window.matchMedia {
+export function mediaThatPrefers({
+	reducedMotion,
+}: {
+	readonly reducedMotion: boolean;
+}): typeof window.matchMedia {
 	return (query) =>
 		({
-			matches: reduced && query === "(prefers-reduced-motion: reduce)",
+			matches: reducedMotion && query === "(prefers-reduced-motion: reduce)",
 			media: query,
 			onchange: null,
 			addListener() {},

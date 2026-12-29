@@ -38,7 +38,7 @@ describe(codeKeys, () => {
 	});
 
 	it("moves between the halves of a split row", () => {
-		const { pressed, code } = keyedCode(true);
+		const { pressed, code } = keyedCode({ withSides: true });
 
 		pressKeyOn(code, "ArrowLeft");
 		pressKeyOn(code, "ArrowRight");

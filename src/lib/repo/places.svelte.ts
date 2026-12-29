@@ -112,7 +112,7 @@ export class Places {
 		const { files, review } = this.view;
 		// A commit still being read would open its diff over what is shown here.
 		files.navigation.cancelPress();
-		review.show(place.review !== null);
+		review.setOpen(place.review !== null);
 		if (place.review === "panel") {
 			this.view.history.close();
 			review.session.showPanel();

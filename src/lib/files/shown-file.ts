@@ -60,7 +60,7 @@ export function selectedLines(
 	sides: DiffSides,
 	file: FileDiff,
 	selected: readonly DiffLine[],
-	ignoreWhitespace: boolean,
+	{ ignoreWhitespace }: { readonly ignoreWhitespace: boolean },
 ): ShownLines | null {
 	const after = numbersOn(selected, "new");
 	const side = after.length > 0 ? "new" : "old";
@@ -120,7 +120,7 @@ function keyOn(file: FilePaths, side: LineSide): FileKey {
 export function shownSpans(
 	sides: DiffSides,
 	file: FileDiff,
-	ignoreWhitespace: boolean,
+	{ ignoreWhitespace }: { readonly ignoreWhitespace: boolean },
 ): ShownLines[] {
 	const lines = file.hunks.flatMap((hunk) => hunk.lines);
 	const spans = new Map<string, ShownLines>();
@@ -131,7 +131,7 @@ export function shownSpans(
 			if (credited === null) continue;
 
 			const key = versionKey(credited.rev, credited.path);
-			const span = spans.get(key) ?? spanAt(credited, ignoreWhitespace);
+			const span = spans.get(key) ?? spanAt(credited, { ignoreWhitespace });
 			spans.set(key, {
 				...span,
 				lines: {
@@ -145,7 +145,10 @@ export function shownSpans(
 	return Array.from(spans.values());
 }
 
-function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
+function spanAt(
+	credited: CreditedLine,
+	{ ignoreWhitespace }: { readonly ignoreWhitespace: boolean },
+): ShownLines {
 	return {
 		side: credited.rev,
 		path: credited.path,

@@ -58,7 +58,7 @@ describe(viewToggles, () => {
 
 		viewToggles(settings, EVERYTHING)
 			.find((toggle) => toggle.text === text)
-			?.change(true);
+			?.setOn(true);
 
 		expect(settings[setting].value).toBe(true);
 	});

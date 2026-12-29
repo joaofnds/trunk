@@ -44,14 +44,14 @@ export function repositoryReads(app: AppDriver): Record<string, number> {
 
 async function leaveWindow(app: AppDriver): Promise<void> {
 	app.window.blur();
-	await app.events.windowFocusChanged(false);
+	await app.events.blurWindow();
 	await app.settled();
 }
 
 async function returnToWindow(app: AppDriver): Promise<void> {
 	const away = repositoryReads(app);
 	app.window.focus();
-	await app.events.windowFocusChanged(true);
+	await app.events.focusWindow();
 
 	await waitFor("the repository to be read again on the return", () =>
 		REPOSITORY_READS.every(

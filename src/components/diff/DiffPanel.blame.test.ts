@@ -452,9 +452,9 @@ describe(DiffPanel, () => {
 			const preferences = new DiffPreferences();
 			renderCreditedCommit({ diffPreferences: preferences });
 
-			preferences.changeBlameColumn(true);
+			preferences.setBlameColumn(true);
 			const opened = await screen.findAllByRole("button", { name: RUN });
-			preferences.changeBlameColumn(false);
+			preferences.setBlameColumn(false);
 
 			expect(opened).not.toEqual([]);
 			await waitFor(() =>
@@ -464,7 +464,7 @@ describe(DiffPanel, () => {
 
 		it("reads the blame of a file once as it opens under a column left on", async () => {
 			const preferences = new DiffPreferences();
-			preferences.changeBlameColumn(true);
+			preferences.setBlameColumn(true);
 
 			renderCreditedCommit({ diffPreferences: preferences });
 			await screen.findAllByRole("button", { name: RUN });

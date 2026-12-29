@@ -25,7 +25,7 @@ it("finds a commit in the rebase plan without changing its order", async () => {
 	await expect(
 		waitFor("matching plan entries", () => app.search.matchCount()),
 	).resolves.toBe("1 of 2");
-	await app.search.step();
+	await app.search.nextMatch();
 	await app.search.escapeFromNavigation();
 
 	await expect(

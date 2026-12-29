@@ -201,7 +201,7 @@ describe(RepoView, () => {
 		it("shows the file it was opened over", async () => {
 			await reader.select("first");
 			await reader.openFile("first");
-			await reader.toggleReview(true);
+			await reader.setReviewing(true);
 			const readsUnderReview = reader.reads("first");
 
 			await reader.go("back");
@@ -213,8 +213,8 @@ describe(RepoView, () => {
 		it("leaves the links followed before it to go back through", async () => {
 			await reader.select("first");
 			await reader.followParent("second");
-			await reader.toggleReview(true);
-			await reader.toggleReview(false);
+			await reader.setReviewing(true);
+			await reader.setReviewing(false);
 
 			await reader.go("back");
 

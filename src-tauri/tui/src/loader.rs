@@ -5,11 +5,10 @@ use git2::Repository;
 use trunk_git::error::TrunkError;
 use trunk_git::graph::{self, CommitMemo};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
-use trunk_git::graph_layout::GraphCommit;
 use trunk_git::index_file::IndexFile;
-use trunk_git::refs::{self, AheadBehindMemo, Refs};
+use trunk_git::refs::{self, AheadBehindMemo};
 
-use crate::app::{App, Notice};
+use crate::app::{App, History, Notice};
 use crate::staging::Staging;
 use crate::{detail, diff};
 
@@ -56,13 +55,13 @@ pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
     let root = handle.workdir().unwrap_or_else(|| handle.path()).to_owned();
     let memos = Memos::default();
     let index_read = IndexFile::of(&handle);
-    let history = History::read(&handle, &memos)?;
+    let history = read_history(&handle, &memos)?;
 
     let name = root.file_name().map_or_else(
         || root.display().to_string(),
         |name| name.to_string_lossy().into_owned(),
     );
-    let app = App::new(name, &history.refs, history.commits, history.worktree_dirty);
+    let app = App::new(name, history);
 
     Ok((
         app,
@@ -120,9 +119,9 @@ impl Repo {
     fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
         let index_read = IndexFile::of(&self.handle);
         self.handle = Repository::open(&self.root)?;
-        let history = History::read(&self.handle, &self.memos)?;
+        let history = read_history(&self.handle, &self.memos)?;
 
-        app.reload(&history.refs, history.commits, history.worktree_dirty);
+        app.reload(history);
         self.index_read = index_read;
 
         Ok(())
@@ -146,27 +145,19 @@ struct Memos {
     ahead_behind: AheadBehindMemo,
 }
 
-struct History {
-    refs: Refs,
-    commits: Vec<GraphCommit>,
-    worktree_dirty: bool,
-}
+fn read_history(repo: &Repository, memos: &Memos) -> Result<History, OpenError> {
+    let refs = refs::list(repo, &memos.ahead_behind)?;
+    let snapshot = GraphSnapshot::new(
+        graph::capture_remembering(repo, &memos.commits)?,
+        RefVisibility::default(),
+    );
+    let worktree_dirty = snapshot.worktree_dirty();
 
-impl History {
-    fn read(repo: &Repository, memos: &Memos) -> Result<Self, OpenError> {
-        let refs = refs::list(repo, &memos.ahead_behind)?;
-        let snapshot = GraphSnapshot::new(
-            graph::capture_remembering(repo, &memos.commits)?,
-            RefVisibility::default(),
-        );
-        let worktree_dirty = snapshot.worktree_dirty();
-
-        Ok(Self {
-            refs,
-            commits: snapshot.layout().commits,
-            worktree_dirty,
-        })
-    }
+    Ok(History {
+        refs,
+        commits: snapshot.layout().commits,
+        worktree_dirty,
+    })
 }
 
 #[cfg(test)]

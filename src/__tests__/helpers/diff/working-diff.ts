@@ -10,7 +10,7 @@ export function hunkActionsShown() {
 
 export function showWorkingDiff(
 	kind: "unstaged" | "staged",
-	takesComments = true,
+	{ takesComments } = { takesComments: true },
 ) {
 	return showDiff({
 		review: { takesComments },

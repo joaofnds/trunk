@@ -14,7 +14,7 @@ export function visibleFiles(kind: "staged" | "unstaged") {
 
 export async function pressFolder(
 	kind: "staged" | "unstaged",
-	expanded: boolean,
+	{ expanded }: { readonly expanded: boolean },
 ) {
 	const folder = await waitFor(
 		`the ${expanded ? "open" : "closed"} folder in ${kind}`,

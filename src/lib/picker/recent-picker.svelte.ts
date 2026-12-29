@@ -232,11 +232,7 @@ export class RecentPicker {
 				);
 			case "folder":
 				return this.#typedPath && this.#answer
-					? fieldItems(
-							this.#typedPath,
-							this.#answer.folder,
-							this.view.showHidden,
-						)
+					? fieldItems(this.#typedPath, this.#answer.folder, this.view)
 					: [PATH_WANTED];
 		}
 	}

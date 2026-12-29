@@ -371,17 +371,12 @@ export function dashedPaths(svg: SVGSVGElement): Element[] {
 
 function serializeSvg(root: SVGSVGElement): string {
 	const lines: string[] = [];
-	serializeInto(root, 0, lines, true);
+	serializeInto(root, 0, lines);
 
 	return `${lines.join("\n")}\n`;
 }
 
-function serializeInto(
-	element: Element,
-	depth: number,
-	lines: string[],
-	isRoot: boolean,
-): void {
+function serializeInto(element: Element, depth: number, lines: string[]): void {
 	const indent = "  ".repeat(depth);
 	const attributes = Array.from(element.attributes)
 		.map((attribute) => `${attribute.name}="${attribute.value}"`)
@@ -392,11 +387,11 @@ function serializeInto(
 		? `<${element.tagName} ${attributes}>`
 		: `<${element.tagName}>`;
 	lines.push(indent + open);
-	if (!isRoot && element.tagName === "svg") return;
+	if (depth > 0 && element.tagName === "svg") return;
 
 	for (const child of element.childNodes) {
 		if (child.nodeType === Node.ELEMENT_NODE) {
-			serializeInto(child as Element, depth + 1, lines, false);
+			serializeInto(child as Element, depth + 1, lines);
 			continue;
 		}
 

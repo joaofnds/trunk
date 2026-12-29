@@ -287,12 +287,12 @@ fn a_held_reply_alone_holds_the_batch() {
 
 /// Up to schema 11 a whole review was published or not, and a comment was never held.
 mod from_a_store_that_published_whole_reviews {
-    use super::batches::upgraded;
+    use super::batches::{upgraded_published, upgraded_unpublished};
     use super::*;
 
     #[test]
     fn everything_in_an_unpublished_review_is_held() {
-        let (repo, review) = upgraded(false);
+        let (repo, review) = upgraded_unpublished();
 
         assert_eq!(repo.threads_shown_to(Channel::Agent, &review), NO_THREADS);
         assert_eq!(repo.review(&review).pending_count, 2);
@@ -300,7 +300,7 @@ mod from_a_store_that_published_whole_reviews {
 
     #[test]
     fn everything_in_a_published_review_stays_sent() {
-        let (repo, review) = upgraded(true);
+        let (repo, review) = upgraded_published();
 
         assert_eq!(repo.threads_shown_to(Channel::Agent, &review).len(), 1);
         assert_eq!(repo.review(&review).pending_count, 0);

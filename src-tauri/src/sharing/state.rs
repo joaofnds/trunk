@@ -10,7 +10,7 @@ use crate::serve::TIME_FOR_SESSIONS;
 pub(crate) async fn read(system: &impl System, host: &Host) -> State {
     match host {
         Host::Mac(places) => read_mac(system, places).await,
-        Host::OtherSystem => State::of(Kind::OtherSystem, false, None),
+        Host::OtherSystem => State::of(Kind::OtherSystem, None),
     }
 }
 
@@ -19,7 +19,10 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
     let can_turn_off = seen.any_piece();
     let machine = Machine::named(seen.tailnet_name.take(), || system.host_name());
 
-    State::of(seen.kind(places).await, can_turn_off, machine)
+    State {
+        can_turn_off,
+        ..State::of(seen.kind(places).await, machine)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -34,10 +37,10 @@ pub(crate) struct State {
 }
 
 impl State {
-    fn of(sharing: Kind, can_turn_off: bool, machine: Option<Machine>) -> Self {
+    fn of(sharing: Kind, machine: Option<Machine>) -> Self {
         Self {
             can_turn_on: sharing.refusal().is_none(),
-            can_turn_off,
+            can_turn_off: false,
             sharing,
             machine,
             cut_after_seconds: TIME_FOR_SESSIONS.as_secs(),

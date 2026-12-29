@@ -12,11 +12,19 @@ pub(super) enum ReplyText {
     Stdin,
 }
 
-impl ReplyText {
+/// How the caller gave the text of a reply.
+pub(super) struct Given {
+    pub(super) text: Option<String>,
+    pub(super) stdin: bool,
+}
+
+impl TryFrom<Given> for ReplyText {
+    type Error = TrunkError;
+
     /// clap only ever produces `(Some(_), false)` or `(None, true)`. The other two are an
     /// error rather than a preference for `text`, so another caller cannot have its
     /// `stdin` dropped in silence.
-    pub(super) fn from_parts(text: Option<String>, stdin: bool) -> Result<Self, TrunkError> {
+    fn try_from(Given { text, stdin }: Given) -> Result<Self, TrunkError> {
         match (text, stdin) {
             (Some(text), false) => Ok(Self::Inline(text)),
             (None, true) => Ok(Self::Stdin),

@@ -21,9 +21,9 @@ export async function openPausedRebase(
 			installed.push(version);
 		},
 		abort: async () => {},
-		freeze: setUpdateFrozen,
+		setFrozen: setUpdateFrozen,
 		settle: tick,
-		waiting: () => {},
+		setWaiting: () => {},
 	});
 	render(UpdateStagingHarness, {
 		props: { preparation },

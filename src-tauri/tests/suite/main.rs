@@ -5,6 +5,7 @@
 //! is here needs Unix, and builds to nothing elsewhere.
 
 mod background_fetch;
+mod bare_flags;
 mod classification;
 mod cli;
 #[path = "../common/commands.rs"]

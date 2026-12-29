@@ -54,7 +54,7 @@ describe(fitPanes, () => {
 		const fit = fitPanes({
 			width: 900,
 			centerFloor: 400,
-			left: sidebarWidths(220, false),
+			left: sidebarWidths(220, { open: false }),
 			right: detailPaneWidths(600),
 		});
 

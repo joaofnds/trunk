@@ -15,8 +15,8 @@ export class RecordedPreparation {
 		abort: async () => {
 			this.calls.push("abort");
 		},
-		freeze: () => {},
+		setFrozen: () => {},
 		settle: async () => {},
-		waiting: () => {},
+		setWaiting: () => {},
 	});
 }

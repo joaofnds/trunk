@@ -136,11 +136,17 @@ class InlineReviewDriver {
 		await painted(this.page);
 	}
 
-	async hoverRange(scope: string, moveWithin = false): Promise<void> {
+	async hoverRange(scope: string): Promise<void> {
+		await this.hover(this.rangeCard(scope));
+	}
+
+	async hoverRangeButton(scope: string): Promise<void> {
 		const card = this.rangeCard(scope);
-		const target = moveWithin
-			? card.getByRole("button", { name: "Collapse thread" })
-			: card;
+
+		await this.hover(card.getByRole("button", { name: "Collapse thread" }));
+	}
+
+	private async hover(target: Locator): Promise<void> {
 		await target.hover({ signal: this.signal });
 		await painted(this.page);
 	}

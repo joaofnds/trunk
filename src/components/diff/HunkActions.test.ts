@@ -32,7 +32,7 @@ describe(HunkActions, () => {
 	] as const)(
 		"holds the %s %s while a change is under way, and greys it only once that has taken a while",
 		(diffKind, name, tone) => {
-			const commands = new FakeHunkCommands(true);
+			const commands = new FakeHunkCommands({ busy: true });
 			showHunkActions({ diffKind, hunks: hunksWith({ commands }) });
 
 			const button = screen.getByRole("button", { name });

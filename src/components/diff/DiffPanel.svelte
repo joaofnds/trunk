@@ -329,7 +329,7 @@ function letGo(): boolean {
 	const { credit, blame } = authors;
 	if (selection.lines.size > 0 || viewer?.hasSelection()) clearSelection();
 	else if (credit?.chosenLine) credit.clear();
-	else if (blame?.file) diffPreferences.changeBlameColumn(false);
+	else if (blame?.file) diffPreferences.setBlameColumn(false);
 	else return false;
 
 	return true;

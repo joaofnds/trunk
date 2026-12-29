@@ -16,7 +16,15 @@ pub(super) fn holds_a_batch(repo: &ReviewRepo, review: &ReviewId) -> bool {
         .batch_held
 }
 
-pub(super) fn upgraded(published: bool) -> (ReviewRepo, ReviewId) {
+pub(super) fn upgraded_unpublished() -> (ReviewRepo, ReviewId) {
+    upgraded("false")
+}
+
+pub(super) fn upgraded_published() -> (ReviewRepo, ReviewId) {
+    upgraded("true")
+}
+
+fn upgraded(published: &str) -> (ReviewRepo, ReviewId) {
     let (repo, review) = a_review();
     let thread = repo.comment("a comment");
     repo.reply(&thread);

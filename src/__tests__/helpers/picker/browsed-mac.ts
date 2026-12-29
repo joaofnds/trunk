@@ -16,7 +16,7 @@ const FIELD = "Search folders on m5p";
 function folder(
 	path: string,
 	entries: readonly EntryThere[],
-	repository = false,
+	{ repository } = { repository: false },
 ): FolderThere {
 	return {
 		kind: "listed",
@@ -50,7 +50,7 @@ export const folders: Readonly<Record<string, FolderThere>> = {
 		subfolder("/Users/ada/.t3/wt", { repository: true }),
 	]),
 	"~/code": folder("/Users/ada/code", []),
-	"~/code/trunk": folder("/Users/ada/code/trunk", [], true),
+	"~/code/trunk": folder("/Users/ada/code/trunk", [], { repository: true }),
 	"/Users": folder("/Users", [subfolder("/Users/ada")]),
 	"/gone": { kind: "failed", why: "/gone does not exist" },
 };

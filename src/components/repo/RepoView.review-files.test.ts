@@ -55,7 +55,7 @@ describe(RepoView, () => {
 
 			await fireEvent.keyDown(input, { key: "Escape" });
 			expect(screen.queryByRole("dialog")).toBeNull();
-			await view.reviewing(false);
+			await view.setReviewing(false);
 
 			expect(await screen.findByText("file behind the finder")).toBeVisible();
 		});
@@ -202,7 +202,7 @@ describe(RepoView, () => {
 
 			await view.pressReview();
 			expect(insideInert(scroller)).toBe(true);
-			await view.reviewing(false);
+			await view.setReviewing(false);
 
 			expect(diffScroller()).toBe(scroller);
 			expect(scroller.scrollTop).toBe(120);
@@ -218,7 +218,7 @@ describe(RepoView, () => {
 			await view.pressReview();
 
 			await fireEvent.keyDown(window, { key: "Escape" });
-			await view.reviewing(false);
+			await view.setReviewing(false);
 
 			expect(diffScroller()).toBe(scroller);
 			expect(screen.getByText("initial content")).toBeVisible();
@@ -243,7 +243,7 @@ describe(RepoView, () => {
 
 			await fireEvent.keyDown(window, { key: "]" });
 			expect(scroller.scrollTop).toBe(0);
-			await view.reviewing(false);
+			await view.setReviewing(false);
 			await fireEvent.keyDown(window, { key: "]" });
 
 			expect(scroller.scrollTop).toBeGreaterThan(0);

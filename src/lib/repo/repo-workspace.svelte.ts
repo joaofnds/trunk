@@ -274,7 +274,7 @@ export class RepoWorkspace {
 
 	#openDetailPane(): void {
 		const detailPane = this.view.panes.detailPane;
-		if (detailPane.collapsed) detailPane.collapse(false);
+		if (detailPane.collapsed) detailPane.setCollapsed(false);
 	}
 
 	#repoReview(): RepoReview {
@@ -471,7 +471,7 @@ export class RepoWorkspace {
 			diff: () => this.diffView,
 			reviewShown: (thread) =>
 				review.open && review.comments.shownReviewId === thread.review_id,
-			leaveReview: () => review.show(false),
+			leaveReview: () => review.setOpen(false),
 		});
 	}
 

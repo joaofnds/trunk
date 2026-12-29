@@ -56,7 +56,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			detailPane: { collapsed: options.detailPaneCollapsed ?? false },
 		});
 		const windowReview = new WindowReview();
-		windowReview.show(options.reviewActive ?? false);
+		windowReview.setOpen(options.reviewActive ?? false);
 		const tab = aTabState();
 		const scheduler = new FakeScheduler();
 		const connections = new MachineConnections(scheduler, async () => {});
@@ -100,7 +100,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			windowReview,
 			scheduler,
 			connections,
-			reviewing: async (open: boolean) => {
+			setReviewing: async (open: boolean) => {
 				while (windowReview.open !== open) windowReview.press();
 				await tick();
 			},

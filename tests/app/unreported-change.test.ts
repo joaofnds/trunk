@@ -25,7 +25,7 @@ describe("a change the file system never reported", () => {
 			"the edited file",
 			() => app.staging.unstagedFiles().length === 1,
 		);
-		await app.events.windowFocusChanged(false);
+		await app.events.blurWindow();
 	});
 
 	afterEach(teardown);
@@ -33,7 +33,7 @@ describe("a change the file system never reported", () => {
 	it("lists another edited file once the window is back in front", async () => {
 		app.repo.writeWorkingTreeFile("plan.txt", "two\n");
 
-		await app.events.windowFocusChanged(true);
+		await app.events.focusWindow();
 		app.elapse();
 
 		await waitFor(
@@ -46,7 +46,7 @@ describe("a change the file system never reported", () => {
 	it("draws a new commit once the window is back in front", async () => {
 		commitElsewhere(app);
 
-		await app.events.windowFocusChanged(true);
+		await app.events.focusWindow();
 		app.elapse();
 
 		await waitFor("the new commit", () =>

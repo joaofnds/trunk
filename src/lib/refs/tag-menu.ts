@@ -15,7 +15,7 @@ interface TagMenuEntry {
 export function tagMenuEntriesOf(
 	tag: string,
 	remotes: readonly RemoteName[],
-	remoteBusy: boolean,
+	{ remoteBusy }: { readonly remoteBusy: boolean },
 ): TagMenuEntry[][] {
 	const onRemote = (text: string, action: TagAction): TagMenuEntry => ({
 		text,

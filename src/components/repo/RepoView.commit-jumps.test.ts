@@ -61,7 +61,7 @@ describe(RepoView, () => {
 		it("brings the open diff back over the review panel", async () => {
 			const view = await host.openRepository();
 			await host.openFileOf("first");
-			await view.reviewing(true);
+			await view.setReviewing(true);
 			const reviewPanel = await screen.findByText(/Comment on a File/);
 
 			await pressBranch();
@@ -110,7 +110,7 @@ describe(RepoView, () => {
 				],
 			});
 			const view = await host.openRepository();
-			await view.reviewing(true);
+			await view.setReviewing(true);
 			const link = await screen.findByLabelText("Jump to commit first");
 			const first = await host.pending("first", () => fireEvent.click(link));
 			await screen.findAllByTestId("commit-row");

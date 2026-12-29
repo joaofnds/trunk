@@ -81,9 +81,9 @@ export class AppUpdates {
 			drained: updates.drained,
 			install: updates.install,
 			abort: (permit) => this.#abort(permit),
-			freeze: (frozen) => this.#freeze(frozen),
+			setFrozen: (frozen) => this.#setFrozen(frozen),
 			settle: () => invokesSettled(clock),
-			waiting: (waiting) => {
+			setWaiting: (waiting) => {
 				this.#waiting = waiting;
 			},
 		});
@@ -288,7 +288,7 @@ export class AppUpdates {
 		}
 	}
 
-	#freeze(frozen: boolean): void {
+	#setFrozen(frozen: boolean): void {
 		this.#frozen = frozen;
 		setUpdateFrozen(frozen);
 		if (frozen) {

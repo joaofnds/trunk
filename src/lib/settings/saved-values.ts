@@ -1,4 +1,7 @@
-export function savedBoolean(saved: unknown, fallback: boolean): boolean {
+export function savedBoolean(
+	saved: unknown,
+	{ fallback }: { readonly fallback: boolean },
+): boolean {
 	return typeof saved === "boolean" ? saved : fallback;
 }
 

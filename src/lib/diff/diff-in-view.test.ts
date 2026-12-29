@@ -8,7 +8,7 @@ describe(resolveDiffTarget, () => {
 		const result = resolveDiffTarget(
 			pathKey("b.ts"),
 			[listedFile("a.ts"), listedFile("b.ts")],
-			false,
+			{ asTree: false },
 		);
 
 		expect(result).toEqual({ kind: "file", path: "b.ts" });
@@ -18,7 +18,7 @@ describe(resolveDiffTarget, () => {
 		const result = resolveDiffTarget(
 			pathKey("missing.ts"),
 			[listedFile("a.ts"), listedFile("b.ts")],
-			false,
+			{ asTree: false },
 		);
 
 		expect(result).toEqual({ kind: "file", path: "a.ts" });
@@ -30,7 +30,7 @@ describe(resolveDiffTarget, () => {
 		const result = resolveDiffTarget(
 			pathKey("missing.ts"),
 			[listedFile("b.ts"), listedFile("src/a.ts")],
-			true,
+			{ asTree: true },
 		);
 
 		expect(result).toEqual({ kind: "file", path: "src/a.ts" });
@@ -45,7 +45,7 @@ describe(resolveDiffTarget, () => {
 		const result = resolveDiffTarget(
 			null,
 			[escaped, listedFile("dad/index.ts")],
-			true,
+			{ asTree: true },
 		);
 
 		expect(result).toEqual({ kind: "file", path: "dad/index.ts" });
@@ -55,17 +55,15 @@ describe(resolveDiffTarget, () => {
 		const escaped = listedFile("\\xff", [0xff]);
 		const literal = listedFile("\\xff");
 
-		const result = resolveDiffTarget(
-			fileKey(escaped),
-			[literal, escaped],
-			true,
-		);
+		const result = resolveDiffTarget(fileKey(escaped), [literal, escaped], {
+			asTree: true,
+		});
 
 		expect(result).toEqual({ kind: "file", path: fileKey(escaped) });
 	});
 
 	it("returns empty for a commit with no files", () => {
-		const result = resolveDiffTarget(pathKey("b.ts"), [], false);
+		const result = resolveDiffTarget(pathKey("b.ts"), [], { asTree: false });
 
 		expect(result).toEqual({ kind: "empty" });
 	});
@@ -74,7 +72,7 @@ describe(resolveDiffTarget, () => {
 		const result = resolveDiffTarget(
 			null,
 			[listedFile("a.ts"), listedFile("b.ts")],
-			false,
+			{ asTree: false },
 		);
 
 		expect(result).toEqual({ kind: "file", path: "a.ts" });

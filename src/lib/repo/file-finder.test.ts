@@ -9,7 +9,7 @@ describe(createFileFinder, () => {
 	it("ranks changed files before unchanged ones", () => {
 		const files = [
 			tracked("src/alpha.ts"),
-			tracked("src/beta.ts", true),
+			tracked("src/beta.ts", { changed: true }),
 			tracked("src/gamma.ts"),
 		];
 
@@ -85,7 +85,10 @@ describe(createFileFinder, () => {
 	});
 
 	it("ranks a changed file first even when an unchanged one matches better", () => {
-		const files = [tracked("panel.ts"), tracked("a/b/c/p/n/l.ts", true)];
+		const files = [
+			tracked("panel.ts"),
+			tracked("a/b/c/p/n/l.ts", { changed: true }),
+		];
 
 		expect(pathsOf(createFileFinder(files)("pnl"))[0]).toBe("a/b/c/p/n/l.ts");
 	});

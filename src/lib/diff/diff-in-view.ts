@@ -14,7 +14,7 @@ export type DiffTarget =
 export function resolveDiffTarget(
 	remembered: FileKey | null,
 	files: readonly FileStatus[],
-	treeViewEnabled: boolean,
+	{ asTree }: { readonly asTree: boolean },
 ): DiffTarget {
 	const first = files[0];
 	if (first === undefined) return { kind: "empty" };
@@ -26,7 +26,7 @@ export function resolveDiffTarget(
 		return { kind: "file", path: remembered };
 	}
 
-	if (!treeViewEnabled) return { kind: "file", path: fileKey(first) };
+	if (!asTree) return { kind: "file", path: fileKey(first) };
 
 	return { kind: "file", path: firstFileIn(buildTree(files)).path };
 }

@@ -7,7 +7,7 @@ const THREE_LINES = { ...ONE_LINE, height: 54 };
 
 describe(bandBoxes, () => {
 	it("fills the row's height behind the selected text", () => {
-		const boxes = bandBoxes([textBox(120, 160)], ONE_LINE, false);
+		const boxes = bandBoxes([textBox(120, 160)], ONE_LINE, { runsOn: false });
 
 		expect(boxes).toEqual([{ x: 20, y: 0, width: 40, height: "row" }]);
 	});
@@ -16,18 +16,16 @@ describe(bandBoxes, () => {
 		const boxes = bandBoxes(
 			[textBox(120, 160), textBox(160.2, 190), textBox(190, 200)],
 			ONE_LINE,
-			false,
+			{ runsOn: false },
 		);
 
 		expect(boxes).toEqual([{ x: 20, y: 0, width: 80, height: "row" }]);
 	});
 
 	it("leaves a gap in text that runs both ways where it is not selected", () => {
-		const boxes = bandBoxes(
-			[textBox(180, 200), textBox(100, 120)],
-			ONE_LINE,
-			false,
-		);
+		const boxes = bandBoxes([textBox(180, 200), textBox(100, 120)], ONE_LINE, {
+			runsOn: false,
+		});
 
 		expect(boxes).toEqual([
 			{ x: 0, y: 0, width: 20, height: "row" },
@@ -36,7 +34,7 @@ describe(bandBoxes, () => {
 	});
 
 	it("runs on to the row's edge when the line break is selected", () => {
-		const boxes = bandBoxes([textBox(120, 160)], ONE_LINE, true);
+		const boxes = bandBoxes([textBox(120, 160)], ONE_LINE, { runsOn: true });
 
 		expect(boxes).toEqual([{ x: 20, y: 0, width: "edge", height: "row" }]);
 	});
@@ -46,7 +44,7 @@ describe(bandBoxes, () => {
 			const boxes = bandBoxes(
 				[textBox(120, 300), textBox(100, 298, 1), textBox(100, 130, 2)],
 				THREE_LINES,
-				false,
+				{ runsOn: false },
 			);
 
 			expect(boxes).toEqual([
@@ -57,7 +55,9 @@ describe(bandBoxes, () => {
 		});
 
 		it("draws on the one line the selected text is on", () => {
-			const boxes = bandBoxes([textBox(110, 130, 1)], THREE_LINES, false);
+			const boxes = bandBoxes([textBox(110, 130, 1)], THREE_LINES, {
+				runsOn: false,
+			});
 
 			expect(boxes).toEqual([{ x: 10, y: 18, width: 20, height: 18 }]);
 		});

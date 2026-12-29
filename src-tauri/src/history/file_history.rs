@@ -142,13 +142,13 @@ pub(crate) struct CameFrom {
 
 impl CameFrom {
     #[must_use]
-    pub(crate) fn path(old: &[u8], edited: bool) -> Self {
+    pub(crate) fn path(old: &[u8]) -> Self {
         let old = display_git_path(old);
 
         Self {
             old_path: old.text,
             old_path_bytes: old.bytes,
-            edited,
+            edited: false,
         }
     }
 }

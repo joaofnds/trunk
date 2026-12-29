@@ -258,8 +258,8 @@ describe(RepoView, () => {
 			await fireEvent.click(await screen.findByText("first.txt"));
 			await screen.findByRole("button", { name: "Comment file" });
 
-			view.windowReview.hideThreads(true);
-			await view.reviewing(true);
+			view.windowReview.setThreadsHidden(true);
+			await view.setReviewing(true);
 
 			expect(screen.queryByRole("button", { name: "Comment file" })).toBeNull();
 		});

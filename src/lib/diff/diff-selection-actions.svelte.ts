@@ -86,12 +86,9 @@ export class DiffSelectionActions {
 		const showLines = this.#showLines;
 		if (showLines === null) return null;
 
-		const shown = selectedLines(
-			this.view.sides(),
-			file,
-			lines,
-			this.view.ignoreWhitespace(),
-		);
+		const shown = selectedLines(this.view.sides(), file, lines, {
+			ignoreWhitespace: this.view.ignoreWhitespace(),
+		});
 
 		return shown === null ? null : () => showLines(shown);
 	}

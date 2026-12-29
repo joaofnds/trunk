@@ -31,7 +31,7 @@ export const PATH_WANTED: PickerItem = {
 export function fieldItems(
 	field: FieldPath,
 	folder: FolderThere,
-	showHidden: boolean,
+	{ showHidden }: { readonly showHidden: boolean },
 ): PickerItem[] {
 	if (folder.kind !== "listed") return [];
 

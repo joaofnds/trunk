@@ -152,19 +152,19 @@ describe("diff text selection", () => {
 			context,
 			diffText(EDITED, FILE, "inline"),
 			async (diff) => {
-				await diff.windowFocus(true);
+				await diff.focusWindow();
 				await diff.selection.dragFromEndTo(
 					"const finish = 3;",
 					"const start = 1;",
 				);
 				const front = await diff.selection.fillTurns("--color-selection");
 
-				await diff.windowFocus(false);
+				await diff.blurWindow();
 				const background = await diff.selection.fillTurns(
 					"--color-selection-inactive",
 				);
 
-				await diff.windowFocus(true);
+				await diff.focusWindow();
 				const returned = await diff.selection.fillTurns("--color-selection");
 
 				return { front, background, returned };

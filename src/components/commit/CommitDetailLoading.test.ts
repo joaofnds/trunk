@@ -20,7 +20,7 @@ describe(CommitDetailLoading, () => {
 
 	describe("while its machine cannot be reached", () => {
 		it("marks the sentence as the band marks a machine Trunk tries again by itself", () => {
-			awaitingDelta(false);
+			awaitingDelta({ needsAChange: false });
 
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"Commit abc123d opens once delta is connected.",
@@ -31,7 +31,7 @@ describe(CommitDetailLoading, () => {
 		});
 
 		it("marks the sentence as the band marks a machine that needs a change first", () => {
-			awaitingDelta(true);
+			awaitingDelta({ needsAChange: true });
 
 			expect(
 				screen.getByRole("alert").querySelector('[aria-hidden="true"]'),

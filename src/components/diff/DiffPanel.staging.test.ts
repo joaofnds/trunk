@@ -271,7 +271,7 @@ describe(DiffPanel, () => {
 			});
 
 			it("draws no line number control on a context line where neither comments nor history are taken", async () => {
-				await showWorkingDiff("unstaged", false);
+				await showWorkingDiff("unstaged", { takesComments: false });
 
 				expect(
 					rowOf("export { x };").querySelector("[data-gutter-grip]"),

@@ -18,14 +18,14 @@ export class ThreadFolds {
 	}
 
 	toggle(thread: Thread) {
-		this.#hold(thread, !this.isCollapsed(thread));
+		this.#hold(thread, { collapsed: !this.isCollapsed(thread) });
 	}
 
 	open(thread: Thread) {
-		this.#hold(thread, false);
+		this.#hold(thread, { collapsed: false });
 	}
 
-	#hold(thread: Thread, collapsed: boolean) {
+	#hold(thread: Thread, { collapsed }: Pick<Toggle, "collapsed">) {
 		this.#toggles.set(thread.id, {
 			changeCount: thread.history.length,
 			collapsed,

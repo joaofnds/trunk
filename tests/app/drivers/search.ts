@@ -29,14 +29,24 @@ export class SearchDriver {
 		);
 	}
 
-	async step(backward = false): Promise<void> {
+	nextMatch(): Promise<void> {
+		return this.pressEnter({ shiftKey: false });
+	}
+
+	previousMatch(): Promise<void> {
+		return this.pressEnter({ shiftKey: true });
+	}
+
+	private async pressEnter({
+		shiftKey,
+	}: Pick<KeyboardEvent, "shiftKey">): Promise<void> {
 		const input = await waitFor("the focused search input", () =>
 			document.querySelector<HTMLInputElement>(`${INPUT}:focus`),
 		);
 		input.dispatchEvent(
 			new KeyboardEvent("keydown", {
 				key: "Enter",
-				shiftKey: backward,
+				shiftKey,
 				bubbles: true,
 				cancelable: true,
 			}),

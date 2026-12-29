@@ -184,7 +184,10 @@ export class SplitDiff implements DiffLayout {
 	#list = $state.raw<DiffListHandle | null>(null);
 
 	readonly #geometry = $derived.by(
-		() => new SplitRowGeometry(this.model, showsBlame(this.given)),
+		() =>
+			new SplitRowGeometry(this.model, {
+				blameColumn: showsBlame(this.given),
+			}),
 	);
 	readonly maxLeftPx: number = $derived.by(() => {
 		const metrics = this.view.pane.metrics;

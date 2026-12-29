@@ -32,12 +32,12 @@ function savedColumnVisibility(saved: unknown): ColumnVisibility {
 	const columns = savedRecord(saved);
 
 	return {
-		ref: savedBoolean(columns.ref, true),
-		graph: savedBoolean(columns.graph, true),
+		ref: savedBoolean(columns.ref, { fallback: true }),
+		graph: savedBoolean(columns.graph, { fallback: true }),
 		message: true,
-		diff: savedBoolean(columns.diff, true),
-		author: savedBoolean(columns.author, true),
-		date: savedBoolean(columns.date, true),
-		sha: savedBoolean(columns.sha, true),
+		diff: savedBoolean(columns.diff, { fallback: true }),
+		author: savedBoolean(columns.author, { fallback: true }),
+		date: savedBoolean(columns.date, { fallback: true }),
+		sha: savedBoolean(columns.sha, { fallback: true }),
 	};
 }

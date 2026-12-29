@@ -2,12 +2,11 @@ mod search_cases;
 mod searched;
 
 use trunk_git::graph_layout::{RefLabel, RefType};
-use trunk_git::refs::Refs;
 use trunk_git::search::Query;
 
 use crate::app::{Action, App, Motion, Notice};
 use search_cases::{outside_the_graph_cases, prompt_cases, search_cases};
-use searched::{search, search_app, searched_commits};
+use searched::{search, search_app, searched_history};
 
 search_cases! {
     a_search_selects_the_first_match_below_the_selection: [], "fix", [] => 1,
@@ -23,15 +22,15 @@ search_cases! {
 
 #[test]
 fn a_search_finds_a_row_by_the_name_of_a_branch_on_it() {
-    let mut commits = searched_commits();
-    commits[3].refs.push(RefLabel {
+    let mut history = searched_history();
+    history.commits[3].refs.push(RefLabel {
         name: "refs/heads/scrolling".to_owned(),
         short_name: "scrolling".to_owned(),
         ref_type: RefType::LocalBranch,
         is_head: false,
         color_index: 0,
     });
-    let mut app = App::new("repo".to_owned(), &Refs::default(), commits, false);
+    let mut app = App::new("repo".to_owned(), history);
 
     search(&mut app, "scrolling");
 

@@ -8,7 +8,7 @@ describe(tagMenuEntriesOf, () => {
 		const groups = tagMenuEntriesOf(
 			"v1.0",
 			[aRemoteName("origin"), aRemoteName("fork")],
-			false,
+			{ remoteBusy: false },
 		);
 
 		expect(menuTexts(groups)).toEqual([
@@ -27,15 +27,15 @@ describe(tagMenuEntriesOf, () => {
 	});
 
 	it("offers only the delete in a repository with no remote", () => {
-		expect(menuTexts(tagMenuEntriesOf("v1.0", [], false))).toEqual([
-			["Delete v1.0"],
-		]);
+		expect(
+			menuTexts(tagMenuEntriesOf("v1.0", [], { remoteBusy: false })),
+		).toEqual([["Delete v1.0"]]);
 	});
 
 	it("turns off what talks to a remote while a remote operation runs", () => {
-		const enabled = tagMenuEntriesOf("v1.0", [aRemoteName("origin")], true).map(
-			(group) => group.map((entry) => [entry.text, entry.enabled]),
-		);
+		const enabled = tagMenuEntriesOf("v1.0", [aRemoteName("origin")], {
+			remoteBusy: true,
+		}).map((group) => group.map((entry) => [entry.text, entry.enabled]));
 
 		expect(enabled).toEqual([
 			[["Push v1.0 to origin", false]],

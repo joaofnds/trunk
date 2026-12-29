@@ -25,19 +25,19 @@ export class ReviewingReader {
 		const reviews = new TwoReviews(host);
 		const view = await host.openRepository();
 		const reader = new ReviewingReader(host, reviews, view);
-		await reader.toggleReview(true);
+		await reader.setReviewing(true);
 
 		return reader;
 	}
 
-	async toggleReview(open: boolean): Promise<void> {
-		await this.view.reviewing(open);
+	async setReviewing(open: boolean): Promise<void> {
+		await this.view.setReviewing(open);
 		await this.reviews.settle();
 	}
 
-	async toggleReviewInAnotherTab(open: boolean): Promise<void> {
+	async setReviewingInAnotherTab(open: boolean): Promise<void> {
 		await this.view.rerender({ tabActive: false });
-		await this.toggleReview(open);
+		await this.setReviewing(open);
 		await this.view.rerender({ tabActive: true });
 		await this.reviews.settle();
 	}

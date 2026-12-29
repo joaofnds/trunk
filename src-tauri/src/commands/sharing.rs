@@ -26,8 +26,10 @@ const LOOK_AGAIN: Duration = Duration::from_millis(100);
 
 fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, TrunkError> {
     sharing::host(
-        &app.config().identifier,
-        cfg!(target_os = "macos"),
+        &sharing::Build {
+            identifier: &app.config().identifier,
+            macos: cfg!(target_os = "macos"),
+        },
         || sharing::folders(&app.state::<Environment>()),
         std::env::current_exe,
     )

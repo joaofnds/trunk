@@ -197,7 +197,9 @@ describe(selectedLines, () => {
 			new_id: anObjectId("2e30"),
 		});
 
-		expect(selectedLines(COMMIT_DIFF, drawn, selected, true)).toEqual({
+		expect(
+			selectedLines(COMMIT_DIFF, drawn, selected, { ignoreWhitespace: true }),
+		).toEqual({
 			side: COMMIT_DIFF.after,
 			path: "src/backoff.ts",
 			lines: { first: 4, last: 5 },
@@ -217,7 +219,11 @@ describe(selectedLines, () => {
 			old_id: anObjectId("01d0"),
 		});
 
-		expect(selectedLines(COMMIT_DIFF, renamed, selected, false)).toEqual({
+		expect(
+			selectedLines(COMMIT_DIFF, renamed, selected, {
+				ignoreWhitespace: false,
+			}),
+		).toEqual({
 			side: COMMIT_DIFF.before,
 			path: "src/retry.ts",
 			lines: { first: 7, last: 8 },
@@ -230,14 +236,20 @@ describe(selectedLines, () => {
 		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
 		const selected = [backoffLine("Delete", 1, null)];
 
-		expect(selectedLines(rootDiff, backoffDiff(), selected, false)).toBeNull();
+		expect(
+			selectedLines(rootDiff, backoffDiff(), selected, {
+				ignoreWhitespace: false,
+			}),
+		).toBeNull();
 	});
 
 	it("names nothing where no line selected is a line of the file", () => {
 		const selected = [backoffLine("NoNewline", null, null)];
 
 		expect(
-			selectedLines(COMMIT_DIFF, backoffDiff(), selected, false),
+			selectedLines(COMMIT_DIFF, backoffDiff(), selected, {
+				ignoreWhitespace: false,
+			}),
 		).toBeNull();
 	});
 });

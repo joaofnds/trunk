@@ -24,13 +24,17 @@ pub(crate) struct Places {
     pub cannot_share: Option<String>,
 }
 
+pub(crate) struct Build<'a> {
+    pub identifier: &'a str,
+    pub macos: bool,
+}
+
 pub(crate) fn host(
-    identifier: &str,
-    macos: bool,
+    build: &Build<'_>,
     folders: impl FnOnce() -> Result<Folders, TrunkError>,
     program: impl FnOnce() -> std::io::Result<PathBuf>,
 ) -> Result<Host, TrunkError> {
-    if !macos {
+    if !build.macos {
         return Ok(Host::OtherSystem);
     }
 
@@ -42,7 +46,11 @@ pub(crate) fn host(
     })?;
     let folders = folders()?;
 
-    Ok(Host::Mac(Box::new(places(identifier, program, &folders))))
+    Ok(Host::Mac(Box::new(places(
+        build.identifier,
+        program,
+        &folders,
+    ))))
 }
 
 impl Places {

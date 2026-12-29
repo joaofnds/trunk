@@ -129,7 +129,9 @@ export class LineCredit {
 	readAhead(file: FileDiff): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
-		const spans = shownSpans(this.#sides(), file, this.#ignoreWhitespace());
+		const spans = shownSpans(this.#sides(), file, {
+			ignoreWhitespace: this.#ignoreWhitespace(),
+		});
 
 		return this.#credits.readAhead(spans.reverse());
 	}
@@ -228,11 +230,9 @@ export class LineCredit {
 	 *  the line. */
 	#read({ file, version, number }: Chosen): Promise<void> {
 		const key = versionKey(version.side, version.path);
-		const shown = shownSpans(
-			this.#sides(),
-			file,
-			version.ignoreWhitespace,
-		).find((span) => versionKey(span.side, span.path) === key);
+		const shown = shownSpans(this.#sides(), file, version).find(
+			(span) => versionKey(span.side, span.path) === key,
+		);
 		const line = { first: number, last: number };
 		const lines: ShownLines["lines"] =
 			shown === undefined ? line : joined(line, shown.lines);

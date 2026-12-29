@@ -89,7 +89,7 @@ describe(RepoView, () => {
 			host.seedResponse("open_current_file", fileDiff("current"));
 			const view = await host.openRepository();
 			const first = await host.pressPending("first");
-			await view.reviewing(true);
+			await view.setReviewing(true);
 			await fireEvent.click(await screen.findByText(/Comment on a File/));
 			await fireEvent.click(
 				await screen.findByRole("option", { name: "current.txt" }),
@@ -97,7 +97,7 @@ describe(RepoView, () => {
 			await screen.findByText("current file content");
 
 			await first.arrives();
-			await view.reviewing(false);
+			await view.setReviewing(false);
 
 			expect(screen.getByText("current file content")).toBeVisible();
 			expect(host.selection.details).toBeNull();

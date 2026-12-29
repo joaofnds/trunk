@@ -54,7 +54,7 @@ const model = $derived(
 
 const geometry = $derived(
 	layout === "split"
-		? new SplitRowGeometry(model, blameColumn)
+		? new SplitRowGeometry(model, { blameColumn })
 		: new InlineRowGeometry(model, { numberColumns, blameColumn }),
 );
 

@@ -40,7 +40,7 @@ export async function sidePanesIn(panes: Panes) {
 		show: (view: SidePaneView) => {
 			shown.view = view;
 		},
-		listHistory: (lists: boolean) => {
+		setListsHistory: (lists: boolean) => {
 			shown.history = lists;
 		},
 	};

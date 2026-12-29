@@ -145,7 +145,7 @@ function showMore(event: MouseEvent & { currentTarget: HTMLElement }) {
 			<BlameToggle
 				column={authors.blame}
 				columnDrawn={!rendered}
-				onchange={(open) => preferences.changeBlameColumn(open)}
+				onchange={(open) => preferences.setBlameColumn(open)}
 				onretry={() => authors.retryBlame()}
 			/>
 		{/if}

@@ -12,53 +12,55 @@ import {
 
 describe(pickerKeyAction, () => {
 	it("maps ArrowDown to highlight-down and prevents default", () => {
-		expect(pickerKeyAction(keyContext("ArrowDown", false))).toEqual({
+		expect(pickerKeyAction(keyContext("ArrowDown"))).toEqual({
 			action: { kind: "highlight-down" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps ArrowUp to highlight-up and prevents default", () => {
-		expect(pickerKeyAction(keyContext("ArrowUp", false))).toEqual({
+		expect(pickerKeyAction(keyContext("ArrowUp"))).toEqual({
 			action: { kind: "highlight-up" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Enter to pick and prevents default", () => {
-		expect(pickerKeyAction(keyContext("Enter", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Enter"))).toEqual({
 			action: { kind: "pick" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Escape to close and prevents default", () => {
-		expect(pickerKeyAction(keyContext("Escape", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Escape"))).toEqual({
 			action: { kind: "close" },
 			preventDefault: true,
 		});
 	});
 
 	it("maps Backspace on an empty query to back without preventing default", () => {
-		expect(pickerKeyAction(keyContext("Backspace", true))).toEqual({
+		expect(
+			pickerKeyAction(keyContext("Backspace", { queryEmpty: true })),
+		).toEqual({
 			action: { kind: "back" },
 			preventDefault: false,
 		});
 	});
 
 	it("ignores Backspace when the query is not empty (browser deletes the char)", () => {
-		expect(pickerKeyAction(keyContext("Backspace", false))).toEqual({
+		expect(pickerKeyAction(keyContext("Backspace"))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
 	});
 
 	it("ignores any other key", () => {
-		expect(pickerKeyAction(keyContext("a", false))).toEqual({
+		expect(pickerKeyAction(keyContext("a"))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
-		expect(pickerKeyAction(keyContext("Tab", true))).toEqual({
+		expect(pickerKeyAction(keyContext("Tab", { queryEmpty: true }))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
@@ -66,9 +68,7 @@ describe(pickerKeyAction, () => {
 
 	describe("for the keys that browse a Mac's folders", () => {
 		it("completes the highlighted subfolder on Tab, keeping the focus in the field", () => {
-			expect(
-				pickerKeyAction(keyContext("Tab", false, { completes: true })),
-			).toEqual({
+			expect(pickerKeyAction(keyContext("Tab", { completes: true }))).toEqual({
 				action: { kind: "complete" },
 				preventDefault: true,
 			});
@@ -78,14 +78,16 @@ describe(pickerKeyAction, () => {
 			["with nothing to complete", { completes: false }],
 			["with Shift", { completes: true, shift: true }],
 		])("leaves Tab to move the focus %s", (_, held) => {
-			expect(pickerKeyAction(keyContext("Tab", false, held))).toEqual({
+			expect(pickerKeyAction(keyContext("Tab", held))).toEqual({
 				action: { kind: "ignore" },
 				preventDefault: false,
 			});
 		});
 
 		it("leaves ArrowRight to the caret", () => {
-			expect(pickerKeyAction(keyContext("ArrowRight", true))).toEqual({
+			expect(
+				pickerKeyAction(keyContext("ArrowRight", { queryEmpty: true })),
+			).toEqual({
 				action: { kind: "ignore" },
 				preventDefault: false,
 			});
@@ -96,7 +98,7 @@ describe(pickerKeyAction, () => {
 			["what Shift makes of the period", ">"],
 		])("toggles the hidden folders on Command-Shift and %s", (_, key) => {
 			expect(
-				pickerKeyAction(keyContext(key, false, { command: true, shift: true })),
+				pickerKeyAction(keyContext(key, { command: true, shift: true })),
 			).toEqual({ action: { kind: "toggle-hidden" }, preventDefault: true });
 		});
 
@@ -104,7 +106,7 @@ describe(pickerKeyAction, () => {
 			["Command alone", { command: true, shift: false }],
 			["Shift alone", { command: false, shift: true }],
 		])("types the period with %s", (_, modifiers) => {
-			expect(pickerKeyAction(keyContext(".", false, modifiers))).toEqual({
+			expect(pickerKeyAction(keyContext(".", modifiers))).toEqual({
 				action: { kind: "ignore" },
 				preventDefault: false,
 			});

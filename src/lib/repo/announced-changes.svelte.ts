@@ -33,7 +33,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 
 	constructor(private readonly view: AnnouncedChangesView) {
 		this.#everything = new CoalescedTask(view.scheduler, async () => {
-			const start = startAfter(this.#commandCompleted);
+			const start = this.#commandCompleted ? readAtOnce : readAfterPause;
 			this.#commandCompleted = false;
 			this.#refreshAll(start);
 		});
@@ -86,7 +86,7 @@ export class AnnouncedChanges implements RepositoryChanges {
 					return;
 				}
 
-				this.#adopt(change.revision, startAfter(false));
+				this.#adopt(change.revision, readAfterPause);
 				break;
 			case "command":
 				if (change.revision === null) {
@@ -146,15 +146,15 @@ export class AnnouncedChanges implements RepositoryChanges {
 		untrack(() => {
 			this.#graphRevision = newest(this.#graphRevision, revision);
 			this.#waitingRefs = undefined;
-			this.#rereads.start("refs", startAfter(false));
+			this.#rereads.start("refs", readAfterPause);
 		});
 	}
 }
 
 /** A change made outside the app can be one of many, so a read under way keeps the
  *  pause after it. A command is read as soon as that one ends. */
-function startAfter(commandCompleted: boolean): StartRead {
-	return commandCompleted ? readAtOnce : (read) => read.request();
+function readAfterPause(read: CoalescedTask): void {
+	read.request();
 }
 
 function newest(held: number | undefined, received: number): number {

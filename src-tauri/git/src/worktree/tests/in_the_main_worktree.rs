@@ -48,7 +48,7 @@ fn a_branch_a_linked_worktree_has_checked_out_too_leaves_both() {
     let assessed = held.session.assess("main").unwrap();
     let error = held
         .session
-        .delete_with("main", &held.removal(true))
+        .delete_with("main", &held.removal_despite_warnings())
         .unwrap_err();
 
     assert_eq!(assessed, refused(Refusal::SeveralHolders, both));

@@ -137,7 +137,10 @@ fn line_change(
     let change = match &patch.old_path {
         None => Change::Added,
         Some(old) if *old == patch.new_path => Change::Edited,
-        Some(old) => Change::Renamed(CameFrom::path(old, true)),
+        Some(old) => Change::Renamed(CameFrom {
+            edited: true,
+            ..CameFrom::path(old)
+        }),
     };
     let file = FileChange::new(fields, &patch.new_path, change)?;
 

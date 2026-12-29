@@ -15,7 +15,6 @@ export function restoredFrom(
 ): RestoredTabs {
 	return restoredTabs(
 		{ tabs, activeTabId, groups: [], closed: [], machines: NO_MACHINES },
-		true,
-		() => "new-group",
+		{ grouping: true, newGroupId: () => "new-group" },
 	);
 }

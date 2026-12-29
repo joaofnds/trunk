@@ -36,7 +36,7 @@ beforeEach(() => {
 describe(RepoView, () => {
 	describe("automatic ref updates", () => {
 		it("refreshes branch names and HEAD for the active tab without a worktree scan", async () => {
-			await mountRepo(clock, true);
+			await mountRepo(clock, { tabActive: true });
 			const before = host.count("get_status");
 			host.seedResponse(
 				"list_refs",
@@ -59,7 +59,7 @@ describe(RepoView, () => {
 		});
 
 		it("keeps an inactive tab's branch list and HEAD until activation", async () => {
-			const view = await mountRepo(clock, false);
+			const view = await mountRepo(clock, { tabActive: false });
 			const before = host.count("list_refs");
 			host.seedResponse(
 				"list_refs",
@@ -88,7 +88,7 @@ describe(RepoView, () => {
 		});
 
 		it("starts no fetch of its own", async () => {
-			await mountRepo(clock, true);
+			await mountRepo(clock, { tabActive: true });
 
 			clock.advanceBy(600_000);
 			await repliesShown();

@@ -1,4 +1,5 @@
 import {
+	type Gathering,
 	gatherMachines,
 	type MachineMemory,
 	NO_MACHINES,
@@ -19,8 +20,7 @@ export interface RestoredTabs {
  *  `grouping` is on. */
 export function restoredTabs(
 	saved: Omit<TabSession, "save" | "saveForUpdate">,
-	grouping: boolean,
-	newGroupId: () => string,
+	gathering: Gathering,
 ): RestoredTabs {
 	const strip = repair({
 		tabs: onePerRepository(saved.tabs, saved.activeTabId).map(
@@ -36,7 +36,7 @@ export function restoredTabs(
 	});
 	const placed =
 		saved.machines === undefined
-			? gatherMachines({ strip, memory: NO_MACHINES }, grouping, newGroupId)
+			? gatherMachines({ strip, memory: NO_MACHINES }, gathering)
 			: { strip, memory: saved.machines };
 	const active =
 		placed.strip.tabs.find(({ id }) => id === saved.activeTabId) ??

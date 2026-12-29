@@ -8,7 +8,7 @@ use trunk_git::refs::{Head, LocalBranch, Refs};
 use trunk_git::status::{Change, ChangedFile, WorkingTree};
 use trunk_git::test_rows::blank_row;
 
-use crate::app::{Action, App};
+use crate::app::{Action, App, History};
 use crate::detail::{Changes, Changeset, Detail, Selection};
 use crate::diff::FileDiff;
 use crate::fixture::{blank_commit, diff_line, hunk};
@@ -54,7 +54,12 @@ pub(crate) fn app_of(commit: GraphCommit) -> App {
         ..Refs::default()
     };
 
-    let mut app = App::new("trunk".to_owned(), &refs, vec![commit], false);
+    let history = History {
+        refs,
+        commits: vec![commit],
+        worktree_dirty: false,
+    };
+    let mut app = App::new("trunk".to_owned(), history);
     app.apply(Action::ToggleDetail, 1);
 
     app
@@ -104,7 +109,12 @@ pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
 }
 
 pub(crate) fn wip_app(changes: WorkingTree) -> App {
-    let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
+    let history = History {
+        commits: vec![commit()],
+        worktree_dirty: true,
+        ..History::default()
+    };
+    let mut app = App::new("trunk".to_owned(), history);
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
 
     app

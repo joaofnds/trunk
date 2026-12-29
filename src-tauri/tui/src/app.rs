@@ -2,6 +2,7 @@ mod action;
 mod detail_view;
 mod diff_view;
 mod graph;
+mod history;
 mod motion;
 mod notices;
 mod offers;
@@ -12,7 +13,6 @@ mod sidebar;
 
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
-use trunk_git::graph_layout::GraphCommit;
 use trunk_git::refs::{Head, Refs};
 
 use crate::detail::{Changeset, Detail, Selection};
@@ -24,6 +24,7 @@ use detail_view::DetailView;
 use diff_view::DiffView;
 use graph::Graph;
 pub use graph::Row;
+pub use history::History;
 pub use motion::Motion;
 use motion::{Direction, half};
 use notices::Notices;
@@ -53,17 +54,12 @@ pub struct App {
 
 impl App {
     #[must_use]
-    pub fn new(
-        repo_name: String,
-        refs: &Refs,
-        commits: Vec<GraphCommit>,
-        worktree_dirty: bool,
-    ) -> Self {
+    pub fn new(repo_name: String, history: History) -> Self {
         Self {
             repo_name,
-            head: head_name(refs),
-            sidebar: Sidebar::of(refs),
-            graph: Graph::of(commits, worktree_dirty),
+            head: head_name(&history.refs),
+            sidebar: Sidebar::of(&history.refs),
+            graph: Graph::of(history.commits, history.worktree_dirty),
             detail: DetailView::default(),
             diff: DiffView::default(),
             panes: Panes::on_the_graph(),
@@ -94,10 +90,10 @@ impl App {
         self.notices.newest()
     }
 
-    pub fn reload(&mut self, refs: &Refs, commits: Vec<GraphCommit>, worktree_dirty: bool) {
-        self.head = head_name(refs);
-        self.sidebar.reload(refs);
-        self.graph.reload(commits, worktree_dirty);
+    pub fn reload(&mut self, history: History) {
+        self.head = head_name(&history.refs);
+        self.sidebar.reload(&history.refs);
+        self.graph.reload(history.commits, history.worktree_dirty);
         self.refreshes += 1;
         self.notices.read_succeeded();
     }

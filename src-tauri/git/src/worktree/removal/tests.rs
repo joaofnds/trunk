@@ -34,7 +34,7 @@ mod when_the_worktree_is_not_the_one_that_was_offered {
             &held,
             &WorktreeRemoval {
                 path: "/before/the/move".into(),
-                ..held.removal(true)
+                ..held.removal_despite_warnings()
             },
         );
     }
@@ -47,7 +47,7 @@ mod when_the_worktree_is_not_the_one_that_was_offered {
             &held,
             &WorktreeRemoval {
                 name: "earlier".into(),
-                ..held.removal(true)
+                ..held.removal_despite_warnings()
             },
         );
     }
@@ -61,7 +61,7 @@ mod when_the_worktree_is_not_the_one_that_was_offered {
             &held,
             &WorktreeRemoval {
                 name: "earlier".into(),
-                ..held.removal(true)
+                ..held.removal_despite_warnings()
             },
         );
     }

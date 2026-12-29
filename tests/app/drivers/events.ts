@@ -30,9 +30,14 @@ export class EventsDriver {
 		await this.host.emit("reviews-changed", null);
 	}
 
-	async windowFocusChanged(focused: boolean): Promise<void> {
+	async focusWindow(): Promise<void> {
 		await this.internals.registrationsSettled();
-		await this.host.emit(focused ? "tauri://focus" : "tauri://blur", null);
+		await this.host.emit("tauri://focus", null);
+	}
+
+	async blurWindow(): Promise<void> {
+		await this.internals.registrationsSettled();
+		await this.host.emit("tauri://blur", null);
 	}
 
 	async rebaseAbortedElsewhere(path: string): Promise<void> {
