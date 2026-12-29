@@ -1,6 +1,7 @@
 <script lang="ts" generics="TItem">
 import type { Snippet } from "svelte";
 import { ActiveRange } from "../../lib/diff/active-range.svelte.js";
+import type { RowLanding } from "../../lib/diff/diff-list-handle.js";
 import {
 	DiffListHeights,
 	type RowHeight,
@@ -82,6 +83,10 @@ export function topIndex(): number {
 	return viewport.topIndex();
 }
 
+export function indexBelowTop(distance: number): number {
+	return viewport.indexBelowTop(distance);
+}
+
 export function firstWholeIndex(): number {
 	return viewport.firstWholeIndex();
 }
@@ -102,8 +107,8 @@ export function preservePosition(update: () => void): void {
 	place.keepThrough(update);
 }
 
-export function scrollToIndex(index: number, onsettled?: () => void): void {
-	jumps.toTop(index, onsettled);
+export function scrollToIndex(index: number, landing?: RowLanding): void {
+	jumps.toTop(index, landing);
 }
 
 export function revealIndex(index: number): void {

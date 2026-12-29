@@ -7,10 +7,13 @@ import type { DiffRowModel } from "./diff-rows.js";
 import { changeRunEnd, stepRows } from "./diff-steps.js";
 import { RowFlash } from "./row-flash.svelte.js";
 
+const LINES_ABOVE_A_CHANGE = 3;
+
 interface SteppedView {
 	readonly model: () => DiffRowModel;
 	readonly list: () => DiffListHandle | null;
 	readonly content: () => ContentMode;
+	readonly lineHeight: () => number;
 }
 
 /** A jump and the rows it was taken over: a refetch rebuilds them, and the step
@@ -25,6 +28,12 @@ interface Jump extends StopJump {
 export class DiffStepper {
 	readonly #steps = $derived.by(() =>
 		stepRows(this.view.model(), this.view.content()),
+	);
+	/** A hunk's own header and context lead into its change. */
+	readonly #above = $derived.by(() =>
+		this.view.content() === "hunk"
+			? 0
+			: LINES_ABOVE_A_CHANGE * this.view.lineHeight(),
 	);
 	readonly #position = $derived.by(() => this.#findPosition());
 	#lastJump = $state.raw<Jump | null>(null);
@@ -51,15 +60,19 @@ export class DiffStepper {
 		const start = this.#steps[ordinal];
 		if (start === undefined) return;
 
-		list.scrollToIndex(start, () => {
-			this.#flash.show(start, this.#endOfStep(start));
-			this.#lastJump = {
-				ordinal,
-				top: list.topIndex(),
-				model: this.view.model(),
-				list,
-				scrollRevision: list.verticalScrollRevision(),
-			};
+		const above = this.#above;
+		list.scrollToIndex(start, {
+			above,
+			onsettled: () => {
+				this.#flash.show(start, this.#endOfStep(start));
+				this.#lastJump = {
+					ordinal,
+					top: list.indexBelowTop(above),
+					model: this.view.model(),
+					list,
+					scrollRevision: list.verticalScrollRevision(),
+				};
+			},
 		});
 	}
 
@@ -90,6 +103,10 @@ export class DiffStepper {
 			jump.list === list &&
 			jump.scrollRevision === list.verticalScrollRevision();
 
-		return stopPosition(this.#steps, list.topIndex(), stillThere ? jump : null);
+		return stopPosition(
+			this.#steps,
+			list.indexBelowTop(this.#above),
+			stillThere ? jump : null,
+		);
 	}
 }

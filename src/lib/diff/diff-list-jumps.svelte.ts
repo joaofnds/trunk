@@ -1,5 +1,6 @@
 import { flushSync, tick } from "svelte";
 import { itemAt } from "../item-at.js";
+import type { RowLanding } from "./diff-list-handle.js";
 import type { DiffListHeights } from "./diff-list-heights.svelte.js";
 import type { DiffListViewport } from "./diff-list-viewport.svelte.js";
 import { revealDiffMatch } from "./reveal-diff-match.js";
@@ -7,7 +8,7 @@ import { revealDiffMatch } from "./reveal-diff-match.js";
 interface Jump {
 	readonly items: readonly unknown[];
 	readonly index: number;
-	readonly to: "top" | "reveal";
+	readonly scroll: (top: number, bottom: number) => void;
 	readonly onsettled: (() => void) | undefined;
 }
 
@@ -29,12 +30,23 @@ export class DiffListJumps {
 		});
 	}
 
-	toTop(index: number, onsettled?: () => void): void {
-		this.#start({ items: this.items(), index, to: "top", onsettled });
+	toTop(index: number, landing?: RowLanding): void {
+		const above = landing?.above ?? 0;
+		this.#start({
+			items: this.items(),
+			index,
+			scroll: (top) => this.viewport.scrollTo(Math.max(0, top - above)),
+			onsettled: landing?.onsettled,
+		});
 	}
 
 	reveal(index: number, onsettled?: () => void): void {
-		this.#start({ items: this.items(), index, to: "reveal", onsettled });
+		this.#start({
+			items: this.items(),
+			index,
+			scroll: (top, bottom) => this.viewport.reveal(top, bottom),
+			onsettled,
+		});
 	}
 
 	revealMatch(index: number, onrevealed: (mark: HTMLElement) => void): void {
@@ -70,12 +82,10 @@ export class DiffListJumps {
 		this.#land(jump);
 	}
 
-	#land({ items, index, to, onsettled }: Jump): void {
+	#land({ items, index, scroll, onsettled }: Jump): void {
 		const row = Math.max(0, Math.min(index, items.length - 1));
 		const offsets = this.heights.offsets;
-		const top = itemAt(offsets, row);
-		if (to === "top") this.viewport.scrollTo(top);
-		else this.viewport.reveal(top, itemAt(offsets, row + 1));
+		scroll(itemAt(offsets, row), itemAt(offsets, row + 1));
 
 		onsettled?.();
 	}

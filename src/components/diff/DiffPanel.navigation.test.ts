@@ -5,6 +5,7 @@ import {
 	added,
 	changedFile,
 	hunkWith,
+	removed,
 	unchanged,
 } from "../../__tests__/helpers/changed-file.js";
 import {
@@ -341,10 +342,22 @@ describe(DiffPanel, () => {
 		});
 
 		describe("with the whole file shown", () => {
+			const lowChange = changedFile([
+				hunkWith("@@ -1,6 +1,6 @@", [
+					unchanged("one", 1),
+					unchanged("two", 2),
+					unchanged("three", 3),
+					unchanged("four", 4),
+					unchanged("five", 5),
+					removed("delta", 6),
+					added("epsilon", 6),
+				]),
+			]);
+
 			it.each(["inline", "split"] as const)(
 				"reaches a lone change in the %s view from the toolbar",
 				async (layout) => {
-					const { container } = await showWholeFile(host, layout);
+					await showWholeFile(host, layout, lowChange);
 					const position = screen.getByRole("status", { name: "Change" });
 					expect(position).toHaveTextContent("0 / 1");
 
@@ -352,34 +365,111 @@ describe(DiffPanel, () => {
 						screen.getByRole("button", { name: "Next change" }),
 					);
 
-					expect(viewportOf(container).scrollTop).toBe(3 * 18);
 					expect(position).toHaveTextContent("1 / 1");
 				},
 			);
 
 			it.each(["inline", "split"] as const)(
-				"scrolls the %s view to the next run of changed lines on ]",
+				"leaves three lines above the run of changed lines ] scrolls the %s view to",
 				async (layout) => {
-					const { container } = await showWholeFile(host, layout);
+					const { container } = await showWholeFile(host, layout, lowChange);
 
 					await fireEvent.keyDown(window, { key: "]" });
 					await tick();
 
-					expect(viewportOf(container).scrollTop).toBe(3 * 18);
+					expect(viewportOf(container).scrollTop).toBe(2 * 18);
 				},
 			);
+
+			it("counts a change once three lines are left above it", async () => {
+				const { container } = await showWholeFile(host, "inline", lowChange);
+				const viewport = viewportOf(container);
+				const position = screen.getByRole("status", { name: "Change" });
+
+				await fireEvent.scroll(viewport, { target: { scrollTop: 2 * 18 - 1 } });
+				expect(position).toHaveTextContent("0 / 1");
+
+				await fireEvent.scroll(viewport, { target: { scrollTop: 2 * 18 } });
+				expect(position).toHaveTextContent("1 / 1");
+			});
+
+			it("counts a change the first lines of the file already show", async () => {
+				await showWholeFile(host, "inline", navDiff);
+
+				expect(
+					screen.getByRole("status", { name: "Change" }),
+				).toHaveTextContent("1 / 1");
+			});
+
+			it("steps to a change with fewer than three lines since the last one", async () => {
+				const { container } = await showWholeFile(
+					host,
+					"inline",
+					changedFile([
+						hunkWith("@@ -1,6 +1,8 @@", [
+							unchanged("one", 1),
+							unchanged("two", 2),
+							unchanged("three", 3),
+							unchanged("four", 4),
+							added("five", 5),
+							unchanged("six", 5, 6),
+							added("seven", 7),
+							unchanged("eight", 6, 8),
+						]),
+					]),
+				);
+
+				await fireEvent.keyDown(window, { key: "]" });
+				await fireEvent.keyDown(window, { key: "]" });
+
+				expect(viewportOf(container).scrollTop).toBe(3 * 18);
+				expect(
+					screen.getByRole("status", { name: "Change" }),
+				).toHaveTextContent("2 / 2");
+			});
+
+			it("goes back to the top of the file for a change on its second line", async () => {
+				const { container } = await showWholeFile(
+					host,
+					"inline",
+					changedFile([
+						hunkWith("@@ -1,6 +1,8 @@", [
+							unchanged("one", 1),
+							added("two", 2),
+							unchanged("three", 2, 3),
+							unchanged("four", 3, 4),
+							unchanged("five", 4, 5),
+							unchanged("six", 5, 6),
+							added("seven", 7),
+							unchanged("eight", 6, 8),
+						]),
+					]),
+				);
+				await fireEvent.keyDown(window, { key: "]" });
+
+				await fireEvent.keyDown(window, { key: "[" });
+
+				expect(viewportOf(container).scrollTop).toBe(0);
+				expect(
+					screen.getByRole("status", { name: "Change" }),
+				).toHaveTextContent("1 / 2");
+			});
 
 			it.each(["inline", "split"] as const)(
 				"flashes the %s view's run of changed lines on ] and clears it when the flash ends",
 				async (layout) => {
-					const { container, clock } = await showWholeFile(host, layout);
+					const { container, clock } = await showWholeFile(
+						host,
+						layout,
+						lowChange,
+					);
 
 					await fireEvent.keyDown(window, { key: "]" });
 					await tick();
 
 					const lit = textsOf(container, LIT).join(" ");
 					expect(lit).toMatch(/delta[\s\S]*epsilon/);
-					expect(lit).not.toContain("gamma");
+					expect(lit).not.toContain("five");
 
 					clock.flush();
 					await tick();
@@ -393,9 +483,12 @@ describe(DiffPanel, () => {
 					host,
 					"split",
 					changedFile([
-						hunkWith("@@ -1 +1,2 @@", [
-							unchanged("alpha", 1),
-							added("beta", 2),
+						hunkWith("@@ -1,4 +1,5 @@", [
+							unchanged("one", 1),
+							unchanged("two", 2),
+							unchanged("three", 3),
+							unchanged("alpha", 4),
+							added("beta", 5),
 						]),
 					]),
 				);

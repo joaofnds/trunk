@@ -84,7 +84,10 @@ export class VirtualizedDiff implements DiffNav {
 			...deps,
 			wraps: () => this.wrapActive,
 		});
-		this.#stepper = new DiffStepper(deps, getScheduler());
+		this.#stepper = new DiffStepper(
+			{ ...deps, lineHeight: () => this.pane.metrics?.lineHeightPx ?? 0 },
+			getScheduler(),
+		);
 	}
 
 	searchRows(): readonly DiffRow[] {

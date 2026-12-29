@@ -66,7 +66,11 @@ export class DiffListViewport {
 	}
 
 	topIndex(): number {
-		return this.#indexAt(this.#top);
+		return this.indexBelowTop(0);
+	}
+
+	indexBelowTop(distance: number): number {
+		return this.#indexAt(this.#top + distance);
 	}
 
 	renderedTopIndex(): number {
