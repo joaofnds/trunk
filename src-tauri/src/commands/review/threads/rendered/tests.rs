@@ -38,6 +38,7 @@ fn a_thread_is_sent_with_everything_the_store_holds_of_it() {
             "batch_held": false,
             "allowed_transitions": ["done", "dismissed"],
             "text_html": { "markup": "<p>why</p>\n" },
+            "text_line": "why",
             "excerpt_spans": [[{ "start": 0, "end": 5, "syntax_class": "", "emphasized": false }]],
             "replies": [],
             "history": [],

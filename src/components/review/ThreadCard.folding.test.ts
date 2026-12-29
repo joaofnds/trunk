@@ -134,16 +134,18 @@ describe(ThreadCard, () => {
 	});
 
 	describe("what its header says", () => {
-		it("peeks at the comment's plain text while folded", () => {
+		it("peeks at the comment's words while folded", () => {
 			showThread(
 				lineComment
-					.with({ state: "done", text: "needs a `null` check\n\nhere" })
+					.with({
+						state: "done",
+						text: "needs [a `null` check](docs/null.md)\n\nhere",
+						text_line: "needs a null check here",
+					})
 					.build(),
 			);
 
-			expect(screen.getByRole("banner")).toHaveTextContent(
-				"needs a null check here",
-			);
+			expect(screen.getByText("needs a null check here")).toBeInTheDocument();
 		});
 
 		it("counts the replies while folded", () => {

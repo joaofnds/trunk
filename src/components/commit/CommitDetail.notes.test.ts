@@ -19,11 +19,12 @@ import { sendWithKeys, writeIn } from "../../__tests__/helpers/write-in.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 const { oid } = aCommitDetail();
-const note = new ThreadBuilder({
+const aNote = new ThreadBuilder({
 	id: aThreadId("note-1"),
 	text: "left on the whole commit",
 	commit_oid: oid,
-}).build();
+});
+const note = aNote.build();
 const answered = {
 	...note,
 	replies: [aReply({ id: aReplyId("reply-1"), text: "original" })],
@@ -135,12 +136,13 @@ describe(CommitDetail, () => {
 		const filter = { states: ["done"] as const, stale: true };
 
 		it("hides the notes still open", async () => {
-			const finished = {
-				...note,
-				id: aThreadId("note-2"),
-				text: "completed note",
-				state: "done",
-			} as const;
+			const finished = aNote
+				.with({
+					id: aThreadId("note-2"),
+					text: "completed note",
+					state: "done",
+				})
+				.build();
 			const review = await reviewHolding(host, note, finished);
 
 			await ShownCommitDetail.show({ review: { ...review, filter } });

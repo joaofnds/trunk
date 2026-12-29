@@ -13,13 +13,6 @@ const { thread, collapsed }: Props = $props();
 
 const clock = getMinuteClock();
 
-const firstWords = $derived(
-	thread.text
-		.replace(/```[\s\S]*?```/g, "")
-		.replace(/[`*]/g, "")
-		.replace(/\s+/g, " ")
-		.trim(),
-);
 const lastChange = $derived(thread.history.at(-1));
 const replies = $derived(thread.replies.length);
 </script>
@@ -28,7 +21,7 @@ const replies = $derived(thread.replies.length);
 	<span
 		class="min-w-0 flex-1 truncate text-callout text-text-subtle"
 		class:line-through={thread.state === "dismissed"}
-		>{firstWords}</span
+		>{thread.text_line}</span
 	>
 {:else}
 	<span class="flex-1"></span>

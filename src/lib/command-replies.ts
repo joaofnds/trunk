@@ -401,6 +401,10 @@ export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, read
  */
 readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, readonly pending: boolean, readonly whole_file: boolean, readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, 
 /**
+ * What the card says of the comment while it is folded.
+ */
+readonly text_line: string, 
+/**
  * In the UTF-16 offsets the card slices by, over the line's code past the gutter a
  * diff excerpt carries. Empty when there is no excerpt.
  */

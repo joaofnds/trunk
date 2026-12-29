@@ -16,7 +16,7 @@ mod word_merge;
 pub(crate) use block_diff::MarkdownDiff;
 #[cfg(test)]
 pub(crate) use block_diff::{MarkdownRow, diff_markdown_blocks};
-pub(crate) use comments::render_comment_text;
+pub(crate) use comments::{comment_on_one_line, render_comment_text};
 pub(crate) use diff::diff_markdown_file;
 pub(crate) use diff_cache::MarkdownDiffCache;
 pub(crate) use diff_request::MarkdownDiffRequest;
