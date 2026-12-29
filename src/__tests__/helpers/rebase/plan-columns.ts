@@ -7,8 +7,9 @@ export const DISK_FULL = { code: "io_error", message: "disk full" } as const;
 
 export async function openPlan(
 	host: RepositoryReadHost,
+	repository: { readonly repoPath?: string } = {},
 ): Promise<OpenRebaseEditor> {
-	const editor = new OpenRebaseEditor(host);
+	const editor = new OpenRebaseEditor(host, repository);
 	await repliesShown();
 
 	return editor;
@@ -16,6 +17,12 @@ export async function openPlan(
 
 export function columnEdge(column: string): HTMLElement {
 	return screen.getByRole("slider", { name: `Resize ${column} column` });
+}
+
+export function columnsShown(): readonly (string | null)[] {
+	return screen
+		.getAllByRole("slider")
+		.map((edge) => edge.getAttribute("aria-label"));
 }
 
 export async function pressColumnEdge(

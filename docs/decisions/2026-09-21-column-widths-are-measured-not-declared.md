@@ -228,8 +228,7 @@ stored, by column id, one pref key per repository (`column_user_widths:<repoPath
 so the columns present are the ones the user chose and everything else fits the page
 that just loaded. A column dragged narrow for a forty-lane repository stays in that
 repository and does not come back on a one-lane one (João admitted per-repository
-widths on TRUNK-254.7, 2026-09-22; GitKraken's help page says it saves widths per
-repository, as a search engine summarized it, unconfirmed verbatim in doc-130). Each
+widths on TRUNK-254.7, 2026-09-22, and GitKraken does the same, as quoted below). Each
 save replaces only its own repository's key in one `prefs_set`, so two open
 repositories cannot overwrite each other's widths, and fits are never written.
 
@@ -241,6 +240,9 @@ column selections, widths, and order for each repository"
 (https://help.gitkraken.com/start-here/interface/), and Git Graph for VS Code keeps
 both per repository and starts a new one from a default
 (https://github.com/mhutchie/vscode-git-graph/blob/develop/web/main.ts).
+
+The interactive rebase editor's columns follow the same rule, under
+`rebase_column_widths:<repoPath>` and `rebase_column_visibility:<repoPath>`.
 
 An older pref file may still hold `column_widths`, every column's number for every
 repository at once with fits included, and `resized_columns`, which of them the user

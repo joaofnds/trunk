@@ -1,5 +1,11 @@
 import { setImmediate } from "node:timers/promises";
-import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
@@ -8,6 +14,7 @@ import {
 	cannotRead,
 	columnEdge,
 	columnSaves,
+	columnsShown,
 	DISK_FULL,
 	dragColumnEdge,
 	nowInSeconds,
@@ -22,8 +29,10 @@ import { INSTALLED_FAMILY } from "../../__tests__/helpers/text-canvas.js";
 import { exactLabel } from "../../lib/relative-time.js";
 import RebaseEditor from "./RebaseEditor.svelte";
 
-const WIDTHS = "rebase_column_widths";
-const VISIBILITY = "rebase_column_visibility";
+const SHARED_WIDTHS = "rebase_column_widths";
+const SHARED_VISIBILITY = "rebase_column_visibility";
+const WIDTHS = "rebase_column_widths:/repo";
+const VISIBILITY = "rebase_column_visibility:/repo";
 const NOT_LOADED = {
 	message: "Could not load the rebase editor's columns: disk full",
 	kind: "error",
@@ -53,6 +62,49 @@ describe(RebaseEditor, () => {
 			expect(screen.getByText("SHA")).toBeInTheDocument();
 			expect(screen.getByText("Author")).toBeInTheDocument();
 			expect(screen.getByText("Date")).toBeInTheDocument();
+		});
+
+		it("keep a width in the repository it was set in alone", async () => {
+			await openPlan(host, { repoPath: "/first" });
+			await pressColumnEdge("Author", "ArrowRight");
+			await repliesShown();
+			cleanup();
+
+			await openPlan(host, { repoPath: "/second" });
+			const inSecond = columnEdge("Author").getAttribute("aria-valuenow");
+			cleanup();
+			await openPlan(host, { repoPath: "/first" });
+
+			expect(inSecond).toBe("120");
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "112");
+		});
+
+		it("hide in the repository they were hidden in alone", async () => {
+			const first = await openPlan(host, { repoPath: "/first" });
+			await first.chooseColumn("SHA");
+			await repliesShown();
+			cleanup();
+
+			await openPlan(host, { repoPath: "/second" });
+			const inSecond = columnsShown();
+			cleanup();
+			await openPlan(host, { repoPath: "/first" });
+
+			expect(inSecond).toContain("Resize SHA column");
+			expect(columnsShown()).not.toContain("Resize SHA column");
+		});
+
+		it("start from what every repository once shared", async () => {
+			host.preferences.set(SHARED_WIDTHS, { sha: 100, author: 200, date: 150 });
+			host.preferences.set(SHARED_VISIBILITY, { sha: false });
+
+			await openPlan(host);
+
+			expect(columnsShown()).toEqual([
+				"Resize Author column",
+				"Resize Date column",
+			]);
+			expect(columnEdge("Author")).toHaveAttribute("aria-valuenow", "200");
 		});
 
 		describe("resized with a key", () => {
@@ -194,11 +246,9 @@ describe(RebaseEditor, () => {
 
 				await openPlan(host);
 
-				expect(
-					screen
-						.getAllByRole("slider")
-						.map((h) => h.getAttribute("aria-label")),
-				).toEqual(shown.map((column) => `Resize ${column} column`));
+				expect(columnsShown()).toEqual(
+					shown.map((column) => `Resize ${column} column`),
+				);
 			},
 		);
 
@@ -250,11 +300,7 @@ describe(RebaseEditor, () => {
 						{ sha: false, author: true, date: false },
 					]),
 				);
-				expect(
-					screen
-						.getAllByRole("slider")
-						.map((h) => h.getAttribute("aria-label")),
-				).toEqual(["Resize Author column"]);
+				expect(columnsShown()).toEqual(["Resize Author column"]);
 			});
 		});
 

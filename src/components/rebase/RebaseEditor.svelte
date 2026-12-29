@@ -1,6 +1,6 @@
 <script lang="ts">
 import Sortable from "sortablejs";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import type {
 	RebaseAction,
 	RebaseTodoAction,
@@ -24,6 +24,7 @@ import RebaseRow from "./RebaseRow.svelte";
 import RebaseToolbar from "./RebaseToolbar.svelte";
 
 interface Props {
+	repoPath: string;
 	commits: readonly RebaseTodoItem[];
 	branchName: string;
 	base: RebaseBase;
@@ -32,8 +33,15 @@ interface Props {
 	onfocuschange: (oid: string) => void;
 }
 
-const { commits, branchName, base, onclose, onstart, onfocuschange }: Props =
-	$props();
+const {
+	repoPath,
+	commits,
+	branchName,
+	base,
+	onclose,
+	onstart,
+	onfocuschange,
+}: Props = $props();
 
 const uid = $props.id();
 const messageId = `${uid}-message-editor`;
@@ -45,7 +53,7 @@ let list = $state<HTMLElement>();
 let find = $state<ReturnType<typeof PaneFind<PlanMatch>>>();
 const found = $derived(find?.currentMatch());
 
-const columns = new RebaseColumns();
+const columns = new RebaseColumns(untrack(() => repoPath));
 const plan = new RebasePlan({
 	commits: () => commits,
 	onfocus: (oid) => onfocuschange(oid),

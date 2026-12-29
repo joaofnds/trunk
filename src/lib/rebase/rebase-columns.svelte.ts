@@ -7,7 +7,7 @@ import {
 import { popupMenu } from "../native-menu.js";
 import { followDrag } from "../pointer-drag.js";
 import { LoadedPreference } from "../settings/loaded-preference.svelte.js";
-import { preference } from "../settings/preferences.js";
+import { repositoryPreference } from "../settings/preferences.js";
 import {
 	savedBoolean,
 	savedNumber,
@@ -22,25 +22,25 @@ type Visibility = Readonly<Record<Column, boolean>>;
 const DEFAULT_WIDTHS: Widths = { sha: 80, author: 120, date: 100 };
 const SETTING = "the rebase editor's columns";
 
-const widthsPreference = preference("rebase_column_widths", (saved): Widths => {
+function savedWidths(saved: unknown): Widths {
 	const widths = savedRecord(saved);
+
 	return {
 		sha: savedNumber(widths.sha, DEFAULT_WIDTHS.sha),
 		author: savedNumber(widths.author, DEFAULT_WIDTHS.author),
 		date: savedNumber(widths.date, DEFAULT_WIDTHS.date),
 	};
-});
-const visibilityPreference = preference(
-	"rebase_column_visibility",
-	(saved): Visibility => {
-		const visibility = savedRecord(saved);
-		return {
-			sha: savedBoolean(visibility.sha, { fallback: true }),
-			author: savedBoolean(visibility.author, { fallback: true }),
-			date: savedBoolean(visibility.date, { fallback: true }),
-		};
-	},
-);
+}
+
+function savedVisibility(saved: unknown): Visibility {
+	const visibility = savedRecord(saved);
+
+	return {
+		sha: savedBoolean(visibility.sha, { fallback: true }),
+		author: savedBoolean(visibility.author, { fallback: true }),
+		date: savedBoolean(visibility.date, { fallback: true }),
+	};
+}
 
 const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 	[
@@ -51,8 +51,8 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
 
 export class RebaseColumns {
-	readonly #widths = new LoadedPreference(widthsPreference, SETTING);
-	readonly #visibility = new LoadedPreference(visibilityPreference, SETTING);
+	readonly #widths: LoadedPreference<Widths>;
+	readonly #visibility: LoadedPreference<Visibility>;
 	readonly #floors: Widths = $derived.by(() => ({
 		sha: headerWidth("SHA"),
 		author: headerWidth("Author"),
@@ -80,7 +80,21 @@ export class RebaseColumns {
 		].join(" ");
 	});
 
-	constructor() {
+	constructor(repoPath: string) {
+		this.#widths = new LoadedPreference(
+			repositoryPreference(
+				{ key: "rebase_column_widths", repoPath },
+				savedWidths,
+			),
+			SETTING,
+		);
+		this.#visibility = new LoadedPreference(
+			repositoryPreference(
+				{ key: "rebase_column_visibility", repoPath },
+				savedVisibility,
+			),
+			SETTING,
+		);
 		onMount(() => {
 			void this.#widths.load();
 			void this.#visibility.load();

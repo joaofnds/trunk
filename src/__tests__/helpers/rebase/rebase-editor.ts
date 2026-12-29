@@ -42,6 +42,7 @@ export const README = {
 } as const satisfies RebaseTodoItem;
 
 interface EditorOptions {
+	readonly repoPath?: string;
 	readonly commits?: readonly RebaseTodoItem[];
 	readonly base?: RebaseBase;
 	readonly startedAt?: number;
@@ -58,6 +59,7 @@ export class OpenRebaseEditor {
 	constructor(
 		host: RepositoryReadHost,
 		{
+			repoPath = "/repo",
 			commits = [LOGIN, NULL_CHECK, README],
 			base = { kind: "branch", name: "main" },
 			startedAt,
@@ -69,6 +71,7 @@ export class OpenRebaseEditor {
 		this.clock = new FakeScheduler(startedAt);
 		this.container = render(RebaseEditor, {
 			props: {
+				repoPath,
 				commits: Array.from(commits),
 				branchName: "feature/login",
 				base,

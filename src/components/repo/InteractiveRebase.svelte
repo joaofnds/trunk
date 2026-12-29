@@ -58,6 +58,7 @@ export function findTarget(): Searchable | null {
 					{#if rebase.previewed}
 						<RebaseEditor
 							bind:this={plan}
+							repoPath={diffContext.repoPath}
 							commits={rebase.previewed.todo.items}
 							branchName={rebase.previewed.branchName}
 							base={rebase.previewed.base}
