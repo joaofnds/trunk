@@ -6,6 +6,7 @@ pub enum FileMode {
     Plain,
     Executable,
     Link,
+    Submodule,
 }
 
 impl FileMode {
@@ -14,7 +15,8 @@ impl FileMode {
             git2::FileMode::Blob | git2::FileMode::BlobGroupWritable => Some(Self::Plain),
             git2::FileMode::BlobExecutable => Some(Self::Executable),
             git2::FileMode::Link => Some(Self::Link),
-            git2::FileMode::Commit | git2::FileMode::Tree | git2::FileMode::Unreadable => None,
+            git2::FileMode::Commit => Some(Self::Submodule),
+            git2::FileMode::Tree | git2::FileMode::Unreadable => None,
         }
     }
 }

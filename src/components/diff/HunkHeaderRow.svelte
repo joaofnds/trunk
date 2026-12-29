@@ -25,6 +25,7 @@ const { item, view, lit }: Props = $props();
 		context={view.hunks.context}
 	/>
 	<HunkActions
+		file={view.file}
 		place={item}
 		diffKind={view.diffKind}
 		commentOffer={view.commentOffer}

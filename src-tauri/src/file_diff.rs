@@ -63,7 +63,7 @@ pub struct FileDiff {
     pub status: Option<Change>,
     pub untracked: bool,
     pub is_binary: bool,
-    /// `None` on a side that holds no file, and on both sides of a current file.
+    /// `None` on a side that holds nothing, and on both sides of a current file.
     pub old_mode: Option<FileMode>,
     pub new_mode: Option<FileMode>,
     /// `None` on a side that holds no file, and on both sides of a current file's text.

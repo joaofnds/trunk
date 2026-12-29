@@ -113,7 +113,7 @@ export type FileDiff = {
  */
 readonly status: Change | null, readonly untracked: boolean, readonly is_binary: boolean, 
 /**
- * `None` on a side that holds no file, and on both sides of a current file.
+ * `None` on a side that holds nothing, and on both sides of a current file.
  */
 readonly old_mode: FileMode | null, readonly new_mode: FileMode | null, 
 /**
@@ -139,7 +139,7 @@ export type FileLabelStyle = "filename-first" | "full-path";
 
 export type FileLines = { readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
 
-export type FileMode = "Plain" | "Executable" | "Link";
+export type FileMode = "Plain" | "Executable" | "Link" | "Submodule";
 
 export type FileStart = { readonly commit: CommitId, 
 /**

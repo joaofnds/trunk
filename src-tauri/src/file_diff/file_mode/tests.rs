@@ -9,6 +9,9 @@ fn a_file_its_group_may_write_is_a_plain_one() {
 }
 
 #[test]
-fn a_submodule_is_no_file() {
-    assert_eq!(FileMode::of(git2::FileMode::Commit), None);
+fn a_commit_in_place_of_a_file_is_a_submodule() {
+    assert_eq!(
+        FileMode::of(git2::FileMode::Commit),
+        Some(FileMode::Submodule)
+    );
 }
