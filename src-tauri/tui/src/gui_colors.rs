@@ -28,17 +28,6 @@ fn var_name(value: &str) -> Option<&str> {
     value.strip_prefix("var(")?.strip_suffix(')')
 }
 
-fn declared(token: &str) -> &'static str {
-    let declaration = format!("\n\t{token}:");
-    let start = TOKENS_CSS
-        .find(&declaration)
-        .unwrap_or_else(|| panic!("tokens.css declares no {token}"))
-        + declaration.len();
-    let value = &TOKENS_CSS[start..];
-
-    value[..value.find(';').expect("a declaration ends")].trim()
-}
-
 enum Paint {
     Solid(Oklch),
     Tint { shade: Oklch, percent: f64 },
@@ -67,6 +56,17 @@ fn resolved(token: &str) -> Paint {
     }
 
     Paint::Solid(shade.mixed_into(&solid(base), percent))
+}
+
+fn declared(token: &str) -> &'static str {
+    let declaration = format!("\n\t{token}:");
+    let start = TOKENS_CSS
+        .find(&declaration)
+        .unwrap_or_else(|| panic!("tokens.css declares no {token}"))
+        + declaration.len();
+    let value = &TOKENS_CSS[start..];
+
+    value[..value.find(';').expect("a declaration ends")].trim()
 }
 
 fn solid(var: &str) -> Oklch {

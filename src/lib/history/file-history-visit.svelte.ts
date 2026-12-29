@@ -265,6 +265,7 @@ export class FileHistoryVisit {
 			}
 			return;
 		}
+
 		if (movedOn() || before === null) return;
 
 		await this.#showIn(shown, before);

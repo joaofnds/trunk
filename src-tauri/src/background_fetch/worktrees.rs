@@ -86,6 +86,7 @@ fn sharing(
                 Ok(true) => Ok(repository.clone()),
                 Err(error) => Err(error),
             };
+
             Some((path.clone(), shares))
         })
         .collect()

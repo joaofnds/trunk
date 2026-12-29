@@ -124,38 +124,6 @@ impl Default for Coordinator {
 }
 
 impl Coordinator {
-    fn status(&self) -> UpdateStatus {
-        let release = self.stage.release();
-        let Progress { downloaded, total } = self.stage.progress();
-
-        UpdateStatus {
-            phase: self.phase(),
-            current_version: self.current_version.clone(),
-            version: release.as_ref().map(|release| release.version.clone()),
-            notes: release.and_then(|release| release.notes),
-            message: self.stage.message(),
-            downloaded,
-            total,
-            eligible: self.target.is_some() && self.stage.by_hand().is_none(),
-        }
-    }
-
-    const fn phase(&self) -> Phase {
-        match &self.stage {
-            Stage::Resting { offer, .. } => match offer {
-                Offer::Nothing if self.target.is_some() => Phase::Idle,
-                Offer::Nothing => Phase::Manual,
-                Offer::ByHand(_) | Offer::Installable(_) => Phase::Available,
-                Offer::Downloaded(_) => Phase::Ready,
-            },
-            Stage::Checking { .. } => Phase::Checking,
-            Stage::Downloading { .. } => Phase::Downloading,
-            Stage::Preparing(_) => Phase::Preparing,
-            Stage::Installing(_) => Phase::Installing,
-            Stage::Recovery { .. } => Phase::Recovery,
-        }
-    }
-
     fn leave_rest(
         &mut self,
         next: impl FnOnce(Offer, Cancellation) -> Stage,
@@ -199,5 +167,37 @@ impl Coordinator {
         UPDATES_CHANGED.emit(app, &snapshot);
 
         snapshot
+    }
+
+    fn status(&self) -> UpdateStatus {
+        let release = self.stage.release();
+        let Progress { downloaded, total } = self.stage.progress();
+
+        UpdateStatus {
+            phase: self.phase(),
+            current_version: self.current_version.clone(),
+            version: release.as_ref().map(|release| release.version.clone()),
+            notes: release.and_then(|release| release.notes),
+            message: self.stage.message(),
+            downloaded,
+            total,
+            eligible: self.target.is_some() && self.stage.by_hand().is_none(),
+        }
+    }
+
+    const fn phase(&self) -> Phase {
+        match &self.stage {
+            Stage::Resting { offer, .. } => match offer {
+                Offer::Nothing if self.target.is_some() => Phase::Idle,
+                Offer::Nothing => Phase::Manual,
+                Offer::ByHand(_) | Offer::Installable(_) => Phase::Available,
+                Offer::Downloaded(_) => Phase::Ready,
+            },
+            Stage::Checking { .. } => Phase::Checking,
+            Stage::Downloading { .. } => Phase::Downloading,
+            Stage::Preparing(_) => Phase::Preparing,
+            Stage::Installing(_) => Phase::Installing,
+            Stage::Recovery { .. } => Phase::Recovery,
+        }
     }
 }

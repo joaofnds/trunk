@@ -31,18 +31,18 @@ pub(super) fn both_files_edited() -> Session {
     Session::open(dir, 150, 30)
 }
 
-fn two_hunks(lines: &str) -> String {
-    lines
-        .replace("line 1\n", "first rewritten\n")
-        .replace("line 25\n", "last rewritten\n")
-}
-
 pub(super) fn two_unstaged_hunks() -> Session {
     let dir = two_files_changed();
     let path = dir.path().join("a.txt");
     fs::write(&path, two_hunks(&fs::read_to_string(&path).unwrap())).unwrap();
 
     Session::open(dir, 150, 30)
+}
+
+fn two_hunks(lines: &str) -> String {
+    lines
+        .replace("line 1\n", "first rewritten\n")
+        .replace("line 25\n", "last rewritten\n")
 }
 
 pub(super) fn two_staged_hunks() -> Session {

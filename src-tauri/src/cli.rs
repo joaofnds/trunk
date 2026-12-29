@@ -49,6 +49,7 @@ pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
             return usage.exit_code();
         }
     };
+
     let Command::Review { cmd } = cli.command;
 
     let identifier = crate::context::<tauri::Wry>().config().identifier.clone();

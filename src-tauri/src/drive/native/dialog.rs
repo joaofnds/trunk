@@ -22,6 +22,25 @@ thread_local! {
         const { OnceCell::new() };
 }
 
+pub(crate) fn alert() -> Result<Value> {
+    await_dialog()?;
+    on_main(|main| {
+        let content = showing_dialog(main)?;
+
+        let mut texts = Vec::new();
+        let mut buttons = Vec::new();
+        for view in descendants(&content) {
+            if let Some(button) = view.downcast_ref::<NSButton>() {
+                buttons.push(button.title().to_string());
+            } else if let Some(field) = view.downcast_ref::<NSTextField>() {
+                texts.push(field.stringValue().to_string());
+            }
+        }
+
+        Ok(json!({ "texts": texts, "buttons": buttons }))
+    })?
+}
+
 fn await_dialog() -> Result<()> {
     let (sender, receiver) = mpsc::channel();
     on_main(move |main| {
@@ -64,25 +83,6 @@ fn observe_sheets() -> Retained<ProtocolObject<dyn NSObjectProtocol>> {
             &release,
         )
     }
-}
-
-pub(crate) fn alert() -> Result<Value> {
-    await_dialog()?;
-    on_main(|main| {
-        let content = showing_dialog(main)?;
-
-        let mut texts = Vec::new();
-        let mut buttons = Vec::new();
-        for view in descendants(&content) {
-            if let Some(button) = view.downcast_ref::<NSButton>() {
-                buttons.push(button.title().to_string());
-            } else if let Some(field) = view.downcast_ref::<NSTextField>() {
-                texts.push(field.stringValue().to_string());
-            }
-        }
-
-        Ok(json!({ "texts": texts, "buttons": buttons }))
-    })?
 }
 
 pub(crate) fn press(title: String) -> Result<Value> {

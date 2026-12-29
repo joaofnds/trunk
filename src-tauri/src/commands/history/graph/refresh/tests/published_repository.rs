@@ -8,14 +8,6 @@ use crate::state::{
     GraphCache, GraphRebuild, GraphRevision, OpenRepos, PublishedGraphs, RefVisibilityState,
 };
 
-fn commit_twice(repo: &git2::Repository) -> git2::Oid {
-    commit_files_as(repo, &[], &by("Mia", 1_000), "root");
-    let root = head_commit(repo);
-    commit_files_as(repo, &[], &by("Mia", 1_000), "tip");
-
-    root
-}
-
 pub(super) struct PublishedRepository {
     directory: tempfile::TempDir,
     pub(super) root: git2::Oid,
@@ -71,4 +63,12 @@ impl PublishedRepository {
         ))
         .unwrap()
     }
+}
+
+fn commit_twice(repo: &git2::Repository) -> git2::Oid {
+    commit_files_as(repo, &[], &by("Mia", 1_000), "root");
+    let root = head_commit(repo);
+    commit_files_as(repo, &[], &by("Mia", 1_000), "tip");
+
+    root
 }

@@ -11,11 +11,6 @@ use super::COMMANDS;
 pub(super) struct Hold(pub(super) Mutex<Receiver<()>>);
 
 #[tauri::command]
-async fn echoes(text: String) -> String {
-    text
-}
-
-#[tauri::command]
 pub(super) async fn held(hold: State<'_, Hold>) -> Result<(), ()> {
     hold.0.lock().unwrap().recv().map_err(|_| ())
 }
@@ -23,6 +18,21 @@ pub(super) async fn held(hold: State<'_, Hold>) -> Result<(), ()> {
 #[tauri::command]
 pub(super) async fn panics() {
     panic!("a command that panics");
+}
+
+pub(super) fn four_commands(release: Receiver<()>) -> Application {
+    Application::new(COMMANDS, move || {
+        Headless::boot(
+            headless::builder()
+                .manage(Hold(Mutex::new(release)))
+                .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
+        )
+    })
+}
+
+#[tauri::command]
+async fn echoes(text: String) -> String {
+    text
 }
 
 #[expect(
@@ -40,14 +50,4 @@ async fn announces<R: Runtime>(app: AppHandle<R>) {
     ] {
         app.emit(name, format!("about {name}")).unwrap();
     }
-}
-
-pub(super) fn four_commands(release: Receiver<()>) -> Application {
-    Application::new(COMMANDS, move || {
-        Headless::boot(
-            headless::builder()
-                .manage(Hold(Mutex::new(release)))
-                .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
-        )
-    })
 }

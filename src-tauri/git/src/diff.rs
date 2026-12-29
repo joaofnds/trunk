@@ -25,10 +25,6 @@ pub struct DiffRequestOptions {
     pub show_full_file: bool,
 }
 
-const fn default_context_lines() -> u32 {
-    3
-}
-
 impl Default for DiffRequestOptions {
     fn default() -> Self {
         Self {
@@ -37,6 +33,10 @@ impl Default for DiffRequestOptions {
             show_full_file: false,
         }
     }
+}
+
+const fn default_context_lines() -> u32 {
+    3
 }
 
 /// Staging finds the hunk the view showed only in a diff built from the same options. The

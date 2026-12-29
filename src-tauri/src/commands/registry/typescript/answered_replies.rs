@@ -157,24 +157,6 @@ pub(super) fn replies() -> Types {
     replies
 }
 
-fn replies_a_window_reads() -> BTreeMap<&'static str, String> {
-    let written: HashMap<String, String> = declared()
-        .into_iter()
-        .map(|(name, command)| (name, command.reply))
-        .chain(DISPATCHED_BY_HAND.map(|(name, reply)| (name.to_owned(), reply.to_owned())))
-        .collect();
-
-    names_a_window_sends()
-        .into_iter()
-        .map(|name| {
-            let reply = written
-                .get(name)
-                .unwrap_or_else(|| panic!("no source declares {name}, which the app answers"));
-            (name, reply.clone())
-        })
-        .collect()
-}
-
 pub(super) fn written_from_the_rust_types() -> String {
     let replies = replies();
     let mut written = [HEADER, KIND].concat();
@@ -204,6 +186,24 @@ pub(super) fn written_from_the_rust_types() -> String {
     written.push_str("}\n");
 
     written
+}
+
+fn replies_a_window_reads() -> BTreeMap<&'static str, String> {
+    let written: HashMap<String, String> = declared()
+        .into_iter()
+        .map(|(name, command)| (name, command.reply))
+        .chain(DISPATCHED_BY_HAND.map(|(name, reply)| (name.to_owned(), reply.to_owned())))
+        .collect();
+
+    names_a_window_sends()
+        .into_iter()
+        .map(|name| {
+            let reply = written
+                .get(name)
+                .unwrap_or_else(|| panic!("no source declares {name}, which the app answers"));
+            (name, reply.clone())
+        })
+        .collect()
 }
 
 fn write_states(written: &mut String, name: &str, holds: impl Fn(ThreadState) -> bool) {

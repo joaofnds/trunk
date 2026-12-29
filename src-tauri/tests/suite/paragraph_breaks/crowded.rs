@@ -2,7 +2,10 @@ use std::path::Path;
 
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{Block, Expr, ExprClosure, ImplItemFn, ItemFn, ReturnType, Signature, Stmt, TraitItemFn};
+use syn::{
+    Block, Expr, ExprClosure, ExprMatch, ImplItemFn, ItemFn, ReturnType, Signature, Stmt,
+    TraitItemFn,
+};
 
 use crate::shipped_code::workspace_sources;
 
@@ -118,17 +121,29 @@ fn ends_in_a_branch(body: &Block) -> bool {
 
 fn leaves_early(statement: &Stmt) -> bool {
     match statement {
-        Stmt::Local(local) => local
-            .init
-            .as_ref()
-            .is_some_and(|init| init.diverge.is_some()),
-        Stmt::Expr(Expr::If(branch), _) if branch.else_branch.is_none() => matches!(
-            branch.then_branch.stmts.last(),
-            Some(Stmt::Expr(
-                Expr::Return(_) | Expr::Break(_) | Expr::Continue(_),
-                _
-            ))
-        ),
+        Stmt::Local(local) => local.init.as_ref().is_some_and(|init| {
+            init.diverge.is_some()
+                || matches!(&*init.expr, Expr::Match(choice) if may_leave(choice))
+        }),
+        Stmt::Expr(Expr::If(branch), _) => {
+            branch.else_branch.is_none() && ends_by_leaving(&branch.then_branch)
+        }
+        Stmt::Expr(Expr::Match(choice), _) => may_leave(choice),
         _ => false,
     }
+}
+
+fn may_leave(choice: &ExprMatch) -> bool {
+    choice.arms.iter().any(|arm| match arm.body.as_ref() {
+        Expr::Block(body) => ends_by_leaving(&body.block),
+        body => leaves(body),
+    })
+}
+
+fn ends_by_leaving(body: &Block) -> bool {
+    matches!(body.stmts.last(), Some(Stmt::Expr(last, _)) if leaves(last))
+}
+
+const fn leaves(code: &Expr) -> bool {
+    matches!(code, Expr::Return(_) | Expr::Break(_) | Expr::Continue(_))
 }

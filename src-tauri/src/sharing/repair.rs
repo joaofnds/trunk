@@ -13,6 +13,7 @@ pub(crate) fn repair(places: &Places) -> std::io::Result<bool> {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error),
     };
+
     let Some(named) = agent::program_of(&written) else {
         return Ok(false);
     };

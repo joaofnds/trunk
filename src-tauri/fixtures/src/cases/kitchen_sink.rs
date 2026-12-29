@@ -16,16 +16,16 @@ struct Sink {
 }
 
 impl Sink {
-    const fn now(&self) -> Signature {
-        FIXTURE.on_day(self.day)
-    }
-
     fn commit(&mut self, file: &str, content: &str, msg: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);
         let when = self.now();
         self.repo.commit(when, msg);
         self.day += 1;
+    }
+
+    const fn now(&self) -> Signature {
+        FIXTURE.on_day(self.day)
     }
 
     fn merge(&mut self, branch: &str, msg: &str) {

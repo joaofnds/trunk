@@ -36,6 +36,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
     app.glyphs = terminal::detect(&environment);
     let result = run(screen, editor, &mut app, &mut repo);
     ratatui::restore();

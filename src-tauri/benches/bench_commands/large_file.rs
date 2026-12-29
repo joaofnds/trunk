@@ -61,6 +61,17 @@ fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blo
     });
 }
 
+/// `None` yields the committed version.
+fn large_typescript_file(changed_block: Option<usize>) -> String {
+    large_typescript_file_with(|block| {
+        if changed_block == Some(block) {
+            format!("    let total = {block} * 2;")
+        } else {
+            format!("    let total = {block};")
+        }
+    })
+}
+
 fn large_typescript_file_with(total_line: impl Fn(usize) -> String) -> String {
     let mut lines = vec![
         "import type { FileDiff } from \"../lib/types\";".to_string(),
@@ -81,17 +92,6 @@ fn large_typescript_file_with(total_line: impl Fn(usize) -> String) -> String {
     }
 
     lines.join("\n")
-}
-
-/// `None` yields the committed version.
-fn large_typescript_file(changed_block: Option<usize>) -> String {
-    large_typescript_file_with(|block| {
-        if changed_block == Some(block) {
-            format!("    let total = {block} * 2;")
-        } else {
-            format!("    let total = {block};")
-        }
-    })
 }
 
 /// `nonce` is in every changed line, so two rewrites never produce the same bytes, which

@@ -44,6 +44,7 @@ pub(super) fn incoming_label(
         OperationKind::Revert => return before_the_reverted_commit(repo, side),
         OperationKind::Bisect | OperationKind::ApplyMailbox => None,
     };
+
     let Some(commit) = incoming else {
         return Ok(None);
     };

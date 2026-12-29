@@ -13,10 +13,28 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn content() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("content")
-        .join("nested-conflict")
+fn build(out: &Path) {
+    let mut repo = Repo::init(&out.join("nested-conflict"), "main", FIXTURE);
+    repo.config("commit.gpgsign", "false");
+
+    a_shared_start(&mut repo);
+    a_greeting_branch(&mut repo);
+    main_moves_on(&mut repo);
+    both_sides_of_the_conflict(&mut repo);
+    stop_the_merge(&mut repo);
+
+    let conflicted = repo.conflicted_paths().len();
+    repo.write("SCENARIO.md", &format!("{}\n", scenario(conflicted)));
+}
+
+fn a_shared_start(repo: &mut Repo) {
+    snapshot(
+        repo,
+        "01-initial",
+        0,
+        "feat: initial app with greet, add, and formatDate",
+    );
+    snapshot(repo, "02-string-utils", 1, "feat: add string utilities");
 }
 
 /// Replacing the tree wholesale is what makes the commit's tree the recorded snapshot.
@@ -25,6 +43,12 @@ fn snapshot(repo: &mut Repo, label: &str, on: i64, msg: &str) {
     copy_tree(&content().join(label), repo.path());
     repo.add_all();
     repo.commit(FIXTURE.on_day(on), msg);
+}
+
+fn content() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("content")
+        .join("nested-conflict")
 }
 
 fn empty_worktree(workdir: &Path) {
@@ -53,30 +77,6 @@ fn copy_tree(from: &Path, to: &Path) {
             std::fs::copy(entry.path(), &target).expect("copy a snapshot file");
         }
     }
-}
-
-fn build(out: &Path) {
-    let mut repo = Repo::init(&out.join("nested-conflict"), "main", FIXTURE);
-    repo.config("commit.gpgsign", "false");
-
-    a_shared_start(&mut repo);
-    a_greeting_branch(&mut repo);
-    main_moves_on(&mut repo);
-    both_sides_of_the_conflict(&mut repo);
-    stop_the_merge(&mut repo);
-
-    let conflicted = repo.conflicted_paths().len();
-    repo.write("SCENARIO.md", &format!("{}\n", scenario(conflicted)));
-}
-
-fn a_shared_start(repo: &mut Repo) {
-    snapshot(
-        repo,
-        "01-initial",
-        0,
-        "feat: initial app with greet, add, and formatDate",
-    );
-    snapshot(repo, "02-string-utils", 1, "feat: add string utilities");
 }
 
 fn a_greeting_branch(repo: &mut Repo) {

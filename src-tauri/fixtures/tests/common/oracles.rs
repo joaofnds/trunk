@@ -42,6 +42,7 @@ fn assert_documented(out: &Path, repos: &[&str]) {
             Some((_, document)) => (*document).to_owned(),
             None => format!("{repo}/SCENARIO.md"),
         };
+
         if !out.join(&document).is_file() && !missing.contains(&document) {
             missing.push(document);
         }

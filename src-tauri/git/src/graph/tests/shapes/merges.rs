@@ -54,6 +54,10 @@ pub(crate) fn criss_cross_merge_repo() -> Shape {
     history.finish()
 }
 
+pub(crate) fn octopus_three_branches_repo() -> Shape {
+    octopus_repo(&["a", "b", "c"])
+}
+
 fn octopus_repo(branches: &[&str]) -> Shape {
     let history = History::new();
     let main = history.on(MAIN);
@@ -75,10 +79,6 @@ fn octopus_repo(branches: &[&str]) -> Shape {
     main.commit(secs, "Octopus", ("octopus.txt", "octopus"), &parents);
 
     history.finish()
-}
-
-pub(crate) fn octopus_three_branches_repo() -> Shape {
-    octopus_repo(&["a", "b", "c"])
 }
 
 pub(crate) fn octopus_two_branches_repo() -> Shape {

@@ -17,25 +17,6 @@ pub(super) enum SourceLineRewrite {
     Unsupported,
 }
 
-/// Mirrors comrak's delimiter detection: the doc must open with a `---` line, and the
-/// body ends at the next line that is exactly `---` or `...`.
-fn split_front_matter(md: &str) -> Option<(&str, &str)> {
-    let rest = md
-        .strip_prefix("---\n")
-        .or_else(|| md.strip_prefix("---\r\n"))?;
-    let mut offset = 0;
-    for line in rest.split_inclusive('\n') {
-        let content = line.trim_end_matches(['\r', '\n']);
-        if content == "---" || content == "..." {
-            return Some((&rest[..offset], &rest[offset + line.len()..]));
-        }
-
-        offset += line.len();
-    }
-
-    None
-}
-
 pub(super) fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite>) {
     // comrak counts lone \r line endings. Normalize before both the line diff
     // and extraction so they agree, and flag files whose Git numbering differs.
@@ -60,6 +41,25 @@ pub(super) fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite
     });
 
     (format!("{table}\n{rest}"), rewrite)
+}
+
+/// Mirrors comrak's delimiter detection: the doc must open with a `---` line, and the
+/// body ends at the next line that is exactly `---` or `...`.
+fn split_front_matter(md: &str) -> Option<(&str, &str)> {
+    let rest = md
+        .strip_prefix("---\n")
+        .or_else(|| md.strip_prefix("---\r\n"))?;
+    let mut offset = 0;
+    for line in rest.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\r', '\n']);
+        if content == "---" || content == "..." {
+            return Some((&rest[..offset], &rest[offset + line.len()..]));
+        }
+
+        offset += line.len();
+    }
+
+    None
 }
 
 fn normalize_line_endings(text: &str) -> String {

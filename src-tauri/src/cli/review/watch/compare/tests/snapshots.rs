@@ -8,17 +8,6 @@ use crate::cli::review::json;
 use crate::cli::review::watch::compare::compare;
 use crate::cli::review::watch::snapshot::{ReviewSnap, Snapshot, ThreadSnap};
 
-fn review(threads: BTreeMap<ThreadId, ThreadSnap>) -> Snapshot {
-    let review = ReviewSnap {
-        archived: false,
-        title: "Review".to_owned(),
-        state: ReviewState::Open,
-        threads,
-    };
-
-    Snapshot::from([(ReviewId::from("R"), review)])
-}
-
 pub(super) fn assert_ends_an_added_thread(
     Printed {
         target,
@@ -42,4 +31,15 @@ pub(super) fn assert_ends_an_added_thread(
         r#"{{"event":"thread_added","review":"R","thread":"T","state":"open","text":"why"{place}}}"#
     );
     assert_eq!(printed, expected + "\n");
+}
+
+fn review(threads: BTreeMap<ThreadId, ThreadSnap>) -> Snapshot {
+    let review = ReviewSnap {
+        archived: false,
+        title: "Review".to_owned(),
+        state: ReviewState::Open,
+        threads,
+    };
+
+    Snapshot::from([(ReviewId::from("R"), review)])
 }

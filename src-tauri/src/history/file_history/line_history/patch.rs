@@ -76,6 +76,7 @@ impl Hunk {
             Some((b'-' | b'\\', _)) | None => return Ok(None),
             Some(_) => return Err(malformed("a patch holds a line outside its hunks")),
         };
+
         let number = self.start + self.read;
         self.read += 1;
 
@@ -134,13 +135,6 @@ enum Side {
 }
 
 impl Side {
-    const fn prefix(self) -> &'static [u8] {
-        match self {
-            Self::Old => b"a/",
-            Self::New => b"b/",
-        }
-    }
-
     /// None for `/dev/null`.
     ///
     /// Git ends a path holding a space with a tab, and quotes one holding a byte that
@@ -157,5 +151,12 @@ impl Side {
             .ok_or_else(|| malformed("a patch names a path without its side's prefix"))?;
 
         Ok(Some(path.to_vec()))
+    }
+
+    const fn prefix(self) -> &'static [u8] {
+        match self {
+            Self::Old => b"a/",
+            Self::New => b"b/",
+        }
     }
 }

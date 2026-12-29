@@ -91,6 +91,15 @@ fn resolve_all(
         .collect()
 }
 
+fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {
+    match target {
+        Target::Diff { anchor, scope } => classify_anchor(anchor, *scope, repo),
+        Target::Commit(oid) => classify_commit(*oid, repo),
+        Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
+        Target::None => Err(OrphanReason::CommitGone),
+    }
+}
+
 fn classify_anchor(
     anchor: &Anchor,
     scope: Scope,
@@ -132,6 +141,12 @@ fn classify_anchor(
     }
 }
 
+fn find_commit(repo: &git2::Repository, oid: CommitId) -> Result<git2::Commit<'_>, OrphanReason> {
+    commit::find(repo, oid.oid())
+        .map_err(|_| OrphanReason::Unreadable)?
+        .ok_or(OrphanReason::CommitGone)
+}
+
 fn classify_pin(
     pin: &ContentPin,
     scope: Scope,
@@ -150,21 +165,6 @@ fn classify_pin(
 
 fn classify_commit(oid: CommitId, repo: &git2::Repository) -> Result<(), OrphanReason> {
     find_commit(repo, oid).map(|_| ())
-}
-
-fn find_commit(repo: &git2::Repository, oid: CommitId) -> Result<git2::Commit<'_>, OrphanReason> {
-    commit::find(repo, oid.oid())
-        .map_err(|_| OrphanReason::Unreadable)?
-        .ok_or(OrphanReason::CommitGone)
-}
-
-fn classify(target: &Target, repo: &git2::Repository) -> Result<(), OrphanReason> {
-    match target {
-        Target::Diff { anchor, scope } => classify_anchor(anchor, *scope, repo),
-        Target::Commit(oid) => classify_commit(*oid, repo),
-        Target::CurrentFile { pin, scope } => classify_pin(pin, *scope, repo),
-        Target::None => Err(OrphanReason::CommitGone),
-    }
 }
 
 #[cfg(test)]

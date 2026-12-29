@@ -100,6 +100,7 @@ fn waits_for_its_machine(
         Refused::Lost => None,
         Refused::Unreached(failure) => Some(failure),
     };
+
     if !request.opens() {
         return;
     }

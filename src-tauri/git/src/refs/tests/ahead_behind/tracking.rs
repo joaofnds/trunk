@@ -34,12 +34,12 @@ impl Tracking {
         Repository::open(self.dir.path()).unwrap()
     }
 
-    fn shallow_file(&self) -> PathBuf {
-        self.dir.path().join(".git/shallow")
-    }
-
     pub(super) fn make_shallow_at(&self, boundary: Oid) {
         std::fs::write(self.shallow_file(), format!("{boundary}\n")).unwrap();
+    }
+
+    fn shallow_file(&self) -> PathBuf {
+        self.dir.path().join(".git/shallow")
     }
 
     pub(super) fn make_whole(&self) {

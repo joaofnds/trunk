@@ -101,6 +101,7 @@ fn load(data_dir: &Path) -> Result<HashMap<String, Value>, TrunkError> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
         Err(error) => return Err(error.into()),
     };
+
     if let Ok(values) = serde_json::from_str(&raw) {
         return Ok(values);
     }

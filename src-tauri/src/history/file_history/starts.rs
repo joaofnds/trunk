@@ -51,6 +51,7 @@ pub(crate) fn below(dir: &Path, shown: ShownFile, path: &GitPath) -> Result<Belo
         Err(error) if error.code != Code::NotFound => return Err(error),
         Ok(Err(_)) | Err(_) => Vec::new(),
     };
+
     let starts = if found.is_empty() {
         Starts::Candidates(commits_below(&repo, shown, path)?)
     } else {

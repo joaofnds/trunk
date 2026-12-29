@@ -60,20 +60,6 @@ thread_local! {
     static HELD_HERE: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
-fn gate_of(repo: &Path) -> Arc<Gate> {
-    let mut gates = GATES.lock().unwrap_or_else(PoisonError::into_inner);
-    Arc::clone(gates.entry(repo.to_path_buf()).or_default())
-}
-
-fn refuse_to_wait_on_this_thread(repo: &Path) {
-    let held_here = HELD_HERE.with_borrow(|held| held.iter().any(|path| path == repo));
-    assert!(
-        !held_here,
-        "{} is already held by this thread, and waiting for it again would never end",
-        repo.display()
-    );
-}
-
 #[must_use = "the gate is freed as soon as the turn drops"]
 pub struct Turn {
     gate: Arc<Gate>,
@@ -87,6 +73,20 @@ impl Turn {
 
         Self { gate }
     }
+}
+
+fn gate_of(repo: &Path) -> Arc<Gate> {
+    let mut gates = GATES.lock().unwrap_or_else(PoisonError::into_inner);
+    Arc::clone(gates.entry(repo.to_path_buf()).or_default())
+}
+
+fn refuse_to_wait_on_this_thread(repo: &Path) {
+    let held_here = HELD_HERE.with_borrow(|held| held.iter().any(|path| path == repo));
+    assert!(
+        !held_here,
+        "{} is already held by this thread, and waiting for it again would never end",
+        repo.display()
+    );
 }
 
 impl Drop for Turn {

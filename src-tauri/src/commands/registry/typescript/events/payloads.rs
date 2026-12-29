@@ -49,19 +49,6 @@ pub(super) fn about_a_repository(payloads: Payloads) -> Payloads {
         .of(&WATCH_UNAVAILABLE)
 }
 
-fn about_the_app(payloads: Payloads) -> Payloads {
-    payloads
-        .of(&UPDATES_CHANGED)
-        .of(&UPDATES_OPEN)
-        .of(&SETTINGS_OPEN)
-        .of(&SEARCH_TOGGLE)
-        .of(&REVIEW_TOGGLE)
-        .of(&FILE_HISTORY_FIND)
-        .of(&FILE_LABEL_STYLE_CHANGED)
-        .of(&FILE_LABEL_STYLE_SAVE_FAILED)
-        .of(&MACHINE_CONNECTION_CHANGED)
-}
-
 pub(super) fn written_from_the_events() -> String {
     let Payloads { types, carried } = about_the_app(about_a_repository(Payloads::new()));
     let imported: Vec<&str> = types.imported.iter().map(String::as_str).collect();
@@ -83,4 +70,17 @@ pub(super) fn written_from_the_events() -> String {
     written.push_str("}\n");
 
     written
+}
+
+fn about_the_app(payloads: Payloads) -> Payloads {
+    payloads
+        .of(&UPDATES_CHANGED)
+        .of(&UPDATES_OPEN)
+        .of(&SETTINGS_OPEN)
+        .of(&SEARCH_TOGGLE)
+        .of(&REVIEW_TOGGLE)
+        .of(&FILE_HISTORY_FIND)
+        .of(&FILE_LABEL_STYLE_CHANGED)
+        .of(&FILE_LABEL_STYLE_SAVE_FAILED)
+        .of(&MACHINE_CONNECTION_CHANGED)
 }

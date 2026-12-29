@@ -109,16 +109,6 @@ struct Source<'r, 's> {
 }
 
 impl<'r> Source<'r, '_> {
-    fn diff(&self, options: &mut DiffOptions) -> Result<Diff<'r>, git2::Error> {
-        match self.sides {
-            Sides::Trees { old, new } => self.repo.diff_tree_to_tree(old, new, Some(options)),
-            Sides::Index { head, index } => {
-                self.repo
-                    .diff_tree_to_index(head, Some(index), Some(options))
-            }
-        }
-    }
-
     /// Git takes a path for the directory of that name too, so a deleted file cannot be
     /// told from the directory that replaced it.
     fn diff_of(&self, paths: &[&[u8]]) -> Result<Diff<'r>, Stop> {
@@ -134,6 +124,16 @@ impl<'r> Source<'r, '_> {
         }
 
         Ok(diff)
+    }
+
+    fn diff(&self, options: &mut DiffOptions) -> Result<Diff<'r>, git2::Error> {
+        match self.sides {
+            Sides::Trees { old, new } => self.repo.diff_tree_to_tree(old, new, Some(options)),
+            Sides::Index { head, index } => {
+                self.repo
+                    .diff_tree_to_index(head, Some(index), Some(options))
+            }
+        }
     }
 }
 

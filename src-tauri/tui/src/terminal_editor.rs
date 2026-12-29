@@ -78,6 +78,7 @@ impl<W: Write> Editor<CrosstermBackend<W>> for TerminalEditor {
             Ok(settings) => settings.chosen().command(file, line),
             Err(error) => return Ok(Err(EditorFailure::Start(error.message().to_owned()))),
         };
+
         command.current_dir(&self.root);
 
         backend.show_cursor()?;

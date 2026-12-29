@@ -13,6 +13,11 @@ static REPO_100: OnceLock<TempDir> = OnceLock::new();
 static REPO_1K: OnceLock<TempDir> = OnceLock::new();
 static REPO_10K: OnceLock<TempDir> = OnceLock::new();
 
+static TOGGLE_REPO_1K: OnceLock<TempDir> = OnceLock::new();
+static TOGGLE_REPO_10K: OnceLock<TempDir> = OnceLock::new();
+
+criterion_group!(benches, bench_snapshot, bench_toggle_visibility);
+
 fn bench_snapshot(c: &mut Criterion) {
     let mut group = c.benchmark_group("snapshot");
     group.warm_up_time(Duration::from_secs(3));
@@ -48,9 +53,6 @@ fn bench_snapshot(c: &mut Criterion) {
     }
     group.finish();
 }
-
-static TOGGLE_REPO_1K: OnceLock<TempDir> = OnceLock::new();
-static TOGGLE_REPO_10K: OnceLock<TempDir> = OnceLock::new();
 
 fn bench_toggle_visibility(c: &mut Criterion) {
     use trunk_git::graph_input::RefVisibility;
@@ -105,8 +107,6 @@ fn make_linear_repo_with_side_branch(n: usize) -> TempDir {
 
     bench_repo
 }
-
-criterion_group!(benches, bench_snapshot, bench_toggle_visibility);
 
 fn main() {
     support::run(benches);

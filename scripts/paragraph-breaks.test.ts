@@ -29,6 +29,16 @@ describe(crowdedStatements, () => {
 				"if (!open) return;",
 			],
 			[
+				"a switch with a case that returns",
+				"switch (kind) {\ncase 1:\nreturn;\n}\nwrite();",
+				"switch (kind) {",
+			],
+			[
+				"a try whose catch returns",
+				"try {\nopen();\n} catch {\nreturn;\n}\nwrite();",
+				"try {",
+			],
+			[
 				"one inside a switch",
 				"switch (kind) {\ncase 1:\nif (!open) return;\nwrite();\n}",
 				"if (!open) return;",
@@ -46,6 +56,11 @@ describe(crowdedStatements, () => {
 			["a remark ends its line", "if (!open) return; // closed\n\nwrite();"],
 			["nothing follows it", "if (!open) return;"],
 			["the code goes on after it", "if (!open) close();\nwrite();"],
+			[
+				"a switch goes on in every case",
+				"switch (kind) {\ncase 1:\nopen();\nbreak;\n}\nwrite();",
+			],
+			["a catch goes on", "try {\nopen();\n} catch {\nclose();\n}\nwrite();"],
 			["an else follows it", "if (!open) return;\nelse write();\nclose();"],
 		])("passes one where %s", (_, body) => {
 			const source = `function save() {\n${body}\n}`;

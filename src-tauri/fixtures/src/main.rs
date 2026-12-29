@@ -134,6 +134,7 @@ fn print_fingerprint(args: &[String]) -> Result<(), Failure> {
         }
         _ => return Err(Failure::Usage),
     };
+
     let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
     let text = fingerprint::fingerprint(&root, &paths).map_err(Failure::Unreadable)?;
     print!("{text}");

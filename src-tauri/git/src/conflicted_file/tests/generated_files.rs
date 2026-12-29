@@ -16,6 +16,11 @@ impl GeneratedFiles {
         ["a", "b", "c", "}", "", "d"][self.0.below(6)].to_owned()
     }
 
+    pub(in crate::conflicted_file) fn edited(&mut self, base: &[String]) -> String {
+        let lines = self.edit(base);
+        self.text(&lines)
+    }
+
     fn edit(&mut self, base: &[String]) -> Vec<String> {
         let mut lines = base.to_vec();
         for _ in 0..=self.0.below(4) {
@@ -28,11 +33,6 @@ impl GeneratedFiles {
         }
 
         lines
-    }
-
-    pub(in crate::conflicted_file) fn edited(&mut self, base: &[String]) -> String {
-        let lines = self.edit(base);
-        self.text(&lines)
     }
 
     pub(in crate::conflicted_file) fn text(&mut self, lines: &[String]) -> String {

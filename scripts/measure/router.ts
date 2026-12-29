@@ -66,6 +66,7 @@ function parseInvoke(body: string | undefined): Invocation | null {
 	} catch {
 		return null;
 	}
+
 	if (!hasFields(parsed)) return null;
 
 	const { cmd, args = {} } = parsed;

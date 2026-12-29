@@ -114,6 +114,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
             return 1;
         }
     };
+
     let last_exit = last_exit::within(&data);
     let variable = |name: &str| environment.text(name);
     let Some(tailscale) =

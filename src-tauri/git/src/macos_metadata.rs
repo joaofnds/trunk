@@ -99,6 +99,12 @@ struct FileAccess {
 }
 
 impl FileAccess {
+    fn matches(&self, file: &File) -> io::Result<bool> {
+        let target = Self::capture(file)?;
+        Ok((self.uid, self.gid, self.mode, &self.acl)
+            == (target.uid, target.gid, target.mode, &target.acl))
+    }
+
     fn capture(file: &File) -> io::Result<Self> {
         // FILESEC_ACL is defined in Darwin's <sys/fcntl.h>.
         const FILESEC_ACL: libc::c_int = 5;
@@ -143,12 +149,6 @@ impl FileAccess {
             mode: stat.st_mode,
             acl,
         })
-    }
-
-    fn matches(&self, file: &File) -> io::Result<bool> {
-        let target = Self::capture(file)?;
-        Ok((self.uid, self.gid, self.mode, &self.acl)
-            == (target.uid, target.gid, target.mode, &target.acl))
     }
 
     fn apply(&self, file: &File) -> io::Result<()> {

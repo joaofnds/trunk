@@ -50,15 +50,6 @@ pub(crate) enum IgnoreLists {
     LeftOut,
 }
 
-fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
-    let repo = git2::Repository::open(dir)?;
-
-    Ok(repo
-        .workdir()
-        .map(|root| root.join(ROOT_LIST))
-        .filter(|list| list.is_file()))
-}
-
 pub(crate) async fn blame(dir: &Path, query: &BlameQuery) -> Result<Blame, TrunkError> {
     let path = query.start.path.as_path()?;
     let history_git = HistoryGit::reading(dir, &query.start).await?;
@@ -141,6 +132,15 @@ async fn run(
     git.arg(query.start.commit.to_string()).arg("--").arg(path);
 
     BLAME.run(git).await
+}
+
+fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
+    let repo = git2::Repository::open(dir)?;
+
+    Ok(repo
+        .workdir()
+        .map(|root| root.join(ROOT_LIST))
+        .filter(|list| list.is_file()))
 }
 
 const BLAME: ReadCommand = ReadCommand {

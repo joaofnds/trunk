@@ -5,16 +5,16 @@ use tempfile::TempDir;
 struct Seeded(u64);
 
 impl Seeded {
+    fn index(&mut self, length: usize) -> usize {
+        usize::try_from(self.below(widen::size(length))).unwrap()
+    }
+
     fn below(&mut self, bound: u64) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
 
         self.0 % bound
-    }
-
-    fn index(&mut self, length: usize) -> usize {
-        usize::try_from(self.below(widen::size(length))).unwrap()
     }
 }
 
@@ -86,10 +86,6 @@ impl Commits {
         }
     }
 
-    fn any(&self, random: &mut Seeded) -> Oid {
-        self.oids[random.index(self.oids.len())]
-    }
-
     fn branch(&self, repo: &Repository, random: &mut Seeded) {
         let point = |name: &str, oid| repo.reference(name, oid, true, "fixture").unwrap();
 
@@ -100,6 +96,10 @@ impl Commits {
         for remote in 0..random.below(3) {
             point(&format!("refs/remotes/origin/r{remote}"), self.any(random));
         }
+    }
+
+    fn any(&self, random: &mut Seeded) -> Oid {
+        self.oids[random.index(self.oids.len())]
     }
 
     fn tag(&self, repo: &Repository, random: &mut Seeded) {

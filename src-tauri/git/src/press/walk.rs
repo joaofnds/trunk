@@ -31,10 +31,6 @@ impl Carried {
         self.lines.insert(line);
     }
 
-    fn position(&mut self, position: u32) {
-        self.positions.insert(position);
-    }
-
     fn is_empty(&self) -> bool {
         self.lines.is_empty() && self.positions.is_empty()
     }
@@ -49,6 +45,10 @@ impl Carried {
         let removed = Self::block(start..=end - 1);
         self.lines.extend(removed.lines);
         self.positions.extend(removed.positions);
+    }
+
+    fn position(&mut self, position: u32) {
+        self.positions.insert(position);
     }
 }
 

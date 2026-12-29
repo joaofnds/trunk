@@ -18,26 +18,6 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn base() -> String {
-    let mut text = String::new();
-    for i in 1..=40 {
-        writeln!(text, "line {i}").expect("writing to a String cannot fail");
-    }
-
-    text
-}
-
-fn edits() -> String {
-    (1..=40)
-        .map(|i| match i {
-            2 => "line 2   \n".to_owned(),
-            21 => "REAL line 21\n".to_owned(),
-            39 => "REAL line 39\n".to_owned(),
-            _ => format!("line {i}\n"),
-        })
-        .collect()
-}
-
 struct Scenario {
     repo: &'static str,
     notes: Notes,
@@ -154,4 +134,24 @@ impl Scenario {
             repo.add(&["notes.txt"]);
         }
     }
+}
+
+fn base() -> String {
+    let mut text = String::new();
+    for i in 1..=40 {
+        writeln!(text, "line {i}").expect("writing to a String cannot fail");
+    }
+
+    text
+}
+
+fn edits() -> String {
+    (1..=40)
+        .map(|i| match i {
+            2 => "line 2   \n".to_owned(),
+            21 => "REAL line 21\n".to_owned(),
+            39 => "REAL line 39\n".to_owned(),
+            _ => format!("line {i}\n"),
+        })
+        .collect()
 }

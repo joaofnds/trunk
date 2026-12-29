@@ -5,14 +5,6 @@ use trunk_git::test_rows::blank_row;
 
 use crate::app::{Action, App};
 
-fn commit_titled(digit: char, summary: &str) -> GraphCommit {
-    GraphCommit {
-        summary: summary.to_owned(),
-        author_name: "Ada Lovelace".to_owned(),
-        ..blank_row(CommitId::repeating(digit))
-    }
-}
-
 pub(super) fn searched_commits() -> Vec<GraphCommit> {
     vec![
         commit_titled('e', "feat: draw the graph"),
@@ -21,6 +13,14 @@ pub(super) fn searched_commits() -> Vec<GraphCommit> {
         commit_titled('b', "fix: the scroll"),
         commit_titled('a', "feat: first"),
     ]
+}
+
+fn commit_titled(digit: char, summary: &str) -> GraphCommit {
+    GraphCommit {
+        summary: summary.to_owned(),
+        author_name: "Ada Lovelace".to_owned(),
+        ..blank_row(CommitId::repeating(digit))
+    }
 }
 
 pub(super) fn search_app() -> App {

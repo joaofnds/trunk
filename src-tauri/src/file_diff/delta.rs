@@ -12,55 +12,6 @@ use super::{DiffHunk, DiffLine, FileDiff, FileMode};
 use crate::word_spans::LinePairing;
 use trunk_git::shown_hunk::ShownHunk;
 
-fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
-    let (old, new) = (delta.old_file(), delta.new_file());
-    let (before, after) = (old.path_bytes(), new.path_bytes());
-
-    FileDiff {
-        path: display_git_path(after.or(before).unwrap_or_default()),
-        old_path: display_old_git_path(before.filter(|before| Some(*before) != after)),
-        status: Change::of(delta.status()),
-        untracked: delta.status() == git2::Delta::Untracked,
-        is_binary: old.is_binary() || new.is_binary(),
-        old_mode: side_mode(&old),
-        new_mode: side_mode(&new),
-        old_size: side_size(&old, repo),
-        new_size: side_size(&new, repo),
-        old_id: side_id(&old),
-        new_id: side_id(&new),
-        hidden_whitespace_changes: 0,
-        hunks: Vec::new(),
-    }
-}
-
-fn side_mode(file: &git2::DiffFile<'_>) -> Option<FileMode> {
-    if !file.exists() {
-        return None;
-    }
-
-    FileMode::of(file.mode())
-}
-
-/// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0
-/// on a side read from a tree. The object database knows it.
-fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> {
-    if !file.exists() {
-        return None;
-    }
-
-    if file.size() > 0 || file.id().is_zero() {
-        return Some(file.size());
-    }
-
-    let stored = repo.odb().and_then(|odb| odb.read_header(file.id()));
-
-    Some(stored.map_or(0, |(length, _)| widen::size(length)))
-}
-
-fn side_id(file: &git2::DiffFile<'_>) -> Option<ObjectId> {
-    (file.exists() && !file.id().is_zero()).then(|| file.id().into())
-}
-
 /// libgit2's `pathspec` drops a rename's old path before `paired_diff` sees it, so this
 /// diffs the whole tree and selects the delta afterwards. `Patch::from_diff` on that
 /// delta, never `Diff::foreach`, which generates every delta's patch text before it
@@ -153,6 +104,55 @@ fn entry_before_highlighting(
         .collect();
 
     Ok((file, sides))
+}
+
+fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDiff {
+    let (old, new) = (delta.old_file(), delta.new_file());
+    let (before, after) = (old.path_bytes(), new.path_bytes());
+
+    FileDiff {
+        path: display_git_path(after.or(before).unwrap_or_default()),
+        old_path: display_old_git_path(before.filter(|before| Some(*before) != after)),
+        status: Change::of(delta.status()),
+        untracked: delta.status() == git2::Delta::Untracked,
+        is_binary: old.is_binary() || new.is_binary(),
+        old_mode: side_mode(&old),
+        new_mode: side_mode(&new),
+        old_size: side_size(&old, repo),
+        new_size: side_size(&new, repo),
+        old_id: side_id(&old),
+        new_id: side_id(&new),
+        hidden_whitespace_changes: 0,
+        hunks: Vec::new(),
+    }
+}
+
+fn side_mode(file: &git2::DiffFile<'_>) -> Option<FileMode> {
+    if !file.exists() {
+        return None;
+    }
+
+    FileMode::of(file.mode())
+}
+
+/// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0
+/// on a side read from a tree. The object database knows it.
+fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> {
+    if !file.exists() {
+        return None;
+    }
+
+    if file.size() > 0 || file.id().is_zero() {
+        return Some(file.size());
+    }
+
+    let stored = repo.odb().and_then(|odb| odb.read_header(file.id()));
+
+    Some(stored.map_or(0, |(length, _)| widen::size(length)))
+}
+
+fn side_id(file: &git2::DiffFile<'_>) -> Option<ObjectId> {
+    (file.exists() && !file.id().is_zero()).then(|| file.id().into())
 }
 
 fn diff_hunk_of(hunk: Hunk, source: DiffSource) -> DiffHunk {

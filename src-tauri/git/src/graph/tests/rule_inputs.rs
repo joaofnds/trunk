@@ -10,12 +10,20 @@ use std::path::{Path, PathBuf};
 use crate::graph_input::{self, FixtureInput};
 use crate::graph_layout::{GraphCommit, GraphResult};
 
+pub(super) fn path(name: &str) -> PathBuf {
+    dir().join(format!("{name}.json"))
+}
+
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/rule-inputs")
 }
 
-pub(super) fn path(name: &str) -> PathBuf {
-    dir().join(format!("{name}.json"))
+/// The layout for `name`, from the same lane assignment and hydration a `GraphSnapshot` runs,
+/// but not through `graph::snapshot`: this skips `capture`/`apply_visibility` and lays out
+/// the fixture's own capture directly, by design (see "Two kinds of test" in
+/// `.claude/rules/commit-graph.md`).
+pub(super) fn walk(name: &str, offset: usize, limit: usize) -> GraphResult {
+    graph_input::layout(&read(name).capture.to_source(), offset, limit)
 }
 
 fn read(name: &str) -> FixtureInput {
@@ -28,14 +36,6 @@ fn read(name: &str) -> FixtureInput {
     });
 
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {}: {e}", file.display()))
-}
-
-/// The layout for `name`, from the same lane assignment and hydration a `GraphSnapshot` runs,
-/// but not through `graph::snapshot`: this skips `capture`/`apply_visibility` and lays out
-/// the fixture's own capture directly, by design (see "Two kinds of test" in
-/// `.claude/rules/commit-graph.md`).
-pub(super) fn walk(name: &str, offset: usize, limit: usize) -> GraphResult {
-    graph_input::layout(&read(name).capture.to_source(), offset, limit)
 }
 
 pub(super) fn commits(name: &str) -> Vec<GraphCommit> {

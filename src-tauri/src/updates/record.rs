@@ -24,6 +24,7 @@ pub(super) fn load(dir: &Path) -> Result<Record, TrunkError> {
             return Err(unusable(format!("Update state could not be read: {error}")));
         }
     };
+
     let metadata = file
         .metadata()
         .map_err(|error| unusable(format!("Update state could not be inspected: {error}")))?;

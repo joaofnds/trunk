@@ -106,6 +106,30 @@ const ARGUMENTS: &[(&str, Add)] = by_signature![
     usize,
 ];
 
+pub(super) fn written_from_the_rust_commands() -> String {
+    let arguments = arguments();
+    let mut written = HEADER.to_owned();
+    let imported: Vec<&str> = arguments.imported.iter().map(String::as_str).collect();
+    write!(
+        written,
+        "\nimport type {{ {} }} from \"./command-replies.js\";\n",
+        imported.join(", ")
+    )
+    .unwrap();
+    written.push_str(KIND);
+    for declaration in arguments.declarations.values() {
+        write!(written, "\nexport {declaration}\n").unwrap();
+    }
+
+    written.push_str("\nexport interface CommandArguments {\n");
+    for (command, sent) in sent_by_a_window(&arguments) {
+        writeln!(written, "\treadonly {command}: {sent};").unwrap();
+    }
+    written.push_str("}\n");
+
+    written
+}
+
 fn arguments() -> Types {
     let mut arguments =
         Types::naming(&[("Value", "unknown"), ("&str", "string")]).importing_from(replies());
@@ -114,13 +138,6 @@ fn arguments() -> Types {
     }
 
     arguments
-}
-
-fn filled_in(written: &str) -> bool {
-    let path = written.split('<').next().unwrap_or(written);
-    let name = path.rsplit("::").next().unwrap_or(path);
-
-    FILLED_IN.contains(&name)
 }
 
 fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String> {
@@ -140,6 +157,13 @@ fn sent(command: &str, parameters: &[Parameter], types: &Types) -> Option<String
         .collect();
 
     (!fields.is_empty()).then(|| format!("{{ {} }}", fields.join("; ")))
+}
+
+fn filled_in(written: &str) -> bool {
+    let path = written.split('<').next().unwrap_or(written);
+    let name = path.rsplit("::").next().unwrap_or(path);
+
+    FILLED_IN.contains(&name)
 }
 
 fn as_the_window_writes(parameter: &str) -> String {
@@ -165,28 +189,4 @@ fn sent_by_a_window(types: &Types) -> BTreeMap<&'static str, String> {
     sent.insert("prefs_set_tabs", read_only(&TabSave::inline(&types.config)));
 
     sent
-}
-
-pub(super) fn written_from_the_rust_commands() -> String {
-    let arguments = arguments();
-    let mut written = HEADER.to_owned();
-    let imported: Vec<&str> = arguments.imported.iter().map(String::as_str).collect();
-    write!(
-        written,
-        "\nimport type {{ {} }} from \"./command-replies.js\";\n",
-        imported.join(", ")
-    )
-    .unwrap();
-    written.push_str(KIND);
-    for declaration in arguments.declarations.values() {
-        write!(written, "\nexport {declaration}\n").unwrap();
-    }
-
-    written.push_str("\nexport interface CommandArguments {\n");
-    for (command, sent) in sent_by_a_window(&arguments) {
-        writeln!(written, "\treadonly {command}: {sent};").unwrap();
-    }
-    written.push_str("}\n");
-
-    written
 }

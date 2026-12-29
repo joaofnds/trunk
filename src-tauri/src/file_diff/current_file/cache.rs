@@ -32,6 +32,7 @@ impl CurrentSourceCache {
             }
             WorkingTreeFile::Text(bytes) => bytes,
         };
+
         let id = working_tree_id(repo, file_path, &bytes);
         if let Some(result) = self.matching(file_path, &bytes, id) {
             return Ok(result);

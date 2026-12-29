@@ -58,6 +58,10 @@ impl Cleaned<'_> {
     }
 }
 
+fn names_a_value(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError> {
+    Ok(matches!(attribute(repo, path, name)?, AttrValue::String(_)))
+}
+
 /// Read as libgit2's filters read attributes, from the working tree, then the index.
 fn attribute<'r>(
     repo: &'r Repository,
@@ -66,10 +70,6 @@ fn attribute<'r>(
 ) -> Result<AttrValue<'r>, TrunkError> {
     let value = repo.get_attr(path, name, AttrCheckFlags::FILE_THEN_INDEX)?;
     Ok(AttrValue::from_string(value))
-}
-
-fn names_a_value(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError> {
-    Ok(matches!(attribute(repo, path, name)?, AttrValue::String(_)))
 }
 
 fn is_set(repo: &Repository, path: &Path, name: &str) -> Result<bool, TrunkError> {

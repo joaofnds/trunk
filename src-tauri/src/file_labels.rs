@@ -114,6 +114,11 @@ struct Choices<R: Runtime> {
 }
 
 impl<R: Runtime> Choices<R> {
+    fn publish(&self, app: &AppHandle<R>, style: Style) {
+        self.mark(style);
+        FILE_LABEL_STYLE_CHANGED.emit(app, &style);
+    }
+
     fn mark(&self, style: Style) {
         if let Err(error) = self
             .filename
@@ -122,11 +127,6 @@ impl<R: Runtime> Choices<R> {
         {
             eprintln!("could not mark the selected file label style: {error}");
         }
-    }
-
-    fn publish(&self, app: &AppHandle<R>, style: Style) {
-        self.mark(style);
-        FILE_LABEL_STYLE_CHANGED.emit(app, &style);
     }
 
     fn restore(self: &Arc<Self>, app: &AppHandle<R>, saved: Style, cause: Restore) {
@@ -153,15 +153,6 @@ impl<R: Runtime> Choices<R> {
             eprintln!("could not schedule file label restore: {error}");
         }
     }
-}
-
-fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
-    data_folder::of(app)
-        .and_then(|dir| Style::load(&dir, &app.state::<Preferences>()))
-        .unwrap_or_else(|error| {
-            eprintln!("could not load file label style: {error}");
-            Style::default()
-        })
 }
 
 pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
@@ -211,6 +202,15 @@ pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
     });
 
     Ok(menu)
+}
+
+fn saved_style<R: Runtime>(app: &AppHandle<R>) -> Style {
+    data_folder::of(app)
+        .and_then(|dir| Style::load(&dir, &app.state::<Preferences>()))
+        .unwrap_or_else(|error| {
+            eprintln!("could not load file label style: {error}");
+            Style::default()
+        })
 }
 
 fn write_choices<R: Runtime>(app: &AppHandle<R>, choices: &Arc<Choices<R>>, mut save: Save) {

@@ -3,14 +3,6 @@ use std::path::Path;
 /// Set by `just command-types`, never by an ordinary test recipe.
 const WRITE_VAR: &str = "TRUNK_WRITE_COMMAND_TYPES";
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "`just command-types` asks for the files through it"
-)]
-fn write_requested() -> bool {
-    std::env::var_os(WRITE_VAR).is_some()
-}
-
 pub(super) struct GeneratedFile {
     pub(super) name: &'static str,
     pub(super) contents: String,
@@ -31,4 +23,12 @@ impl GeneratedFile {
             "src/lib/{name} no longer matches the Rust types: run `just command-types` and fix what stops compiling"
         );
     }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "`just command-types` asks for the files through it"
+)]
+fn write_requested() -> bool {
+    std::env::var_os(WRITE_VAR).is_some()
 }

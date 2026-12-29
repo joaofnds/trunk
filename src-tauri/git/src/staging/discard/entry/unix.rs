@@ -21,6 +21,36 @@ impl Entry<'_> {
         self.discard_with(repo, Some(blob), || Ok(()))
     }
 
+    pub(in crate::staging::discard) fn discard_with(
+        &self,
+        repo: &Repository,
+        blob: Option<[u8; 32]>,
+        install: impl FnOnce() -> io::Result<()>,
+    ) -> Result<(), TrunkError> {
+        let (private, saved) = self.displace().map_err(failed)?;
+        let original = OsStr::new("original");
+        let result = self
+            .verify_isolated(repo, &private, original, blob)
+            .and_then(|()| install().map_err(failed))
+            .and_then(|()| remove_original(&private, original).map_err(failed));
+        if let Err(error) = &result
+            && move_without_replacing(&private, original, &self.parent, self.name).is_err()
+        {
+            return Err(TrunkError::new(
+                Code::LineApplyFailed,
+                format!(
+                    "{} The displaced file is preserved at {}.",
+                    error.message,
+                    saved.display()
+                ),
+            ));
+        }
+
+        private.remove_open_dir().map_err(failed)?;
+
+        result
+    }
+
     fn displace(&self) -> io::Result<(Dir, PathBuf)> {
         let key = Oid::hash_object(ObjectType::Blob, self.name.as_encoded_bytes())
             .map_err(io::Error::other)?;
@@ -52,36 +82,6 @@ impl Entry<'_> {
         }
 
         Ok((private, saved))
-    }
-
-    pub(in crate::staging::discard) fn discard_with(
-        &self,
-        repo: &Repository,
-        blob: Option<[u8; 32]>,
-        install: impl FnOnce() -> io::Result<()>,
-    ) -> Result<(), TrunkError> {
-        let (private, saved) = self.displace().map_err(failed)?;
-        let original = OsStr::new("original");
-        let result = self
-            .verify_isolated(repo, &private, original, blob)
-            .and_then(|()| install().map_err(failed))
-            .and_then(|()| remove_original(&private, original).map_err(failed));
-        if let Err(error) = &result
-            && move_without_replacing(&private, original, &self.parent, self.name).is_err()
-        {
-            return Err(TrunkError::new(
-                Code::LineApplyFailed,
-                format!(
-                    "{} The displaced file is preserved at {}.",
-                    error.message,
-                    saved.display()
-                ),
-            ));
-        }
-
-        private.remove_open_dir().map_err(failed)?;
-
-        result
     }
 
     fn isolate(&self, private: &Dir, original: &OsStr) -> io::Result<()> {
@@ -144,6 +144,7 @@ fn remove_original(private: &Dir, original: &OsStr) -> io::Result<()> {
         Err(error) if error.raw_os_error() == Some(libc::EINVAL) => {}
         result => return result,
     }
+
     private.remove_file(original)
 }
 

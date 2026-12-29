@@ -55,11 +55,6 @@ pub(super) fn a_rebuild_in_the_current_session<'a>(
     })
 }
 
-fn assert_waiting(queued: &mut Queued<'_>) {
-    let mut context = Context::from_waker(Waker::noop());
-    assert!(matches!(queued.as_mut().poll(&mut context), Poll::Pending));
-}
-
 pub(super) type Queue =
     for<'a> fn(&'a PublishedGraphs, &'a RefVisibilityState, &Arc<AtomicBool>) -> Queued<'a>;
 
@@ -79,6 +74,11 @@ pub(super) fn assert_the_running_capture_is_published_first(queue: Queue) {
         "the queued rebuild discarded the capture already in flight"
     );
     assert!(cache.snapshot(&REPO).unwrap().layout().commits.is_empty());
+}
+
+fn assert_waiting(queued: &mut Queued<'_>) {
+    let mut context = Context::from_waker(Waker::noop());
+    assert!(matches!(queued.as_mut().poll(&mut context), Poll::Pending));
 }
 
 pub(super) fn assert_reopening_drops_the_queued_rebuild(queue: Queue) {

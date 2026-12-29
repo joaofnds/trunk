@@ -68,6 +68,7 @@ pub(super) fn has_url_scheme(url: &str) -> bool {
         Some(c) if c.is_ascii_alphabetic() => {}
         _ => return false,
     }
+
     for c in chars {
         if c == ':' {
             return true;

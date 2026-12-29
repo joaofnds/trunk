@@ -125,6 +125,7 @@ impl Admissions {
             Ok(accepted) => accepted,
             Err(refused) => return self.refuse(connection, refused).await,
         };
+
         if connection.write_all(accepted.as_bytes()).await.is_err() {
             return;
         }
@@ -188,6 +189,7 @@ impl Admissions {
                 });
             }
         }
+
         let room = self.sessions.room(admission.sessions_at_once)?;
 
         Ok((accepted, room))

@@ -39,6 +39,18 @@ enum Param {
 }
 
 impl Param {
+    /// `&` is `&amp;` once the URL is an HTML attribute, so both are accepted.
+    fn blanked_in(self, url: &str) -> Option<String> {
+        let name = self.name();
+        let value_at = [format!("&amp;{name}="), format!("&{name}=")]
+            .iter()
+            .find_map(|separator| Some(url.find(separator)? + separator.len()))?;
+        let (before, rest) = url.split_at(value_at);
+        let (value, after) = rest.split_at(rest.find('&').unwrap_or(rest.len()));
+
+        Some(format!("{before}{}{after}", self.kept(value)))
+    }
+
     const fn name(self) -> &'static str {
         match self {
             Self::Rev => "rev",
@@ -51,17 +63,5 @@ impl Param {
             Self::Rev => "",
             Self::Path => value.rsplit("%2F").next().unwrap_or(value),
         }
-    }
-
-    /// `&` is `&amp;` once the URL is an HTML attribute, so both are accepted.
-    fn blanked_in(self, url: &str) -> Option<String> {
-        let name = self.name();
-        let value_at = [format!("&amp;{name}="), format!("&{name}=")]
-            .iter()
-            .find_map(|separator| Some(url.find(separator)? + separator.len()))?;
-        let (before, rest) = url.split_at(value_at);
-        let (value, after) = rest.split_at(rest.find('&').unwrap_or(rest.len()));
-
-        Some(format!("{before}{}{after}", self.kept(value)))
     }
 }

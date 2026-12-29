@@ -68,6 +68,17 @@ impl DeltaNotAnswering {
         }
     }
 
+    pub(super) fn answer(&self, command: &str) -> Answer {
+        let (answered, answers) = mpsc::channel();
+
+        self.machines
+            .send(request(command), self.telling(), move |answer| {
+                answered.send(answer).unwrap();
+            });
+
+        answers.recv().unwrap()
+    }
+
     fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
         let told = Arc::clone(&self.told);
 
@@ -79,17 +90,6 @@ impl DeltaNotAnswering {
             };
             told.lock().unwrap().push(carried);
         }
-    }
-
-    pub(super) fn answer(&self, command: &str) -> Answer {
-        let (answered, answers) = mpsc::channel();
-
-        self.machines
-            .send(request(command), self.telling(), move |answer| {
-                answered.send(answer).unwrap();
-            });
-
-        answers.recv().unwrap()
     }
 
     pub(super) fn its_end_is_acted_on(&self) {

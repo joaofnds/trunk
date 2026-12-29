@@ -62,6 +62,7 @@ async fn into_session(mut stream: SplitStream<WebSocketStream<TcpStream>>, mut i
             Message::Close(_) => break,
             Message::Ping(_) | Message::Pong(_) | Message::Frame(_) => continue,
         };
+
         if input.write_all(&bytes).await.is_err() {
             break;
         }
@@ -78,6 +79,7 @@ async fn from_session(
             Ok(0) | Err(_) => break,
             Ok(read) => read,
         };
+
         if sink
             .send(Message::Binary(chunk[..read].to_vec().into()))
             .await

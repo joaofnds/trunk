@@ -108,15 +108,15 @@ impl Graph {
         self.view = view;
     }
 
+    pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
+        self.view.select(self.place().moved(motion, page));
+    }
+
     const fn place(&self) -> Place {
         Place {
             index: self.row(),
             count: self.row_count(),
         }
-    }
-
-    pub(super) fn move_by(&mut self, motion: Motion, page: usize) {
-        self.view.select(self.place().moved(motion, page));
     }
 
     pub(super) fn select_commit(&mut self, oid: CommitId) -> bool {

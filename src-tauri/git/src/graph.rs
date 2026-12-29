@@ -147,6 +147,7 @@ fn walk_tips(
                 Err(error) if skipped(&error) => continue,
                 Err(error) => return Err(error.into()),
             };
+
             let Some(target) = target else { continue };
 
             // A ref naming an object the repository lacks fails the walk, as it fails

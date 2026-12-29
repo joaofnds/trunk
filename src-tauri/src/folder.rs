@@ -26,6 +26,7 @@ impl Folder {
                 ));
             }
         };
+
         let unread = |failed: std::io::Error| unreadable(&spelled.to_string_lossy(), &failed);
         let folder = spelled.canonicalize().map_err(unread)?;
         let read = std::fs::read_dir(&folder).map_err(unread)?;

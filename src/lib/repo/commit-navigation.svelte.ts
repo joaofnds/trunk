@@ -128,6 +128,7 @@ export class CommitNavigation implements GraphSelection {
 			if (isCurrent()) reportErrorToast(e, `Could not go to ${name}`);
 			return;
 		}
+
 		if (!isCurrent()) return;
 
 		await this.jumpTo(oid);

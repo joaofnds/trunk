@@ -62,6 +62,7 @@ pub(super) fn sides_with_text<'a>(
             mode if file_mode::is_submodule(mode) => "a submodule",
             _ => "not a file",
         };
+
         return Err(TrunkError::new(
             Code::LinkConflict,
             format!("{file_path} is {kind} on one side"),

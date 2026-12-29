@@ -66,17 +66,6 @@ struct Sources<'a> {
 }
 
 impl Sources<'_> {
-    /// A Context line falls back to the old side only when the whole new side is
-    /// unavailable. One line that disagrees with its side's content gets no tokens.
-    fn line_shown_by(&self, line: &DiffLine) -> Option<SourceLine> {
-        match line.origin {
-            Origin::Add => line.new_lineno.map(SourceLine::New),
-            Origin::Context if self.new.is_some() => line.new_lineno.map(SourceLine::New),
-            Origin::Delete | Origin::Context => line.old_lineno.map(SourceLine::Old),
-            Origin::NoNewline => None,
-        }
-    }
-
     fn highlight(
         &self,
         hunks: &[DiffHunk],
@@ -104,6 +93,17 @@ impl Sources<'_> {
             .into_iter()
             .flatten()
             .collect()
+    }
+
+    /// A Context line falls back to the old side only when the whole new side is
+    /// unavailable. One line that disagrees with its side's content gets no tokens.
+    fn line_shown_by(&self, line: &DiffLine) -> Option<SourceLine> {
+        match line.origin {
+            Origin::Add => line.new_lineno.map(SourceLine::New),
+            Origin::Context if self.new.is_some() => line.new_lineno.map(SourceLine::New),
+            Origin::Delete | Origin::Context => line.old_lineno.map(SourceLine::Old),
+            Origin::NoNewline => None,
+        }
     }
 }
 

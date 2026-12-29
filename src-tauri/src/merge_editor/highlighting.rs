@@ -49,6 +49,17 @@ impl Pane {
         }
     }
 
+    fn region(&mut self, lines: &[String], words: &[Vec<WordSpan>]) {
+        if self.parser.is_none() && words.is_empty() {
+            self.number += lines.len();
+            return;
+        }
+
+        for (i, line) in lines.iter().enumerate() {
+            self.line(line, words.get(i).map_or(&[], Vec::as_slice));
+        }
+    }
+
     fn line(&mut self, line: &str, words: &[WordSpan]) {
         self.number += 1;
         if self.number > MAX_LINES || line.len() > self.remaining_bytes {
@@ -64,17 +75,6 @@ impl Pane {
 
         self.spans
             .insert(self.number, syntax::spans_of(line, &tokens, words));
-    }
-
-    fn region(&mut self, lines: &[String], words: &[Vec<WordSpan>]) {
-        if self.parser.is_none() && words.is_empty() {
-            self.number += lines.len();
-            return;
-        }
-
-        for (i, line) in lines.iter().enumerate() {
-            self.line(line, words.get(i).map_or(&[], Vec::as_slice));
-        }
     }
 }
 

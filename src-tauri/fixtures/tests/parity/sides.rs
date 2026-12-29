@@ -8,29 +8,6 @@ use super::FIXTURE;
 use super::git_cli::GitCli;
 use super::verbs::Build;
 
-fn repositories_of(root: &Path, side: &str) -> Vec<String> {
-    let remotes = match std::fs::read_dir(root.join(format!("{side}.remotes"))) {
-        Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![side.to_owned()],
-        Err(e) => panic!("list {side}.remotes: {e}"),
-    };
-    let mut bare: Vec<String> = remotes
-        .map(|entry| {
-            let file = entry.unwrap().file_name();
-            format!("{side}.remotes/{}", file.to_str().unwrap())
-        })
-        .collect();
-    bare.sort();
-    let mut paths = vec![side.to_owned()];
-    paths.extend(bare);
-
-    paths
-}
-
-fn as_strs(paths: &[String]) -> Vec<&str> {
-    paths.iter().map(String::as_str).collect()
-}
-
 pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &str) {
     let git_paths = repositories_of(root, git_side);
     let repo_paths = repositories_of(root, repo_side);
@@ -61,6 +38,30 @@ pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &s
         }
         panic!("{report}");
     }
+}
+
+fn repositories_of(root: &Path, side: &str) -> Vec<String> {
+    let remotes = match std::fs::read_dir(root.join(format!("{side}.remotes"))) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![side.to_owned()],
+        Err(e) => panic!("list {side}.remotes: {e}"),
+    };
+
+    let mut bare: Vec<String> = remotes
+        .map(|entry| {
+            let file = entry.unwrap().file_name();
+            format!("{side}.remotes/{}", file.to_str().unwrap())
+        })
+        .collect();
+    bare.sort();
+    let mut paths = vec![side.to_owned()];
+    paths.extend(bare);
+
+    paths
+}
+
+fn as_strs(paths: &[String]) -> Vec<&str> {
+    paths.iter().map(String::as_str).collect()
 }
 
 pub(crate) fn build_both(root: &Path, scenario: fn(&mut dyn Build)) {

@@ -60,6 +60,7 @@ fn write(path: &Path, at: SystemTime, reason: &str) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
         Err(error) => return Err(error),
     };
+
     let at = at.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let newest = format!("{at} {}", cut(&reason.replace('\n', " ")));
     let lines: Vec<&str> = log.lines().chain([newest.as_str()]).collect();

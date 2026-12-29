@@ -6,6 +6,14 @@ use crate::markdown::blocks::{Block, extract_blocks};
 use crate::markdown::document::Document;
 use crate::repo_path::fixture::REPO;
 
+pub(super) fn counterparts_of(before: &str, after: &str) -> Vec<(usize, usize)> {
+    counterparts(
+        &LineDiff::new(before, after),
+        &blocks_of(before),
+        &blocks_of(after),
+    )
+}
+
 fn blocks_of(markdown: &str) -> Vec<Block> {
     extract_blocks(
         markdown,
@@ -14,13 +22,5 @@ fn blocks_of(markdown: &str) -> Vec<Block> {
             path: "d.md",
             rev: &RevSpec::Head,
         },
-    )
-}
-
-pub(super) fn counterparts_of(before: &str, after: &str) -> Vec<(usize, usize)> {
-    counterparts(
-        &LineDiff::new(before, after),
-        &blocks_of(before),
-        &blocks_of(after),
     )
 }

@@ -39,14 +39,6 @@ pub(super) struct Connection {
 }
 
 impl Connection {
-    fn over(link: Link, ended: Value, max_request_bytes: usize) -> Self {
-        Self {
-            link: Arc::new(link),
-            max_request_bytes,
-            ended,
-        }
-    }
-
     /// `when_ended` is called once, after the stream is let go of.
     ///
     /// The first message is waited for only until `deadline` gives the try up, and the
@@ -106,6 +98,14 @@ impl Connection {
         })?;
 
         Ok(connection)
+    }
+
+    fn over(link: Link, ended: Value, max_request_bytes: usize) -> Self {
+        Self {
+            link: Arc::new(link),
+            max_request_bytes,
+            ended,
+        }
     }
 
     /// The beats stop when what this returns is dropped.

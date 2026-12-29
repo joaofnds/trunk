@@ -10,6 +10,10 @@ use super::{
 use crate::repo_changed::REPO_CHANGED;
 use crate::state::REVIEWS_CHANGED;
 
+pub(crate) fn reconnect<R: Runtime>(app: &AppHandle<R>, machine: &str) {
+    app.state::<Machines>().reconnect(machine, telling(app));
+}
+
 fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
     let window = app.clone();
 
@@ -18,10 +22,6 @@ fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 's
         Notice::Reviews => REVIEWS_CHANGED.emit(&window, &None),
         Notice::Machine(link) => MACHINE_CONNECTION_CHANGED.emit(&window, &link),
     }
-}
-
-pub(crate) fn reconnect<R: Runtime>(app: &AppHandle<R>, machine: &str) {
-    app.state::<Machines>().reconnect(machine, telling(app));
 }
 
 /// `None` when the URL names a repository on this machine. It waits for the bytes, so it

@@ -36,6 +36,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
     #[expect(clippy::disallowed_methods, reason = "this example starts here")]
     let environment = Environment::of_this_process();
     app.glyphs = terminal::from_env(|name| environment.text(name)).unwrap_or(Glyphs::Box);

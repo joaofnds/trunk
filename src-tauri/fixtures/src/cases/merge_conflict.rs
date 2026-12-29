@@ -35,56 +35,12 @@ export const THEME = \"dark\";
 export const DENSITY = \"comfortable\";
 ";
 
-fn replace_once(repo: &mut Repo, rel: &str, old: &str, new: &str) {
-    let text = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
-    assert!(
-        text.matches(old).count() == 1,
-        "{rel}: pattern not unique or missing: {old:?}"
-    );
-    repo.write(rel, &text.replace(old, new));
-}
-
 struct Settings<'a> {
     version: &'a str,
     timeout: &'a str,
     retries: &'a str,
     theme: &'a str,
     density: &'a str,
-}
-
-fn retune(repo: &mut Repo, settings: &Settings<'_>) {
-    let Settings {
-        version,
-        timeout,
-        retries,
-        theme,
-        density,
-    } = settings;
-    let edits = [
-        (
-            "export const VERSION = \"1.0.0\";",
-            format!("export const VERSION = \"{version}\";"),
-        ),
-        (
-            "export const TIMEOUT_MS = 1000;",
-            format!("export const TIMEOUT_MS = {timeout};"),
-        ),
-        (
-            "export const RETRIES = 3;",
-            format!("export const RETRIES = {retries};"),
-        ),
-        (
-            "export const THEME = \"dark\";",
-            format!("export const THEME = \"{theme}\";"),
-        ),
-        (
-            "export const DENSITY = \"comfortable\";",
-            format!("export const DENSITY = \"{density}\";"),
-        ),
-    ];
-    for (old, new) in edits {
-        replace_once(repo, "settings.ts", old, &new);
-    }
 }
 
 fn build(out: &Path) {
@@ -135,6 +91,50 @@ fn build(out: &Path) {
     let conflicts = repo.conflicted_paths().len();
 
     repo.write("SCENARIO.md", &scenario(conflicts));
+}
+
+fn retune(repo: &mut Repo, settings: &Settings<'_>) {
+    let Settings {
+        version,
+        timeout,
+        retries,
+        theme,
+        density,
+    } = settings;
+    let edits = [
+        (
+            "export const VERSION = \"1.0.0\";",
+            format!("export const VERSION = \"{version}\";"),
+        ),
+        (
+            "export const TIMEOUT_MS = 1000;",
+            format!("export const TIMEOUT_MS = {timeout};"),
+        ),
+        (
+            "export const RETRIES = 3;",
+            format!("export const RETRIES = {retries};"),
+        ),
+        (
+            "export const THEME = \"dark\";",
+            format!("export const THEME = \"{theme}\";"),
+        ),
+        (
+            "export const DENSITY = \"comfortable\";",
+            format!("export const DENSITY = \"{density}\";"),
+        ),
+    ];
+    for (old, new) in edits {
+        replace_once(repo, "settings.ts", old, &new);
+    }
+}
+
+fn replace_once(repo: &mut Repo, rel: &str, old: &str, new: &str) {
+    let text = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
+    assert!(
+        text.matches(old).count() == 1,
+        "{rel}: pattern not unique or missing: {old:?}"
+    );
+    repo.write(rel, &text.replace(old, new));
 }
 
 fn scenario(conflicts: usize) -> String {

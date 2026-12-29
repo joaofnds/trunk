@@ -25,6 +25,44 @@ pub const CASE: Case = Case {
     build,
 };
 
+fn build(out: &Path) {
+    build_01(out);
+    build_02(out);
+    build_03(out);
+    build_04(out);
+    build_05(out);
+    build_06(out);
+    build_07(out);
+    build_08(out);
+    build_09(out);
+    build_10(out);
+    build_11(out);
+    build_12(out);
+    build_13(out);
+    build_14(out);
+}
+
+fn build_01(out: &Path) {
+    let mut repo = init_repo(out, "01-octopus-merge");
+    commit(&mut repo, 1, "base one");
+    checkout_new(&mut repo, "topic-a", None);
+    commit(&mut repo, 2, "topic a one");
+    repo.checkout("main");
+    checkout_new(&mut repo, "topic-b", None);
+    commit(&mut repo, 3, "topic b one");
+    repo.checkout("main");
+    checkout_new(&mut repo, "topic-c", None);
+    commit(&mut repo, 4, "topic c one");
+    repo.checkout("main");
+    commit(&mut repo, 5, "main two");
+    merge(
+        &mut repo,
+        6,
+        "octopus three topics",
+        &["topic-a", "topic-b", "topic-c"],
+    );
+}
+
 fn init_repo(out: &Path, name: &str) -> Repo {
     let mut repo = Repo::init(&out.join("graph-merges").join(name), "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
@@ -51,27 +89,6 @@ fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
 
 fn merge(repo: &mut Repo, on: i64, msg: &str, heads: &[&str]) {
     repo.merge(QA_FIXTURE.on_day(on), msg, heads);
-}
-
-fn build_01(out: &Path) {
-    let mut repo = init_repo(out, "01-octopus-merge");
-    commit(&mut repo, 1, "base one");
-    checkout_new(&mut repo, "topic-a", None);
-    commit(&mut repo, 2, "topic a one");
-    repo.checkout("main");
-    checkout_new(&mut repo, "topic-b", None);
-    commit(&mut repo, 3, "topic b one");
-    repo.checkout("main");
-    checkout_new(&mut repo, "topic-c", None);
-    commit(&mut repo, 4, "topic c one");
-    repo.checkout("main");
-    commit(&mut repo, 5, "main two");
-    merge(
-        &mut repo,
-        6,
-        "octopus three topics",
-        &["topic-a", "topic-b", "topic-c"],
-    );
 }
 
 fn build_02(out: &Path) {
@@ -257,21 +274,4 @@ fn build_14(out: &Path) {
     commit(&mut repo, 5, "orphan root");
     commit(&mut repo, 30, "orphan tip");
     repo.checkout("main");
-}
-
-fn build(out: &Path) {
-    build_01(out);
-    build_02(out);
-    build_03(out);
-    build_04(out);
-    build_05(out);
-    build_06(out);
-    build_07(out);
-    build_08(out);
-    build_09(out);
-    build_10(out);
-    build_11(out);
-    build_12(out);
-    build_13(out);
-    build_14(out);
 }

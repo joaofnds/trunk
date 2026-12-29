@@ -7,14 +7,14 @@ impl GeneratedTexts {
         Self(SeededRandom::from_seed(seed))
     }
 
+    pub(super) fn text(&mut self) -> Vec<&'static str> {
+        (0..self.0.below(12)).map(|_| self.line()).collect()
+    }
+
     fn line(&mut self) -> &'static str {
         [
             "a\n", "b\n", "c\n", "  a\n", "a  \n", "\tb\n", "d\n", "}\n", "\n",
         ][self.0.below(9)]
-    }
-
-    pub(super) fn text(&mut self) -> Vec<&'static str> {
-        (0..self.0.below(12)).map(|_| self.line()).collect()
     }
 
     pub(super) fn edited(&mut self, lines: &[&'static str]) -> Vec<&'static str> {

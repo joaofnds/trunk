@@ -77,6 +77,7 @@ impl RemoteChecks<'_> {
                 return Err(Halt::RefsUnreadable { code });
             }
         };
+
         let answered = self.fetch(remote).await;
         let changed = self.refs().await.is_ok_and(|after| after != before);
         let found = if changed {

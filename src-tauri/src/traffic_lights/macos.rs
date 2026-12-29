@@ -30,10 +30,6 @@ pub(crate) fn set_zoom(zoom: f64) {
     ZOOM_BITS.store(zoom.to_bits(), Ordering::Relaxed);
 }
 
-fn bar_height() -> f64 {
-    BAR_HEIGHT * f64::from_bits(ZOOM_BITS.load(Ordering::Relaxed))
-}
-
 /// `ns_window` is the pointer from Tauri's `WebviewWindow`/`Window::ns_window()`.
 pub(crate) fn reposition(ns_window: *mut c_void) {
     let ptr = ns_window.cast::<NSWindow>();
@@ -49,6 +45,10 @@ pub(crate) fn reposition(ns_window: *mut c_void) {
     };
 
     inset(&window, bar_height());
+}
+
+fn bar_height() -> f64 {
+    BAR_HEIGHT * f64::from_bits(ZOOM_BITS.load(Ordering::Relaxed))
 }
 
 /// Runs inside `AppKit`'s resize pass, so the buttons never flash to their default

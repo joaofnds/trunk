@@ -32,31 +32,33 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn init_repo(out: &Path, name: &str) -> Repo {
-    let mut repo = Repo::init(&out.join("stash-lanes").join(name), "main", QA_FIXTURE);
-    repo.config("commit.gpgsign", "false");
-
-    repo
+fn build(out: &Path) {
+    build_01_clean_inline(out);
+    build_02_dirty_tracked(out);
+    build_03_dirty_untracked(out);
+    build_04_dirty_staged(out);
+    build_05_dirty_conflicted(out);
+    build_06_ignored_stays_inline(out);
+    build_07_multi_stash_clean(out);
+    build_08_multi_stash_dirty(out);
+    build_09_topic_above_parent(out);
+    build_10_topic_below_parent(out);
+    build_11_stash_parent_mid_chain(out);
+    build_12_orphan_stash(out);
+    build_13_detached_head(out);
+    build_14_merge_tip(out);
+    build_15_backdated_stash(out);
+    build_16_bare_repo(out);
+    build_17_no_stash_dirty(out);
+    build_18_many_files(out);
+    build_19_two_backdated(out);
+    build_20_stash_on_stash(out);
+    build_21_tagged_stash(out);
+    std::fs::write(out.join("stash-lanes").join("README.md"), README).expect("write the README");
 }
 
-fn echo(repo: &mut Repo, rel: &str, text: &str) {
-    repo.write(rel, &format!("{text}\n"));
-}
-
-fn append(repo: &mut Repo, rel: &str, text: &str) {
-    let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
-    content.push_str(text);
-    content.push('\n');
-    repo.write(rel, &content);
-}
-
-fn commit(repo: &mut Repo, on: i64, msg: &str) {
-    repo.add_all();
-    repo.commit(QA_FIXTURE.on_day(on), msg);
-}
-
-fn stash(repo: &mut Repo, on: i64, msg: &str) {
-    repo.stash(QA_FIXTURE.on_day(on), msg);
+fn build_01_clean_inline(out: &Path) {
+    linear_with_stash(out, "01-clean-inline");
 }
 
 fn linear_with_stash(out: &Path, name: &str) -> Repo {
@@ -73,13 +75,36 @@ fn linear_with_stash(out: &Path, name: &str) -> Repo {
     repo
 }
 
-fn build_01_clean_inline(out: &Path) {
-    linear_with_stash(out, "01-clean-inline");
+fn init_repo(out: &Path, name: &str) -> Repo {
+    let mut repo = Repo::init(&out.join("stash-lanes").join(name), "main", QA_FIXTURE);
+    repo.config("commit.gpgsign", "false");
+
+    repo
+}
+
+fn echo(repo: &mut Repo, rel: &str, text: &str) {
+    repo.write(rel, &format!("{text}\n"));
+}
+
+fn commit(repo: &mut Repo, on: i64, msg: &str) {
+    repo.add_all();
+    repo.commit(QA_FIXTURE.on_day(on), msg);
+}
+
+fn stash(repo: &mut Repo, on: i64, msg: &str) {
+    repo.stash(QA_FIXTURE.on_day(on), msg);
 }
 
 fn build_02_dirty_tracked(out: &Path) {
     let mut repo = linear_with_stash(out, "02-dirty-tracked");
     append(&mut repo, "notes.txt", "notes v3 — uncommitted");
+}
+
+fn append(repo: &mut Repo, rel: &str, text: &str) {
+    let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
+    content.push_str(text);
+    content.push('\n');
+    repo.write(rel, &content);
 }
 
 fn build_03_dirty_untracked(out: &Path) {
@@ -298,31 +323,6 @@ fn build_21_tagged_stash(out: &Path) {
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 1, "stash dated before its parent");
     repo.tag("keep", "refs/stash");
-}
-
-fn build(out: &Path) {
-    build_01_clean_inline(out);
-    build_02_dirty_tracked(out);
-    build_03_dirty_untracked(out);
-    build_04_dirty_staged(out);
-    build_05_dirty_conflicted(out);
-    build_06_ignored_stays_inline(out);
-    build_07_multi_stash_clean(out);
-    build_08_multi_stash_dirty(out);
-    build_09_topic_above_parent(out);
-    build_10_topic_below_parent(out);
-    build_11_stash_parent_mid_chain(out);
-    build_12_orphan_stash(out);
-    build_13_detached_head(out);
-    build_14_merge_tip(out);
-    build_15_backdated_stash(out);
-    build_16_bare_repo(out);
-    build_17_no_stash_dirty(out);
-    build_18_many_files(out);
-    build_19_two_backdated(out);
-    build_20_stash_on_stash(out);
-    build_21_tagged_stash(out);
-    std::fs::write(out.join("stash-lanes").join("README.md"), README).expect("write the README");
 }
 
 const README: &str = r#"# Stash-vs-WIP lane placement — QA fixtures

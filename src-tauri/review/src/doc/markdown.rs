@@ -1,5 +1,9 @@
 use std::fmt::Write;
 
+pub(super) fn fence_length(body: &str) -> usize {
+    std::cmp::max(3, longest_backtick_run(body) + 1)
+}
+
 /// The delimiter around some code has to be longer than any run of backticks in it
 /// (`CommonMark` §4.5 for a block, §6.1 for a span).
 fn longest_backtick_run(s: &str) -> usize {
@@ -15,10 +19,6 @@ fn longest_backtick_run(s: &str) -> usize {
     }
 
     longest
-}
-
-pub(super) fn fence_length(body: &str) -> usize {
-    std::cmp::max(3, longest_backtick_run(body) + 1)
 }
 
 pub(super) fn fence_language(file_path: &str) -> &'static str {

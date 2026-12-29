@@ -219,6 +219,7 @@ export function waitFor<T>(
 				reject(error);
 				return;
 			}
+
 			if (!value) return;
 
 			observer.disconnect();

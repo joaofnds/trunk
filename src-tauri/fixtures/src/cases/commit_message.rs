@@ -16,24 +16,12 @@ pub const CASE: Case = Case {
     build,
 };
 
-fn fixture_repo(out: &Path, name: &str) -> Repo {
-    let mut repo = Repo::init(&out.join(name), "main", FIXTURE);
-    repo.config("commit.gpgsign", "false");
-
-    repo
-}
-
-fn fixture_write(repo: &mut Repo, rel: &str, content: &str) {
-    repo.write(rel, &format!("{content}\n"));
-}
-
-fn fixture_scenario(repo: &mut Repo, text: &str) {
-    repo.write("SCENARIO.md", &format!("{text}\n"));
-}
-
-fn fixture_commit(repo: &mut Repo, on: i64, msg: &str) {
-    repo.add_all();
-    repo.commit(FIXTURE.on_day(on), msg);
+fn build(out: &Path) {
+    build_01_nonff_merge(out);
+    build_02_ff_merge(out);
+    build_03_conflict_merge(out);
+    build_04_revert(out);
+    build_05_empty_message_abort(out);
 }
 
 fn build_01_nonff_merge(out: &Path) {
@@ -60,6 +48,26 @@ Steps in Trunk (open this folder), on branch `main`:
     fixture_write(&mut repo, "feature-only.txt", "added on feature");
     fixture_commit(&mut repo, 2, "F1 (feature): add feature-only.txt");
     repo.checkout("main");
+}
+
+fn fixture_repo(out: &Path, name: &str) -> Repo {
+    let mut repo = Repo::init(&out.join(name), "main", FIXTURE);
+    repo.config("commit.gpgsign", "false");
+
+    repo
+}
+
+fn fixture_write(repo: &mut Repo, rel: &str, content: &str) {
+    repo.write(rel, &format!("{content}\n"));
+}
+
+fn fixture_scenario(repo: &mut Repo, text: &str) {
+    repo.write("SCENARIO.md", &format!("{text}\n"));
+}
+
+fn fixture_commit(repo: &mut Repo, on: i64, msg: &str) {
+    repo.add_all();
+    repo.commit(FIXTURE.on_day(on), msg);
 }
 
 fn build_02_ff_merge(out: &Path) {
@@ -173,12 +181,4 @@ Rebuild between A and B with `just fixtures 01-commit-message`.",
     fixture_write(&mut repo, "feature-only.txt", "added on feature");
     fixture_commit(&mut repo, 3, "F1 (feature): add feature-only.txt");
     repo.checkout("main");
-}
-
-fn build(out: &Path) {
-    build_01_nonff_merge(out);
-    build_02_ff_merge(out);
-    build_03_conflict_merge(out);
-    build_04_revert(out);
-    build_05_empty_message_abort(out);
 }

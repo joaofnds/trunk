@@ -91,13 +91,6 @@ impl RemoteOps {
         self.reserve(target, OperationKind::Foreground)
     }
 
-    fn holder(&self, target: RemoteTarget<'_>) -> Option<OperationKind> {
-        self.operations
-            .values()
-            .find(|operation| operation.common == target.common)
-            .map(|operation| operation.kind)
-    }
-
     fn reserve(
         &mut self,
         target: RemoteTarget<'_>,
@@ -120,6 +113,13 @@ impl RemoteOps {
         );
 
         Ok(self.sequence)
+    }
+
+    fn holder(&self, target: RemoteTarget<'_>) -> Option<OperationKind> {
+        self.operations
+            .values()
+            .find(|operation| operation.common == target.common)
+            .map(|operation| operation.kind)
     }
 
     /// A user operation still waiting for a background fetch is the one cancelled, and the
@@ -183,21 +183,6 @@ impl RemoteOps {
         }
     }
 
-    fn wait(&mut self, target: RemoteTarget<'_>) -> u64 {
-        self.sequence += 1;
-        self.waiters.insert(
-            self.sequence,
-            Waiter {
-                path: target.path.clone(),
-                common: target.common.to_path_buf(),
-                cancelled: false,
-            },
-        );
-        self.changed.notify_waiters();
-
-        self.sequence
-    }
-
     fn admit_foreground(
         &mut self,
         target: RemoteTarget<'_>,
@@ -222,6 +207,21 @@ impl RemoteOps {
             }
             Some(OperationKind::Background) => Ok(Admission::StillQueued),
         }
+    }
+
+    fn wait(&mut self, target: RemoteTarget<'_>) -> u64 {
+        self.sequence += 1;
+        self.waiters.insert(
+            self.sequence,
+            Waiter {
+                path: target.path.clone(),
+                common: target.common.to_path_buf(),
+                cancelled: false,
+            },
+        );
+        self.changed.notify_waiters();
+
+        self.sequence
     }
 
     fn stop_waiting(&mut self, id: u64) {

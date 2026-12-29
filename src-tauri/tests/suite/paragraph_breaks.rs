@@ -26,6 +26,12 @@ finds! {
         "let Some(a) = b else {\nreturn;\n};\nwrite();" gives [4];
     a_block_that_ends_by_leaving:
         "if shut {\nclose();\nbreak;\n}\nwrite();" gives [5];
+    a_match_with_an_arm_that_leaves:
+        "match a {\nb => c(),\n_ => return,\n}\nwrite();" gives [5];
+    a_match_with_an_arm_whose_block_leaves:
+        "match a {\nb => c(),\n_ => {\nclose();\nreturn;\n}\n}\nwrite();" gives [8];
+    a_value_from_a_match_with_an_arm_that_leaves:
+        "let a = match b {\nc => d,\n_ => return,\n};\nwrite();" gives [5];
     the_first_of_two_in_a_row:
         "if shut {\nreturn;\n}\nif full {\nreturn;\n}\n\nwrite();" gives [4];
     one_a_comment_follows:
@@ -38,6 +44,8 @@ finds! {
         "if shut {\nclose();\n}\nwrite();" gives NONE;
     nothing_where_an_else_follows:
         "if shut {\nreturn;\n} else {\nwrite();\n}\nclose();" gives NONE;
+    nothing_where_every_arm_goes_on:
+        "match a {\nb => c(),\n_ => d(),\n}\nwrite();" gives NONE;
     a_statement_right_over_the_result:
         "open();\nwrite();\na" gives [3];
     a_statement_right_over_a_returned_result:

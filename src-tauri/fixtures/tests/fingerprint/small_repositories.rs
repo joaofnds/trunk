@@ -4,15 +4,6 @@ use git2::{ObjectType, Oid, Repository, RepositoryInitOptions, Signature, Time};
 
 const FIRST_COMMIT_SECS: i64 = 1_767_225_600;
 
-fn pinned() -> Signature<'static> {
-    Signature::new(
-        "Trunk Fixture",
-        "fixture@trunk.test",
-        &Time::new(FIRST_COMMIT_SECS, 0),
-    )
-    .unwrap()
-}
-
 pub(crate) fn init(dir: &Path) -> Repository {
     let mut opts = RepositoryInitOptions::new();
     opts.initial_head("main");
@@ -32,6 +23,15 @@ pub(crate) fn commit_file(repo: &Repository, path: &str, content: &str, message:
 
     repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &parents)
         .unwrap()
+}
+
+fn pinned() -> Signature<'static> {
+    Signature::new(
+        "Trunk Fixture",
+        "fixture@trunk.test",
+        &Time::new(FIRST_COMMIT_SECS, 0),
+    )
+    .unwrap()
 }
 
 pub(crate) fn small_repository(dir: &Path) -> Oid {

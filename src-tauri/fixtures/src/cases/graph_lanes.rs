@@ -39,21 +39,6 @@ struct Lane {
     out: PathBuf,
 }
 
-fn init_repo(out: &Path, name: &str) -> Lane {
-    let mut repo = Repo::init(&out.join("graph-lanes").join(name), "main", QA_FIXTURE);
-    repo.config("commit.gpgsign", "false");
-
-    Lane {
-        repo,
-        name: name.to_owned(),
-        out: out.to_path_buf(),
-    }
-}
-
-fn slug(msg: &str) -> String {
-    msg.replace(' ', "-")
-}
-
 impl Lane {
     fn commit(&mut self, on: i64, msg: &str) {
         self.repo
@@ -88,6 +73,26 @@ impl Lane {
     }
 }
 
+fn slug(msg: &str) -> String {
+    msg.replace(' ', "-")
+}
+
+fn build(out: &Path) {
+    build_01(out);
+    build_02(out);
+    build_03(out);
+    build_04(out);
+    build_05(out);
+    build_06(out);
+    build_07(out);
+    build_08(out);
+    build_09(out);
+    build_10(out);
+    build_11(out);
+    build_12(out);
+    build_13(out);
+}
+
 fn build_01(out: &Path) {
     let mut lane = init_repo(out, "01-behind-only");
     lane.add_remote("origin");
@@ -100,6 +105,17 @@ fn build_01(out: &Path) {
     lane.repo.push("origin", "main");
     lane.repo.reset_hard("HEAD~3");
     lane.repo.fetch("origin");
+}
+
+fn init_repo(out: &Path, name: &str) -> Lane {
+    let mut repo = Repo::init(&out.join("graph-lanes").join(name), "main", QA_FIXTURE);
+    repo.config("commit.gpgsign", "false");
+
+    Lane {
+        repo,
+        name: name.to_owned(),
+        out: out.to_path_buf(),
+    }
 }
 
 fn build_02(out: &Path) {
@@ -273,20 +289,4 @@ fn build_13(out: &Path) {
     for on in 1..=30 {
         lane.commit(on, &format!("tall {on:02}"));
     }
-}
-
-fn build(out: &Path) {
-    build_01(out);
-    build_02(out);
-    build_03(out);
-    build_04(out);
-    build_05(out);
-    build_06(out);
-    build_07(out);
-    build_08(out);
-    build_09(out);
-    build_10(out);
-    build_11(out);
-    build_12(out);
-    build_13(out);
 }

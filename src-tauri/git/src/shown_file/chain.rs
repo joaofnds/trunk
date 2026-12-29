@@ -93,19 +93,6 @@ impl Chains<'_> {
         Ok(self.repo.find_blob(id)?.content().to_vec())
     }
 
-    fn index_text(&self, index: &git2::Index, path: &str) -> Result<Option<Vec<u8>>, Stop> {
-        if let Some(entry) = index.get_path(Path::new(path), 0) {
-            refuse_special_mode(entry.mode)?;
-            return self.blob_text(entry.id).map(Some);
-        }
-
-        if is_conflicted(index, path) {
-            return Err(Refusal::Conflicted.into());
-        }
-
-        Ok(None)
-    }
-
     /// Every version is diffed against the one index read here, as the staged view diffs
     /// HEAD.
     fn index(&self, path: &str) -> Result<Version, Stop> {
@@ -123,6 +110,19 @@ impl Chains<'_> {
             change: UncommittedChange::Staged,
             below,
         }))
+    }
+
+    fn index_text(&self, index: &git2::Index, path: &str) -> Result<Option<Vec<u8>>, Stop> {
+        if let Some(entry) = index.get_path(Path::new(path), 0) {
+            refuse_special_mode(entry.mode)?;
+            return self.blob_text(entry.id).map(Some);
+        }
+
+        if is_conflicted(index, path) {
+            return Err(Refusal::Conflicted.into());
+        }
+
+        Ok(None)
     }
 
     fn working_tree(&self, path: &str) -> Result<Version, Stop> {
@@ -149,6 +149,7 @@ impl Chains<'_> {
             BoundedRead::OverLimit => return Err(Refusal::TooLarge.into()),
             BoundedRead::Link => return Err(Refusal::Symlink.into()),
         };
+
         let text = cleaned(self.repo, path, &bytes)?.map_err(Stop::Refused)?;
 
         let (change, below) = if entry.is_some() || is_conflicted(&index, path) {

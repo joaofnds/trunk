@@ -85,6 +85,7 @@ fn refs(repo: &git2::Repository) -> Result<Vec<RefIdentity>, TrunkError> {
         Err(error) if error.code() == ErrorCode::NotFound => {}
         Err(error) => return Err(error.into()),
     }
+
     refs.sort_unstable();
 
     Ok(refs)

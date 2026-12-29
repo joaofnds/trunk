@@ -94,6 +94,7 @@ pub fn delete_again(
         }
         Err(error) => return Err(error.into()),
     };
+
     if branch.get().peel_to_commit()?.id() != expected_tip.oid() {
         return Err(stale());
     }

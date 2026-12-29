@@ -4,12 +4,12 @@ use crate::graph::tests::history::generated_history;
 use crate::graph::{CommitMemo, capture, capture_remembering};
 use crate::graph_input::{CapturedGraph, GraphSource};
 
-fn committed(source: &GraphSource) -> String {
-    serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
-}
-
 pub(super) fn fresh_capture(repo: &Repository) -> String {
     committed(&capture(repo).unwrap())
+}
+
+fn committed(source: &GraphSource) -> String {
+    serde_json::to_string(&CapturedGraph::from_source(source)).unwrap()
 }
 
 pub(super) fn remembering(repo: &Repository, memo: &CommitMemo) -> String {

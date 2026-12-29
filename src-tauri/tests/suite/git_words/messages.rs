@@ -4,15 +4,6 @@ const WINDOW_WORDS: [&str; 8] = [
     "tab", "tabs", "panel", "panels", "editor", "editors", "draft", "drafts",
 ];
 
-/// A string without a space is a name, as of a script or an environment variable, and no
-/// one reads it as a message.
-fn names_the_window(text: &str) -> bool {
-    text.contains(' ')
-        && text
-            .split(|letter: char| !letter.is_alphanumeric())
-            .any(|word| WINDOW_WORDS.contains(&word.to_lowercase().as_str()))
-}
-
 pub(super) fn messages_naming_the_window(source: &str) -> Vec<String> {
     let mut messages = Vec::new();
     collect_messages(source.parse().unwrap(), &mut messages);
@@ -37,6 +28,15 @@ fn collect_messages(stream: TokenStream, messages: &mut Vec<String>) {
             TokenTree::Group(_) | TokenTree::Ident(_) | TokenTree::Punct(_) => {}
         }
     }
+}
+
+/// A string without a space is a name, as of a script or an environment variable, and no
+/// one reads it as a message.
+fn names_the_window(text: &str) -> bool {
+    text.contains(' ')
+        && text
+            .split(|letter: char| !letter.is_alphanumeric())
+            .any(|word| WINDOW_WORDS.contains(&word.to_lowercase().as_str()))
 }
 
 fn is_a_doc_comment(attribute: TokenStream) -> bool {

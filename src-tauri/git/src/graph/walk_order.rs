@@ -112,11 +112,6 @@ impl History {
 struct TimeHeap(Vec<usize>);
 
 impl TimeHeap {
-    /// When `git_commit_list_time_cmp` answers that `a` is the older.
-    const fn below(nodes: &[WalkNode], a: usize, b: usize) -> bool {
-        nodes[a].committer_time < nodes[b].committer_time
-    }
-
     fn insert(&mut self, nodes: &[WalkNode], node: usize) {
         let heap = &mut self.0;
         heap.push(node);
@@ -132,6 +127,11 @@ impl TimeHeap {
             slot = parent;
         }
         heap[slot] = node;
+    }
+
+    /// When `git_commit_list_time_cmp` answers that `a` is the older.
+    const fn below(nodes: &[WalkNode], a: usize, b: usize) -> bool {
+        nodes[a].committer_time < nodes[b].committer_time
     }
 
     fn pop(&mut self, nodes: &[WalkNode]) -> Option<usize> {

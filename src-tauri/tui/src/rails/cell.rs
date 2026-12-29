@@ -190,6 +190,7 @@ fn branch_node(marker: Marker, edges: u8) -> char {
         Marker::Merge => 1,
         Marker::Stash | Marker::Wip => return marker_glyph(marker),
     };
+
     let (filled, _) = (0xF5EE..)
         .step_by(2)
         .zip(ORDER)

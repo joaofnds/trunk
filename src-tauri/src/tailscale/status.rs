@@ -93,10 +93,6 @@ impl Owner {
         }
     }
 
-    const fn has(&self, machine: &Machine) -> bool {
-        self.login.is_some() && machine.tags.is_empty() && machine.user_id == self.user_id
-    }
-
     fn macs<'a>(&self, machines: impl Iterator<Item = &'a Machine>) -> Vec<Mac> {
         let mut macs: Vec<Mac> = machines
             .filter(|machine| self.has(machine) && machine.os == MAC_OS)
@@ -109,6 +105,10 @@ impl Owner {
         macs.sort_by(|one, other| one.name.cmp(&other.name));
 
         macs
+    }
+
+    const fn has(&self, machine: &Machine) -> bool {
+        self.login.is_some() && machine.tags.is_empty() && machine.user_id == self.user_id
     }
 }
 

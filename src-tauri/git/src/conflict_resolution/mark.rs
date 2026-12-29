@@ -118,6 +118,21 @@ struct Snapshot {
 }
 
 impl Snapshot {
+    fn validate(repo: &git2::Repository, file: &ConfirmedFile) -> Result<Self, TrunkError> {
+        let snapshot = Self::read(repo, &file.path)?;
+        if snapshot.revision != file.revision {
+            return Err(TrunkError::new(
+                Code::ConflictChanged,
+                format!(
+                    "{} changed. Review the file before marking it resolved.",
+                    file.path
+                ),
+            ));
+        }
+
+        Ok(snapshot)
+    }
+
     fn read(repo: &git2::Repository, path: &str) -> Result<Self, TrunkError> {
         let conflict = conflict_entry(repo, path)?;
         let working = ResolutionFile::read(repo, path)?;
@@ -151,21 +166,6 @@ impl Snapshot {
             revision,
         })
     }
-
-    fn validate(repo: &git2::Repository, file: &ConfirmedFile) -> Result<Self, TrunkError> {
-        let snapshot = Self::read(repo, &file.path)?;
-        if snapshot.revision != file.revision {
-            return Err(TrunkError::new(
-                Code::ConflictChanged,
-                format!(
-                    "{} changed. Review the file before marking it resolved.",
-                    file.path
-                ),
-            ));
-        }
-
-        Ok(snapshot)
-    }
 }
 
 struct Resolution {
@@ -174,13 +174,13 @@ struct Resolution {
 }
 
 impl Resolution {
-    fn is_regular_file(&self) -> bool {
-        file_mode::is_regular_file(self.mode.into())
-    }
-
     fn holds_conflict(&self, marker_size: usize) -> bool {
         self.is_regular_file()
             && !working_tree_file::is_binary(&self.bytes)
             && conflicted_file::holds_conflict(&String::from_utf8_lossy(&self.bytes), marker_size)
+    }
+
+    fn is_regular_file(&self) -> bool {
+        file_mode::is_regular_file(self.mode.into())
     }
 }

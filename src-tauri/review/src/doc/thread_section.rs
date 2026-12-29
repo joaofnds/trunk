@@ -8,27 +8,9 @@ use crate::comment_lines::CommentLines;
 use crate::content_pin::ContentPin;
 use crate::target::{Scope, Target};
 
-const fn side_label(side: &Side) -> &'static str {
-    match side {
-        Side::New => "after",
-        Side::Old => "before",
-    }
-}
-
 struct Written<'a> {
     author: &'a str,
     text: &'a str,
-}
-
-fn emit_text(out: &mut String, Written { author, text }: Written<'_>) {
-    let text = confined(text);
-
-    let _ = writeln!(out, "**{author}:**");
-    out.push_str(&text);
-    if !text.ends_with('\n') {
-        out.push('\n');
-    }
-    out.push('\n');
 }
 
 pub(super) fn render_thread_section(commits: &CommitLabels, thread: &DocThread) -> String {
@@ -38,35 +20,9 @@ pub(super) fn render_thread_section(commits: &CommitLabels, thread: &DocThread) 
     out
 }
 
-/// A missing excerpt is said to be, since an empty fence would read as empty code.
-fn emit_excerpt(out: &mut String, thread: &DocThread, scope: Scope, info: &str) {
-    if scope == Scope::WholeFile {
-        return;
-    }
-
-    if let Some(excerpt) = &thread.excerpt {
-        emit_fence(
-            out,
-            Fence {
-                info,
-                body: excerpt,
-            },
-        );
-    } else {
-        out.push_str("No excerpt was captured for this thread.\n\n");
-    }
-}
-
 #[must_use]
 pub const fn stale_marker(stale: bool) -> &'static str {
     if stale { " (stale)" } else { "" }
-}
-
-fn heading_scope(scope: Scope, span: CommentLines) -> (String, &'static str) {
-    match scope {
-        Scope::WholeFile => (String::new(), "whole file, "),
-        Scope::Lines => (format!(":L{}-L{}", span.start(), span.end()), ""),
-    }
 }
 
 pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thread: &DocThread) {
@@ -111,6 +67,36 @@ pub(super) fn emit_thread_section(out: &mut String, commits: &CommitLabels, thre
     }
 }
 
+fn emit_text(out: &mut String, Written { author, text }: Written<'_>) {
+    let text = confined(text);
+
+    let _ = writeln!(out, "**{author}:**");
+    out.push_str(&text);
+    if !text.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push('\n');
+}
+
+/// A missing excerpt is said to be, since an empty fence would read as empty code.
+fn emit_excerpt(out: &mut String, thread: &DocThread, scope: Scope, info: &str) {
+    if scope == Scope::WholeFile {
+        return;
+    }
+
+    if let Some(excerpt) = &thread.excerpt {
+        emit_fence(
+            out,
+            Fence {
+                info,
+                body: excerpt,
+            },
+        );
+    } else {
+        out.push_str("No excerpt was captured for this thread.\n\n");
+    }
+}
+
 fn excerpt_language(anchor: &Anchor) -> &'static str {
     match anchor.lines.source {
         Source::Diff => "diff",
@@ -144,6 +130,20 @@ fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scop
             out,
             "This is the code as it stood before {short}; if it is gone from the current file, the comment is about its removal or replacement, so answer it and do not restore the old text.\n"
         );
+    }
+}
+
+const fn side_label(side: &Side) -> &'static str {
+    match side {
+        Side::New => "after",
+        Side::Old => "before",
+    }
+}
+
+fn heading_scope(scope: Scope, span: CommentLines) -> (String, &'static str) {
+    match scope {
+        Scope::WholeFile => (String::new(), "whole file, "),
+        Scope::Lines => (format!(":L{}-L{}", span.start(), span.end()), ""),
     }
 }
 

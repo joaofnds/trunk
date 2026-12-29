@@ -77,12 +77,6 @@ fn failure_lines(error: &TrunkError, width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-const fn strong() -> Style {
-    Style::new()
-        .fg(theme::TEXT_STRONG)
-        .add_modifier(Modifier::BOLD)
-}
-
 #[derive(Default)]
 struct Listing {
     lines: Vec<Line<'static>>,
@@ -140,6 +134,12 @@ fn uncommitted_lines(tree: &WorkingTree, width: usize) -> Listing {
     }
 
     listing
+}
+
+const fn strong() -> Style {
+    Style::new()
+        .fg(theme::TEXT_STRONG)
+        .add_modifier(Modifier::BOLD)
 }
 
 fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {

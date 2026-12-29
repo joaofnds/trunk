@@ -59,15 +59,36 @@ function statementAboveResult(node: ts.Node): ts.Statement | undefined {
 }
 
 function leavesEarly(statement: ts.Statement): boolean {
-	if (!ts.isIfStatement(statement) || statement.elseStatement) return false;
+	if (ts.isIfStatement(statement)) {
+		return !statement.elseStatement && endsByLeaving(statement.thenStatement);
+	}
 
-	const then = statement.thenStatement;
-	const last = ts.isBlock(then) ? then.statements.at(-1) : then;
+	if (ts.isTryStatement(statement)) {
+		return (
+			statement.catchClause !== undefined &&
+			endsByLeaving(statement.catchClause.block)
+		);
+	}
+
+	return (
+		ts.isSwitchStatement(statement) &&
+		statement.caseBlock.clauses.some(({ statements }) => {
+			const last = statements.at(-1);
+
+			return last !== undefined && leavesTheFunction(last);
+		})
+	);
+}
+
+function endsByLeaving(body: ts.Statement): boolean {
+	const last = ts.isBlock(body) ? body.statements.at(-1) : body;
 
 	return (
 		last !== undefined &&
-		(ts.isReturnStatement(last) ||
-			ts.isThrowStatement(last) ||
-			ts.isBreakOrContinueStatement(last))
+		(leavesTheFunction(last) || ts.isBreakOrContinueStatement(last))
 	);
+}
+
+function leavesTheFunction(statement: ts.Statement): boolean {
+	return ts.isReturnStatement(statement) || ts.isThrowStatement(statement);
 }

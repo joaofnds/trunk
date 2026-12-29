@@ -4,12 +4,6 @@ use trunk_git::rev_spec::RevSpec;
 use crate::markdown::diff_cache::MarkdownDiffCache;
 use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 
-fn commit(digit: char) -> RevSpec {
-    RevSpec::Commit {
-        oid: CommitId::repeating(digit),
-    }
-}
-
 pub(super) fn between_commits() -> MarkdownDiffRequest {
     MarkdownDiffRequest {
         repo_path: "/r".into(),
@@ -20,6 +14,12 @@ pub(super) fn between_commits() -> MarkdownDiffRequest {
         after_rev: commit('b'),
         ignore_whitespace: false,
         context_lines: 3,
+    }
+}
+
+fn commit(digit: char) -> RevSpec {
+    RevSpec::Commit {
+        oid: CommitId::repeating(digit),
     }
 }
 

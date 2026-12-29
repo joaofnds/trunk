@@ -53,10 +53,6 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         })
     }
 
-    fn location(&self) -> &Path {
-        self.repository.location()
-    }
-
     pub(super) async fn in_repository<T: Send + 'static>(
         &self,
         work: impl FnOnce(&mut git2::Repository) -> Result<T, TrunkError> + Send + 'static,
@@ -65,6 +61,10 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         self.activity
             .run_blocking(move || work(&mut git2::Repository::open(location)?))
             .await
+    }
+
+    fn location(&self) -> &Path {
+        self.repository.location()
     }
 
     pub(super) async fn run(&self, args: &[&str]) -> Result<Output, TrunkError> {

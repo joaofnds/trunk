@@ -330,6 +330,7 @@ export class GraphPages {
 			this.#fail(error);
 			return;
 		}
+
 		if (isStale()) return;
 
 		// Held at installation, so a scroll or jump while either read was in flight

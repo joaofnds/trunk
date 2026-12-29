@@ -33,16 +33,6 @@ pub(super) fn oid(n: u8) -> git2::Oid {
     git2::Oid::from_str(&format!("{n:040x}")).expect("build a hex oid")
 }
 
-fn facts(summary: &str) -> Arc<CommitFacts> {
-    Arc::new(CommitFacts {
-        summary: summary.to_owned(),
-        body: None,
-        author_name: "T".to_owned(),
-        author_email: "t@t.com".to_owned(),
-        author_timestamp: 1000,
-    })
-}
-
 /// Two unrelated roots: `main`'s tip, always visible, and a second commit only
 /// `refs/heads/topic` reaches. Hiding `topic` leaves that second commit unreachable
 /// while `main`'s stays, so a rebuild that actually applies visibility (not just
@@ -86,6 +76,16 @@ pub(super) fn two_root_source_with_topic_tip() -> GraphSource {
         ]),
         stash_order: vec![],
     }
+}
+
+fn facts(summary: &str) -> Arc<CommitFacts> {
+    Arc::new(CommitFacts {
+        summary: summary.to_owned(),
+        body: None,
+        author_name: "T".to_owned(),
+        author_email: "t@t.com".to_owned(),
+        author_timestamp: 1000,
+    })
 }
 
 pub(super) fn refs_of_an_empty_repository() -> RefState {

@@ -36,6 +36,13 @@ pub(super) struct RawCommit<'a> {
     pub(super) message: &'a [u8],
 }
 
+pub(super) fn read_raw(raw: &RawCommit<'_>) -> Commit {
+    let (_dir, repo) = fixture();
+    let oid = write_raw(&repo, raw);
+
+    read(&repo, oid)
+}
+
 fn write_raw(repo: &Repository, raw: &RawCommit<'_>) -> Oid {
     let tree = repo.index().unwrap().write_tree().unwrap();
     let mut object = format!("tree {tree}\nauthor ").into_bytes();
@@ -53,13 +60,6 @@ fn write_raw(repo: &Repository, raw: &RawCommit<'_>) -> Oid {
         .unwrap()
         .write(git2::ObjectType::Commit, &object)
         .unwrap()
-}
-
-pub(super) fn read_raw(raw: &RawCommit<'_>) -> Commit {
-    let (_dir, repo) = fixture();
-    let oid = write_raw(&repo, raw);
-
-    read(&repo, oid)
 }
 
 pub(super) fn read_message(message: &str) -> Commit {

@@ -188,6 +188,7 @@ fn signature<'n>(node: &'n AstNode<'n>) -> String {
             NodeValue::HtmlBlock(html) => &html.literal,
             _ => continue,
         };
+
         text.push_str(own);
         text.push(' ');
     }

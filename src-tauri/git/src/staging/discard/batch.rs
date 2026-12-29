@@ -53,30 +53,6 @@ impl<'a> DiscardBatch<'a> {
         })
     }
 
-    fn take(&mut self, path: &Path) -> io::Result<Destination<'a>> {
-        self.selected.remove(path).ok_or_else(not_selected)?
-    }
-
-    /// A file and a folder that took its place, or the other way round, block each other
-    /// until the new one is gone.
-    fn take_unblocked(&mut self, path: &Path, mode: u32) -> io::Result<Destination<'a>> {
-        let Some((path, found)) = self.selected.remove_entry(path) else {
-            return Err(not_selected());
-        };
-
-        match found {
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::NotADirectory | io::ErrorKind::IsADirectory
-                ) =>
-            {
-                Destination::inspect(&self.root, path, Some(mode))
-            }
-            found => found,
-        }
-    }
-
     pub(crate) fn refuse_blocked(&self) -> Result<(), TrunkError> {
         let blocked = self
             .selected
@@ -157,6 +133,26 @@ impl<'a> DiscardBatch<'a> {
         }
     }
 
+    /// A file and a folder that took its place, or the other way round, block each other
+    /// until the new one is gone.
+    fn take_unblocked(&mut self, path: &Path, mode: u32) -> io::Result<Destination<'a>> {
+        let Some((path, found)) = self.selected.remove_entry(path) else {
+            return Err(not_selected());
+        };
+
+        match found {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::NotADirectory | io::ErrorKind::IsADirectory
+                ) =>
+            {
+                Destination::inspect(&self.root, path, Some(mode))
+            }
+            found => found,
+        }
+    }
+
     pub(crate) fn remove_untracked(&mut self, path: &Path, empty: EmptyParent) -> io::Result<()> {
         let destination = self.take(path)?;
         let name = path
@@ -188,6 +184,10 @@ impl<'a> DiscardBatch<'a> {
         }
 
         Ok(())
+    }
+
+    fn take(&mut self, path: &Path) -> io::Result<Destination<'a>> {
+        self.selected.remove(path).ok_or_else(not_selected)?
     }
 
     fn remove_emptied_folders(&self, path: &Path) {

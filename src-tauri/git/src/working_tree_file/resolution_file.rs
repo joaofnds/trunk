@@ -16,16 +16,6 @@ pub struct ResolutionFile {
 }
 
 impl ResolutionFile {
-    fn of(bytes: Vec<u8>, mode: FileMode, metadata: &Metadata) -> Self {
-        Self {
-            bytes,
-            mode,
-            device: metadata.dev(),
-            inode: metadata.ino(),
-            permissions: permissions(metadata),
-        }
-    }
-
     /// # Errors
     ///
     /// Refuses linked parents and working entries Git cannot stage as a file.
@@ -58,6 +48,16 @@ impl ResolutionFile {
             read_file(&parent, &path)
         }
         .map(Some)
+    }
+
+    fn of(bytes: Vec<u8>, mode: FileMode, metadata: &Metadata) -> Self {
+        Self {
+            bytes,
+            mode,
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            permissions: permissions(metadata),
+        }
     }
 }
 

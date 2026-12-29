@@ -57,6 +57,7 @@ pub(super) fn carry(
             });
         }
     };
+
     let landed = map_range(&runs, range, line_count(after_blob.content()))?;
 
     Ok(Landed {

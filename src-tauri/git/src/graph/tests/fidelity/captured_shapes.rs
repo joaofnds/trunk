@@ -97,20 +97,6 @@ fn linear_300_commits_repo() -> Shape {
     opened(builder.build())
 }
 
-fn render(repo: &Repository) -> String {
-    let tree = working_tree(repo).expect("read the changed files");
-
-    let input = FixtureInput {
-        wip_count: tree.staged.len() + tree.unstaged.len() + tree.conflicted.len(),
-        capture: CapturedGraph::from_source(&capture(repo).expect("capture repository")),
-    };
-
-    let mut json = serde_json::to_string_pretty(&input).expect("serialize fixture input");
-    json.push('\n');
-
-    json
-}
-
 pub(super) fn input_drift() -> Vec<String> {
     let mut drifted = Vec::new();
 
@@ -132,4 +118,18 @@ pub(super) fn input_drift() -> Vec<String> {
     }
 
     drifted
+}
+
+fn render(repo: &Repository) -> String {
+    let tree = working_tree(repo).expect("read the changed files");
+
+    let input = FixtureInput {
+        wip_count: tree.staged.len() + tree.unstaged.len() + tree.conflicted.len(),
+        capture: CapturedGraph::from_source(&capture(repo).expect("capture repository")),
+    };
+
+    let mut json = serde_json::to_string_pretty(&input).expect("serialize fixture input");
+    json.push('\n');
+
+    json
 }

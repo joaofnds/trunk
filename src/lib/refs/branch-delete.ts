@@ -95,6 +95,7 @@ async function askThenDelete(
 			{ cause: e },
 		);
 	}
+
 	// A removed worktree cannot come back, which the question already said, so
 	// only a plain delete is left for Undo.
 	if (prompt.kind === "ask") recordDeletion(repoPath, deleted);

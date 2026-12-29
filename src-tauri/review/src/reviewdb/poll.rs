@@ -114,6 +114,7 @@ fn start(
             return None;
         }
     };
+
     let baseline = Seen::baseline(&conn);
     ticker.baseline_read();
 

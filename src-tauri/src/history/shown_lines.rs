@@ -46,6 +46,7 @@ impl ShownLines {
             Ok(version) => version,
             Err(refusal) => return Ok(Err(refusal)),
         };
+
         self.check(&version)?;
 
         Ok(Ok(version))

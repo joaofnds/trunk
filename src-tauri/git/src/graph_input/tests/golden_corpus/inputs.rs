@@ -2,10 +2,6 @@ use std::path::{Path, PathBuf};
 
 use crate::graph_input::FixtureInput;
 
-fn inputs_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/inputs")
-}
-
 pub(super) fn fixtures() -> Vec<(String, FixtureInput)> {
     let mut found = Vec::new();
 
@@ -29,6 +25,10 @@ pub(super) fn fixtures() -> Vec<(String, FixtureInput)> {
     found.sort_by(|a, b| a.0.cmp(&b.0));
 
     found
+}
+
+fn inputs_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("graph-corpus/inputs")
 }
 
 pub(super) fn fixture(name: &str) -> FixtureInput {
