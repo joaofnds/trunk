@@ -95,6 +95,7 @@ impl Channel {
         let mixed = (percent * self.color as u16 + (100 - percent) * self.base as u16 + 50) / 100;
         #[expect(clippy::cast_possible_truncation, reason = "a mix of two u8 values")]
         let mixed = mixed as u8;
+
         mixed
     }
 }

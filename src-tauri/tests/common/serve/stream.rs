@@ -50,6 +50,7 @@ impl Read for PipeReader {
         let taken = into.len().min(self.unread.len());
         into[..taken].copy_from_slice(&self.unread[..taken]);
         self.unread.drain(..taken);
+
         Ok(taken)
     }
 }

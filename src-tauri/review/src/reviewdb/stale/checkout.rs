@@ -100,6 +100,7 @@ impl<'a> Checkout<'a> {
         }
 
         let index = working_files::in_memory(self.path)?;
+
         Ok(self.working_files.get_or_init(|| index))
     }
 }

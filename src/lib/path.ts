@@ -105,6 +105,7 @@ export function writtenFrom({
 	if (normalized === homePath) return `~${separator}`;
 
 	const prefix = `${homePath}/`;
+
 	return normalized.startsWith(prefix)
 		? `~${separator}${path.slice(prefix.length)}`
 		: path;
@@ -113,6 +114,7 @@ export function writtenFrom({
 export function repositoryName(path: string): string {
 	const name = folderName(onItsMachine(path));
 	const machine = machineOf(path);
+
 	return machine === null ? name : `${name} on ${machine}`;
 }
 

@@ -3,7 +3,7 @@ import { codeOf } from "./frontend-sources.js";
 
 const EMPTY_LINE_NEXT = /^.*\r?\n[^\S\n]*\r?\n/;
 
-export function crowdedEarlyReturns(
+export function crowdedStatements(
 	sources: ReadonlyMap<string, string>,
 ): string[] {
 	return Array.from(sources).flatMap(([path, source]) => {
@@ -11,6 +11,7 @@ export function crowdedEarlyReturns(
 			path,
 			codeOf(path, { source }),
 			ts.ScriptTarget.Latest,
+			true,
 		);
 
 		return crowdedIn(file, file).map((statement) => {
@@ -22,9 +23,10 @@ export function crowdedEarlyReturns(
 }
 
 function crowdedIn(node: ts.Node, file: ts.SourceFile): ts.Statement[] {
+	const aboveResult = statementAboveResult(node);
 	const crowded = statementsOf(node)
 		.slice(0, -1)
-		.filter(leavesEarly)
+		.filter((statement) => statement === aboveResult || leavesEarly(statement))
 		.filter(({ end }) => !EMPTY_LINE_NEXT.test(file.text.slice(end)));
 
 	ts.forEachChild(node, (child) => {
@@ -40,6 +42,20 @@ function statementsOf(node: ts.Node): readonly ts.Statement[] {
 		ts.isCaseOrDefaultClause(node)
 		? node.statements
 		: [];
+}
+
+function statementAboveResult(node: ts.Node): ts.Statement | undefined {
+	if (!ts.isBlock(node) || !ts.isFunctionLike(node.parent)) return undefined;
+
+	const last = node.statements.at(-1);
+	const hasResult =
+		last !== undefined &&
+		ts.isReturnStatement(last) &&
+		last.expression !== undefined;
+
+	return hasResult && node.statements.length > 2
+		? node.statements.at(-2)
+		: undefined;
 }
 
 function leavesEarly(statement: ts.Statement): boolean {

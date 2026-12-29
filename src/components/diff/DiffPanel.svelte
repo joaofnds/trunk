@@ -239,6 +239,7 @@ const fileHistory = $derived.by((): FileHistoryToggle | null => {
 	if (history === null) return null;
 
 	const version = shown.version;
+
 	return {
 		open: version !== null && history.shows(version),
 		pending: version === null,
@@ -255,6 +256,7 @@ onDiffKeys({
 		if (!actions.canComment) return false;
 
 		commentOnSelection();
+
 		return true;
 	},
 	step: (direction) => viewer?.step(direction),

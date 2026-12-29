@@ -45,6 +45,7 @@ function framed(
 	}
 
 	const edges = new Set(bars.slice(first, last + 1).map(edgeOf));
+
 	return Array.from(edges).some((edge) => edges.has(OPPOSITE[edge]));
 }
 

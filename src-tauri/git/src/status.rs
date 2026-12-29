@@ -22,6 +22,7 @@ pub fn dirty_status_options() -> StatusOptions {
     opts.include_untracked(true)
         .include_ignored(false)
         .recurse_untracked_dirs(true);
+
     opts
 }
 

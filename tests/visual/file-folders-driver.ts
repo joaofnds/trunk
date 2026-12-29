@@ -85,6 +85,7 @@ class FileFoldersDriver {
 				if (!folder) throw new Error("a row has no folder");
 
 				const { top, width } = folder.getBoundingClientRect();
+
 				return top < row.getBoundingClientRect().bottom ? width : 0;
 			}),
 		);
@@ -121,6 +122,7 @@ class FileFoldersDriver {
 			.evaluate((folder) => {
 				const text = document.createRange();
 				text.selectNodeContents(folder);
+
 				return {
 					shown: folder.getBoundingClientRect().width,
 					whole: text.getBoundingClientRect().width,

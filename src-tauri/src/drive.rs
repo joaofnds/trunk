@@ -44,6 +44,7 @@ fn start<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
     let idle = Arc::new(Mutex::new(Idle::new(IDLE_LIMIT, Instant::now())));
     requests::serve(app.clone(), &dir, page, Arc::clone(&idle))?;
     instance::quit_when_idle(app.clone(), idle);
+
     Ok(())
 }
 

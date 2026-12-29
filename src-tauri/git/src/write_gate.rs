@@ -142,6 +142,7 @@ impl Held {
         let turn = Turn::take(repo);
 
         HELD_HERE.with_borrow_mut(|held| held.push(repo.to_path_buf()));
+
         Self {
             repo: repo.to_path_buf(),
             _turn: turn,

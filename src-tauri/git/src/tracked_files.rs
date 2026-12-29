@@ -31,6 +31,7 @@ pub fn tracked_files(repo: &git2::Repository) -> Result<Vec<TrackedFile>, TrunkE
 
     files.sort_by(|a, b| a.path.cmp(&b.path));
     files.dedup_by(|a, b| a.path == b.path);
+
     Ok(files)
 }
 

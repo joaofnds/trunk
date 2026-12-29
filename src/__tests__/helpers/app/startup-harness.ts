@@ -147,6 +147,7 @@ export class StartupHarness {
 			deletions: 0,
 		});
 		await fireEvent.click(row);
+
 		return row;
 	}
 

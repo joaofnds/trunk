@@ -100,6 +100,7 @@ test("keeps the new tab button in place when closing the last blank repeatedly",
 		const closeOnlyTab = async () => {
 			const [only] = await strip.order();
 			await strip.clickClose(only);
+
 			return leftOf(strip.newTab);
 		};
 

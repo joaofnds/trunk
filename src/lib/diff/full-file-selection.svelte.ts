@@ -20,6 +20,7 @@ function linesOf(run: Run | null): Set<number> {
 
 	const start = Math.min(run.anchor, run.focus);
 	const length = Math.abs(run.focus - run.anchor) + 1;
+
 	return new Set(Array.from({ length }, (_, i) => start + i));
 }
 
@@ -41,6 +42,7 @@ export class FullFileSelection {
 
 		const anchor = this.#fileLines[this.#run.anchor]?.new_lineno;
 		const focus = this.#fileLines[this.#run.focus]?.new_lineno;
+
 		return anchor == null || focus == null ? 0 : Math.abs(focus - anchor) + 1;
 	});
 

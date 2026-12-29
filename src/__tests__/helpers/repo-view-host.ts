@@ -92,6 +92,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 
 		await screen.findAllByTestId("commit-row");
+
 		return {
 			...view,
 			tab,

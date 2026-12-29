@@ -54,6 +54,7 @@ fn fingerprint_of(hunk: &Hunk) -> String {
         hash.update((line.content.len() as u64).to_le_bytes());
         hash.update(&line.content);
     }
+
     format!("{:x}", hash.finalize())
 }
 

@@ -28,6 +28,7 @@ pub(super) fn end_the_undo_step(webview: WebViewAddress) -> Result<()> {
 
         let closed = closing_of(&steps);
         post_an_empty_event(main);
+
         Some(closed)
     })?;
 
@@ -62,6 +63,7 @@ fn closing_of(steps: &NSUndoManager) -> mpsc::Receiver<()> {
         )
     };
     observer.set(Some(listening));
+
     closed
 }
 

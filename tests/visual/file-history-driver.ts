@@ -115,6 +115,7 @@ export function measureVersionLines(history: Element) {
 		const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
 		const box = line.getBoundingClientRect();
 		const offset = middle(element.getBoundingClientRect()) - middle(box);
+
 		return Math.round(offset / box.height);
 	}
 

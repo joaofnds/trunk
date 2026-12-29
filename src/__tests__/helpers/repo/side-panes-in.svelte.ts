@@ -33,6 +33,7 @@ export async function sidePanesIn(panes: Panes) {
 
 	sidePanes.observeRow(row);
 	await tick();
+
 	return {
 		set,
 		sidePanes,

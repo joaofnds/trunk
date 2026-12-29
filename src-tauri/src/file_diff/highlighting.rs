@@ -133,6 +133,7 @@ fn windows_of<'text, 'needed>(
     let line_at = |number: u32| (number as usize).min(lines.len());
     let last_start = ranges.last().map_or(0, |&(first, _)| line_at(first - 1));
     let source = Source::new(&lines, file_name, last_start);
+
     ranges
         .into_iter()
         .map(|(first, last)| {

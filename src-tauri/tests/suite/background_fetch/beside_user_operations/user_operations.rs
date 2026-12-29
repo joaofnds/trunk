@@ -21,6 +21,7 @@ pub(super) fn fetched_by_the_user() -> (RemoteFixture, Harness, Value) {
     let report = harness
         .invoke("git_fetch", json!({ "path": fixture.path() }))
         .unwrap();
+
     (fixture, harness, report)
 }
 

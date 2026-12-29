@@ -67,6 +67,7 @@ pub(crate) fn read_working_tree_bytes_without_links(
         .take(limit.saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(|error| io_error(path.input, error))?;
+
     Ok(if bytes.len() as u64 <= limit {
         BoundedRead::Bytes(bytes)
     } else {
@@ -243,6 +244,7 @@ pub(super) fn no_link_open_options() -> OpenOptions {
     options.read(true).follow(FollowSymlinks::No);
     #[cfg(unix)]
     options.nonblock(true);
+
     options
 }
 

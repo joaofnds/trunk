@@ -107,6 +107,7 @@ fn render(repo: &Repository) -> String {
 
     let mut json = serde_json::to_string_pretty(&input).expect("serialize fixture input");
     json.push('\n');
+
     json
 }
 

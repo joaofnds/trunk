@@ -113,6 +113,7 @@ export function buildMergeSideRows(
 
 	const offsets = buildOffsets(rows.map((row) => row.height));
 	const regionTops = regionRows.map((row) => itemAt(offsets, row));
+
 	return { rows, offsets, regionRows, regionTops, gaps };
 }
 
@@ -128,6 +129,7 @@ function foldOf(
 	const head = besideConflict(regionIdx - 1) ? context : 0;
 	const tail = besideConflict(regionIdx + 1) ? context : 0;
 	const hidden = slots - head - tail;
+
 	return hidden > 1 ? { head, tail, hidden } : undefined;
 }
 
@@ -138,6 +140,7 @@ function pairsOf(
 	if (partners) return Array.from(pairedIndices(partners, theirsLines.length));
 
 	const slots = Math.max(oursLines.length, theirsLines.length);
+
 	return Array.from({ length: slots }, (_, slot) => [slot, slot]);
 }
 
@@ -202,6 +205,7 @@ class RegionRows {
 		const folded = this.#pairs.slice(head, this.slots - tail);
 		const linesIn = (side: MergeSide, at: 0 | 1) =>
 			folded.filter((pair) => this.#lines[side][pair[at]] !== undefined).length;
+
 		return {
 			type: "gap",
 			regionIdx,
@@ -219,6 +223,7 @@ class RegionRows {
 		const ours = this.#line("ours", pair[0]);
 		const theirs = this.#line("theirs", pair[1]);
 		const height = Math.max(this.#heightOf(ours), this.#heightOf(theirs));
+
 		return { type, regionIdx, slot, conflictNum, ours, theirs, height };
 	}
 
@@ -227,6 +232,7 @@ class RegionRows {
 		if (text === undefined) return undefined;
 
 		const line = { side, region: this.place.regionIdx, index };
+
 		return {
 			...line,
 			text,
@@ -239,6 +245,7 @@ class RegionRows {
 		if (!line) return MERGE_LINE_HEIGHT;
 
 		const { measured, wrapColumns } = this.view;
+
 		return measured.get(line.key) ?? mergeLineHeight(line.text, wrapColumns);
 	}
 }

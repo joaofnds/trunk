@@ -37,6 +37,7 @@ pub(super) async fn follow_then_recompute<R: Runtime>(
                     eprintln!("following rewritten commits failed: {}", error.message);
                     0
                 });
+
             Ok((followed, recompute(store, repo)))
         })
         .await?;

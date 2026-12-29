@@ -67,6 +67,7 @@ export async function pressHistory(
 	const visit = visitFrom(histories, "diff");
 	showHistory(visit);
 	await visit.press(target);
+
 	return visit;
 }
 
@@ -78,6 +79,7 @@ export async function openHistory(
 	const visit = visitFrom(histories, "diff");
 	await visit.press(pressTo(histories, RETRY));
 	showHistory(visit);
+
 	return visit;
 }
 
@@ -93,6 +95,7 @@ export async function openHistoryFrom(
 	const visit = visitFrom(histories, "diff");
 	await visit.press({ kind: "file", shown });
 	showHistory(visit, uncommittedLabel);
+
 	return visit;
 }
 
@@ -111,5 +114,6 @@ export async function followTheTest(
 	await visit.showFile(RETRY_TEST.path);
 	await visit.follow();
 	showHistory(visit);
+
 	return visit;
 }

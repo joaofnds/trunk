@@ -43,6 +43,7 @@ export function prepend(hunk: DiffHunk, lines: readonly DiffLine[]): DiffHunk {
 	const newStart = first.new_lineno ?? hunk.new_start;
 	const oldLines = hunk.old_lines + lines.length;
 	const newLines = hunk.new_lines + lines.length;
+
 	return {
 		...hunk,
 		// The function Git names after the ranges was found for the start the hunk

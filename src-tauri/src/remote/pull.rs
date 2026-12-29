@@ -232,5 +232,6 @@ fn pull_args(strategy: Option<PullStrategy>, config: &PullConfig) -> Vec<&'stati
         None if config.ff => {}
         None => args.push(PullStrategy::Ff.flag()),
     }
+
     args
 }

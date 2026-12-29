@@ -83,6 +83,7 @@ export class FileFinderRequest {
 		if (opened === null) return true;
 
 		const now = this.view.review();
+
 		return (
 			opened.activeReviewId === now?.activeReviewId &&
 			opened.shownReviewId === now.shownReviewId

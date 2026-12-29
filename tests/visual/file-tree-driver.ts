@@ -256,6 +256,7 @@ function isHit(locator: Locator, signal: AbortSignal): Promise<boolean> {
 		(element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
 			const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+
 			return element.contains(hit);
 		},
 		undefined,

@@ -35,6 +35,7 @@ export function showGroupEditor(group: TabGroup = work) {
 			},
 		},
 	});
+
 	return { edits, outside };
 }
 

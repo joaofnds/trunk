@@ -16,6 +16,7 @@ export function codeClicks(
 		}
 
 		surface.addEventListener("click", handle);
+
 		return () => surface.removeEventListener("click", handle);
 	};
 }

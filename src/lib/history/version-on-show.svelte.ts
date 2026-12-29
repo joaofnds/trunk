@@ -51,6 +51,7 @@ export class VersionOnShow {
 
 		const paths = listed.files.map(fileKey);
 		const shown = paths.indexOf(version.path);
+
 		return paths[shown + step] ?? null;
 	}
 }

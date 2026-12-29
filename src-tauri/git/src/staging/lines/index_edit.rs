@@ -29,6 +29,7 @@ impl IndexEdit<'_> {
             }
 
             index.remove_path(path)?;
+
             entry
                 .as_ref()
                 .map_or(Ok(()), |entry| add_beside(index, entry))

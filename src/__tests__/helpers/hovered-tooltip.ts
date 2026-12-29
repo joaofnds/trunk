@@ -12,6 +12,7 @@ export class TooltipPage {
 	static untilTestEnds(): TooltipPage {
 		const page = new TooltipPage();
 		onTestFinished(() => page.stop());
+
 		return page;
 	}
 
@@ -19,6 +20,7 @@ export class TooltipPage {
 		const trigger = document.createElement("button");
 		trigger.dataset.tooltip = tooltip;
 		if (shows) trigger.dataset.tooltipShows = shows;
+
 		return document.body.appendChild(trigger);
 	}
 
@@ -27,6 +29,7 @@ export class TooltipPage {
 		const dialog = document.createElement("dialog");
 		dialog.open = true;
 		document.body.appendChild(dialog);
+
 		return dialog.appendChild(document.createElement("input"));
 	}
 
@@ -35,6 +38,7 @@ export class TooltipPage {
 		pane.style.overflow = overflow;
 		trigger.replaceWith(pane);
 		pane.appendChild(trigger);
+
 		return pane;
 	}
 
@@ -67,6 +71,7 @@ export class TooltipPage {
 	press(trigger: Element, key: string): KeyboardEvent {
 		const event = new KeyboardEvent("keydown", { key, cancelable: true });
 		trigger.dispatchEvent(event);
+
 		return event;
 	}
 
@@ -93,6 +98,7 @@ export class TooltipPage {
 export function tooltipOver(trigger: Element): string | null {
 	const page = TooltipPage.untilTestEnds();
 	page.hover(trigger);
+
 	return page.text;
 }
 

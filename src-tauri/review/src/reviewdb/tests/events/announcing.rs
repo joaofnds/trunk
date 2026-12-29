@@ -65,6 +65,7 @@ fn a_commit_racing_the_subscribe_is_accounted_for() {
     let feed = std::thread::scope(|threads| {
         let subscribing = threads.spawn(|| StoreFeed::on(&repo));
         repo.comment("racing");
+
         subscribing.join().unwrap()
     });
 

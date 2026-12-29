@@ -23,6 +23,7 @@ use crate::drive_key::{Held, Key};
 pub(crate) fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
     let key: Key = combo.parse()?;
     end_the_undo_step(webview)?;
+
     on_main(move |main| {
         let menu_bar = NSApplication::sharedApplication(main)
             .mainMenu()
@@ -43,6 +44,7 @@ pub(crate) fn press_key(webview: WebViewAddress, combo: &str) -> Result<Value> {
             view.keyDown(&down);
         }
         view.keyUp(&up);
+
         Ok(Value::Null)
     })?
 }
@@ -58,6 +60,7 @@ pub(crate) fn insert_text(webview: WebViewAddress, text: String) -> Result<Value
         // SAFETY: WKWebView is an NSTextInputClient, whose insertText takes a
         // string and the range it replaces, where NSNotFound is the caret.
         let () = unsafe { msg_send![view, insertText: &*text, replacementRange: at_the_caret] };
+
         Ok(Value::Null)
     })?
 }
@@ -86,6 +89,7 @@ fn flags_of(key: Key) -> NSEventModifierFlags {
         NSEventModifierFlags::Function,
         ('\u{f700}'..='\u{f8ff}').contains(&key.typed),
     );
+
     flags
 }
 
@@ -95,6 +99,7 @@ pub(super) fn held_flags(held: Held) -> NSEventModifierFlags {
     flags.set(NSEventModifierFlags::Shift, held.shift);
     flags.set(NSEventModifierFlags::Control, held.ctrl);
     flags.set(NSEventModifierFlags::Option, held.alt);
+
     flags
 }
 
@@ -112,6 +117,7 @@ fn owner_in(item: &NSMenuItem, key: Key, parents: &str) -> Option<String> {
     }
 
     let menu = item.submenu()?;
+
     (0..menu.numberOfItems())
         .filter_map(|index| menu.itemAtIndex(index))
         .find_map(|child| owner_in(&child, key, &format!("{path} > ")))
@@ -137,5 +143,6 @@ fn is_equivalent(item: &NSMenuItem, key: Key) -> bool {
     if shifted {
         mask |= NSEventModifierFlags::Shift;
     }
+
     owned.eq_ignore_ascii_case(&key.label) && mask == held_flags(key.held)
 }

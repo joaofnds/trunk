@@ -19,5 +19,6 @@ export function splitMessage(message: string): MessageParts {
 export function joinMessage({ summary, body }: MessageParts): string {
 	const subject = summary.trim();
 	const text = body.trim();
+
 	return text ? `${subject}\n\n${text}` : subject;
 }

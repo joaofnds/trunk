@@ -147,6 +147,7 @@ impl<'a> LaneWalk<'a> {
 
         let c = self.free_column_near(parent_col.unwrap_or(0));
         self.lanes.open_lane(c, (!is_stash).then_some(oid));
+
         c
     }
 
@@ -261,6 +262,7 @@ impl<'a> LaneWalk<'a> {
         );
         self.pending_parents.insert(parent_oid, c);
         self.lanes.open_lane(c, Some(parent_oid));
+
         c
     }
 }

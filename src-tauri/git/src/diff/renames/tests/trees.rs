@@ -22,6 +22,7 @@ pub(super) fn index_of(repo: &Repository, files: &[File]) -> Index {
             })
             .unwrap();
     }
+
     index
 }
 

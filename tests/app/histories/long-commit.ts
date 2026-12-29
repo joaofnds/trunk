@@ -24,5 +24,6 @@ export async function openLongCommit() {
 	await app.repo.selectCommit("long subject");
 	await waitFor("the commit body", () => commitBody());
 	await app.settled();
+
 	return app;
 }

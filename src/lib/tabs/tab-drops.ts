@@ -93,6 +93,7 @@ export function groupForTabDrop(
 	if (group === undefined) return undefined;
 
 	const inside = next?.kind === "tab" && group.members.includes(next.id);
+
 	return inside || trailing === "join-group" ? group : undefined;
 }
 
@@ -129,6 +130,7 @@ function groupLanding(
 	if (run === undefined) return previous.id;
 
 	const inside = next?.kind === "tab" && run.members.includes(next.id);
+
 	return inside ? lastMember(run) : previous.id;
 }
 

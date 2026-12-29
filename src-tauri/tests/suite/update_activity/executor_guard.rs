@@ -7,6 +7,7 @@ pub(super) fn unowned_executors(source: &str) -> Vec<String> {
     let file = syn::parse_file(source).expect("the executor guard must parse every source file");
     let mut guard = ExecutorGuard::default();
     guard.visit_file(&file);
+
     guard.violations
 }
 

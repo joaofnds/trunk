@@ -34,6 +34,7 @@ export function headerOnNoBranch(): Scene<Locator> {
 			.getByRole("button", { name: "no branch" })
 			.getByText("no branch", { exact: true });
 		await branch.waitFor({ signal });
+
 		return branch;
 	};
 }

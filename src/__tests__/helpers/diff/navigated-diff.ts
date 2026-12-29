@@ -24,6 +24,7 @@ export function showNavigated(
 		}),
 		context: clockContext(clock),
 	});
+
 	return { ...result, clock, ready: flushPrefs() };
 }
 
@@ -44,6 +45,7 @@ export async function showWholeFile(
 		},
 		clock,
 	);
+
 	return { ...result, clock };
 }
 
@@ -74,5 +76,6 @@ export async function showJumpTarget(
 		repoPath: "/repo",
 		review: { threads: [doneThread] },
 	});
+
 	return result;
 }

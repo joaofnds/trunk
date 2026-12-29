@@ -51,5 +51,6 @@ pub(super) fn a_sent_comment(harness: &ServeHarness, repository: &TestContext) -
 pub(super) fn sorted_texts(threads: &Value) -> Vec<&str> {
     let mut texts = strings(threads, "text");
     texts.sort_unstable();
+
     texts
 }

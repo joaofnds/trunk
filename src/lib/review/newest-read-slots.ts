@@ -10,6 +10,7 @@ export class NewestReadSlots {
 		if (this.#busy === SLOTS) return false;
 
 		this.#busy += 1;
+
 		return true;
 	}
 

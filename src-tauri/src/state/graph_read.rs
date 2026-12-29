@@ -19,6 +19,7 @@ pub(super) fn read_graph_with_capture(
 ) -> Result<GraphRead, TrunkError> {
     const CAPTURE_ATTEMPTS: usize = 3;
     let mut remaining = CAPTURE_ATTEMPTS;
+
     loop {
         let before = RefState::read(repo)?;
         let source = capture(repo)?;

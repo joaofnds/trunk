@@ -35,6 +35,7 @@ export class AmendMessage {
 			const { summary, body } = splitMessage(head.message);
 			this.#fill({ subject: summary, body });
 		}
+
 		return head;
 	}
 
@@ -42,6 +43,7 @@ export class AmendMessage {
 		if (this.#aimedAt !== null) return this.#aimedAt;
 
 		const head = await headMessage(repository);
+
 		return head.oid;
 	}
 

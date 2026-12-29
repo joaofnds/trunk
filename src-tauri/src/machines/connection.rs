@@ -128,6 +128,7 @@ impl Connection {
     ) -> std::io::Result<()> {
         let link = Arc::clone(&self.link);
         let ended = self.ended.clone();
+
         std::thread::Builder::new()
             .name("machine-replies".into())
             .spawn(move || {

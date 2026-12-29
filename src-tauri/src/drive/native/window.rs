@@ -80,6 +80,7 @@ pub(crate) fn set_active(webview: WebViewAddress, active: bool) -> Result<Value>
             };
             NSNotificationCenter::defaultCenter().postNotificationName_object(name, Some(&window));
         }
+
         Ok(Value::Null)
     })?
 }
@@ -106,6 +107,7 @@ pub(crate) fn resize(webview: WebViewAddress, width: f64, height: f64) -> Result
         }
 
         window.setContentSize(NSSize::new(width, height));
+
         Ok(Value::Null)
     })?
 }

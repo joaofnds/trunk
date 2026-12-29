@@ -129,6 +129,7 @@ export function edgeScroll(at: Point, bounds: DOMRect): number {
 		at.x < (left + right) / 2
 			? Math.min(0, at.x - left - SCROLL_EDGE)
 			: Math.max(0, at.x - right + SCROLL_EDGE);
+
 	return Math.sign(depth) * Math.min(Math.abs(depth) * 20, FASTEST_SCROLL);
 }
 
@@ -164,6 +165,7 @@ function runEnd(slots: readonly Slot[], start: number): number {
 	const after = slots.findIndex(
 		(slot, index) => index > start && !partOfDrag(slot, first),
 	);
+
 	return after === -1 ? slots.length - 1 : after - 1;
 }
 
@@ -269,6 +271,7 @@ function projectedRail(
 	}
 
 	const start = Math.max(bounds.left, left);
+
 	return {
 		left: start - bounds.left + scrollLeft,
 		width: Math.min(bounds.right, right) - start,

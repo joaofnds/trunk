@@ -58,6 +58,7 @@ impl Columns {
                 BADGE_WIDTH
             };
             columns.message = pane.saturating_sub(others + columns.author);
+
             columns
         });
         let [.., narrowest] = sized;

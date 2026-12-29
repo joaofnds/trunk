@@ -14,6 +14,7 @@ const REPO: &str = "/repo";
 pub(super) fn store() -> (TempDir, Store) {
     let dir = TempDir::new().unwrap();
     let store = open(dir.path()).unwrap();
+
     (dir, store)
 }
 

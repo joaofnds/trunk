@@ -16,5 +16,6 @@ export async function pickFileWhileHeadLoads(host: RepoViewHost) {
 	expect(await files.entered).toMatchObject({ oid: "first" });
 	await fireEvent.click(screen.getByText("second.txt"));
 	await screen.findByText("second file content");
+
 	return files;
 }

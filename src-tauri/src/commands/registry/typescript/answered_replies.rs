@@ -153,6 +153,7 @@ pub(super) fn replies() -> Types {
         add(&mut replies, written);
     }
     replies.add::<TrunkError>("TrunkError");
+
     replies
 }
 

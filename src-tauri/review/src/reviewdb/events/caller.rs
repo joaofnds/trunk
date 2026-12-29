@@ -22,6 +22,7 @@ pub(super) enum Caller {
 pub(super) fn identify(stream: &mut UnixStream) -> Caller {
     let _ = stream.set_read_timeout(Some(IDENTIFY_TIMEOUT));
     let mut byte = [0u8; 1];
+
     match stream.read(&mut byte) {
         Ok(1) if byte[0] == SYNC_BYTE => Caller::Barrier,
         _ => Caller::Doorbell,

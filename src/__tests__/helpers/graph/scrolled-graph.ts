@@ -20,5 +20,6 @@ export async function scrolledToRow(
 	});
 
 	await graph.scrollTo(row * rowHeight);
+
 	return graph;
 }

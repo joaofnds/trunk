@@ -26,6 +26,7 @@ impl Counts {
 
         self.admitted += 1;
         self.running += 1;
+
         Ok(())
     }
 

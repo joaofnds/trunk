@@ -23,6 +23,7 @@ export class HunkContext {
 			hunks: this.file.hunks.map((hunk, index) => {
 				const count = this.offset(index);
 				const gap = this.#gaps?.[index];
+
 				return gap && count ? prepend(hunk, gap.slice(-count)) : hunk;
 			}),
 		};

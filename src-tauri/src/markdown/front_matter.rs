@@ -32,6 +32,7 @@ fn split_front_matter(md: &str) -> Option<(&str, &str)> {
 
         offset += line.len();
     }
+
     None
 }
 
@@ -57,6 +58,7 @@ pub(super) fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite
             rendered_lines: table.lines().count() + 1,
         })
     });
+
     (format!("{table}\n{rest}"), rewrite)
 }
 
@@ -76,6 +78,7 @@ fn front_matter_table_markdown(yaml: &str) -> Option<String> {
             md_cell(&yaml_inline(value))
         );
     }
+
     Some(table)
 }
 

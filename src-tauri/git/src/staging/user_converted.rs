@@ -135,6 +135,7 @@ fn update(
     crate::child::lead_own_session(&mut git);
 
     let output = git_process::output(&mut git, Stdio::from(list)).map_err(stage_failed)?;
+
     if output.status.success() {
         Ok(())
     } else {

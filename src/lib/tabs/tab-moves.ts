@@ -31,6 +31,7 @@ export function canMoveTab<T extends Identified>(
 	if (closedBeside(strip, tabId, step) !== undefined) return true;
 
 	const to = index + step;
+
 	return to >= 0 && to < strip.tabs.length;
 }
 
@@ -63,6 +64,7 @@ export function moveTab<T extends Identified>(
 
 	const members =
 		step === 1 ? [tabId, ...target.members] : [...target.members, tabId];
+
 	return {
 		...strip,
 		groups: replaceGroup(strip.groups, { ...target, members }),
@@ -98,6 +100,7 @@ export function moveGroup<T extends Identified>(
 	const after = chip
 		? chip.after
 		: itemBefore(strip, passed ? firstMember(passed) : beside);
+
 	return moveGroupAfter(strip, group, after);
 }
 
@@ -110,6 +113,7 @@ function itemBeside<T extends Identified>(
 
 	const last = lastMember(group);
 	const chip = strip.closed.find(({ after }) => after === last);
+
 	return chip?.id ?? strip.tabs[indexOf(strip.tabs, last) + 1]?.id ?? null;
 }
 
@@ -140,6 +144,7 @@ function closedBeside<T extends Identified>(
 	if (step === 1) return strip.closed.find(({ after }) => after === tabId);
 
 	const before = itemBefore(strip, tabId);
+
 	return strip.closed.find(({ id }) => id === before);
 }
 

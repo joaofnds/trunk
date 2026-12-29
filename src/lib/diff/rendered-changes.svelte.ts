@@ -21,6 +21,7 @@ export class RenderedChanges {
 			if (change === null) return;
 
 			this.#blocks.set(change, block);
+
 			return () => {
 				// A block drawn anew takes the change before the old one goes.
 				if (this.#blocks.get(change) === block) this.#blocks.delete(change);

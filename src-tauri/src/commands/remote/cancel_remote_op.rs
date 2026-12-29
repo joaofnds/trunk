@@ -14,5 +14,6 @@ pub(crate) async fn cancel_remote_op(
     if let Some(process) = process {
         process.stop();
     }
+
     Ok(())
 }

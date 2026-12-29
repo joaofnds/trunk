@@ -11,6 +11,7 @@ pub(super) struct Harness {
 pub(super) fn try_parse(words: &[&str]) -> Result<ReviewCmd, clap::Error> {
     let mut argv = vec!["review"];
     argv.extend_from_slice(words);
+
     Harness::try_parse_from(argv).map(|h| h.cmd)
 }
 

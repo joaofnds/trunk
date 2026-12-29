@@ -85,6 +85,7 @@ $effect(() => {
 		capture: true,
 		passive: true,
 	});
+
 	return () => {
 		resized.disconnect();
 		window.removeEventListener("scroll", placeOnNextFrame, { capture: true });

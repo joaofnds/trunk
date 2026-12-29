@@ -30,6 +30,7 @@ pub(super) fn address(
             commit,
             now,
         )?;
+
         Ok(thread)
     })?;
 

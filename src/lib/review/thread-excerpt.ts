@@ -100,6 +100,7 @@ function withNumbers(
 
 		const number = next;
 		next += 1;
+
 		return { ...line, number };
 	});
 }

@@ -34,6 +34,7 @@ export class FocusWalk {
 		document.addEventListener("focusin", () =>
 			walk.visit(document.activeElement),
 		);
+
 		return walk;
 	}
 
@@ -80,6 +81,7 @@ export class FocusWalk {
 		if (ringed) return undefined;
 
 		const others = drawn.map(markOf).join("; ");
+
 		return `draws no accent ring${others && `, only ${others}`}`;
 	}
 
@@ -94,6 +96,7 @@ export class FocusWalk {
 		const stepped = getComputedStyle(field).boxShadow.includes(
 			this.tone("--color-border-control"),
 		);
+
 		return framed && !stepped
 			? "keeps its resting frame while it has the focus"
 			: undefined;
@@ -125,6 +128,7 @@ export class FocusWalk {
 		probe.style.color = `var(${role})`;
 		const { color } = getComputedStyle(probe);
 		probe.remove();
+
 		return color;
 	}
 }
@@ -150,5 +154,6 @@ function nameOf(element: Element): string {
 	const label =
 		element.getAttribute("aria-label") ??
 		element.textContent?.trim().slice(0, 40);
+
 	return `<${element.localName}${role === null ? "" : ` role=${role}`}> "${label}"`;
 }

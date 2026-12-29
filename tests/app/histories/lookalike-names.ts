@@ -29,5 +29,6 @@ export async function setupLookalikes() {
 	commit(app.repo.path, "raw only");
 
 	await app.repo.open();
+
 	return app;
 }

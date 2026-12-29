@@ -23,6 +23,7 @@ pub(super) fn added_lines(diff: &git2::Diff<'_>, path: &str) -> Vec<u32> {
             }
         }
     }
+
     added
 }
 

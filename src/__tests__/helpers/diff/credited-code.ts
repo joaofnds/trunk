@@ -73,5 +73,6 @@ export async function pressInCode(key: string): Promise<boolean> {
 
 	const leftToBrowser = await fireEvent.keyDown(code, { key });
 	await repliesShown();
+
 	return leftToBrowser;
 }

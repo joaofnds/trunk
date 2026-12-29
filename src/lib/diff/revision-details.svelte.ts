@@ -81,6 +81,7 @@ function statisticsFor(revision: LoadedRevision) {
 	// A swap can still be waiting for the open file's reversed diff. Only
 	// start counting once the pair has actually made it onto the screen.
 	const { baseOid, targetOid } = revision.pair;
+
 	return safeInvoke("compare_stat", {
 		path: revision.path,
 		baseOid,

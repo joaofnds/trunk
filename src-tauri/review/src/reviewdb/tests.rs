@@ -46,6 +46,7 @@ fn a_read_sees_one_snapshot_while_another_connection_commits() {
             };
             let before = count()?;
             insert_review(&writer, "MIDREAD1");
+
             Ok((before, count()?))
         })
         .unwrap();
@@ -89,6 +90,7 @@ fn two_connections_serialize_read_then_write() {
                             [seen + 1],
                         )
                         .map_err(sqlite_error)?;
+
                         Ok(())
                     })
                     .expect("a contended read-then-write must wait, not fail");

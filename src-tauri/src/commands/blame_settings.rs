@@ -20,6 +20,7 @@ pub(crate) async fn blame_settings(
         let dir = dir.clone();
         blocking(&activity, move || settings_version(&dir))
     };
+
     in_turn(
         &dir,
         Press {

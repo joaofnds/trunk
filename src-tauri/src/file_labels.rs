@@ -65,6 +65,7 @@ impl Selection {
             revision: self.revision,
             _lease: lease,
         };
+
         if self.writing {
             self.pending = Some(save);
             None
@@ -77,6 +78,7 @@ impl Selection {
     const fn next_save(&mut self) -> Option<Save> {
         let next = self.pending.take();
         self.writing = next.is_some();
+
         next
     }
 
@@ -86,6 +88,7 @@ impl Selection {
         }
 
         self.current = saved;
+
         true
     }
 }
@@ -206,6 +209,7 @@ pub(crate) fn submenu<R: Runtime>(app: &App<R>) -> tauri::Result<Submenu<R>> {
             tauri::async_runtime::spawn_blocking(move || write_choices(&app, &choices, first));
         }
     });
+
     Ok(menu)
 }
 

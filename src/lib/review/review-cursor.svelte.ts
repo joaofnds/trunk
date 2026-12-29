@@ -24,6 +24,7 @@ export class ReviewCursor {
 
 		const threads = this.view.threads();
 		const found = threads.findIndex(({ id }) => id === place.id);
+
 		return found === -1 ? Math.min(place.at, threads.length - 1) : found;
 	});
 
@@ -42,6 +43,7 @@ export class ReviewCursor {
 		if (id === undefined) return null;
 
 		const selector = `[data-thread-id="${CSS.escape(id)}"]`;
+
 		return this.view.body()?.querySelector<HTMLElement>(selector) ?? null;
 	}
 

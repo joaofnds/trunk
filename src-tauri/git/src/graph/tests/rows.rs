@@ -44,6 +44,7 @@ pub(super) fn stash_and_parent(commits: &[GraphCommit]) -> (usize, usize) {
         .iter()
         .position(|c| &c.oid == parent_oid)
         .expect("stash parent not found");
+
     (stash_idx, parent_idx)
 }
 

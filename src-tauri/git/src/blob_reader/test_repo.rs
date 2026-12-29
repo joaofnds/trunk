@@ -17,5 +17,6 @@ pub fn with_three_revs() -> (TempDir, Repository, Oid) {
     fs::write(dir.path().join("doc.md"), b"workdir").unwrap();
 
     let committed = head_commit(&repo);
+
     (dir, repo, committed)
 }

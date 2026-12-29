@@ -30,6 +30,7 @@ export function reflowedSideTop(reflow: Reflow): number {
 		top - itemAt(before.offsets, first),
 		itemAt(after.rows, row).height - 1,
 	);
+
 	return itemAt(after.offsets, row) + within;
 }
 
@@ -43,6 +44,7 @@ function focusedConflictTop(reflow: Reflow): number | undefined {
 	}
 
 	const moved = itemAt(after.regionTops, focusedRegion);
+
 	return Math.max(0, moved - (header - top));
 }
 

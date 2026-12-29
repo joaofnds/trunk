@@ -238,6 +238,7 @@ export class TabStripDriver {
 				motion.pause();
 				motion.currentTime = Number(motion.effect?.getTiming().duration) / 2;
 			}
+
 			return motions;
 		});
 		await this.nextFrame();
@@ -388,6 +389,7 @@ export class TabStripDriver {
 		return item.evaluate((item) => {
 			const strip = item.closest('[role="tablist"]')?.getBoundingClientRect();
 			const { left, right } = item.getBoundingClientRect();
+
 			return strip !== undefined && left >= strip.left && right <= strip.right;
 		});
 	}

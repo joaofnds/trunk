@@ -56,6 +56,7 @@ pub async fn delete<R: Runtime>(
     command
         .run_in_slot(&["push", "--delete", "--", &target.remote.0, &refname])
         .await?;
+
     Ok(())
 }
 

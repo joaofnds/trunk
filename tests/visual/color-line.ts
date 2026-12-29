@@ -25,6 +25,7 @@ export async function captureColorLine(
 
 		pixels.drawImage(image, 0, 0);
 		const { data } = pixels.getImageData(0, 0, image.width, image.height);
+
 		return Array.from({ length: data.length / 4 }, (_, i) =>
 			data.subarray(i * 4, i * 4 + 4).join(","),
 		);

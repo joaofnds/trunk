@@ -91,6 +91,7 @@ class HashedText {
 		this.#inserted = Array.from(before.childNodes);
 		this.node.data = this.#original.slice(end);
 		this.node.before(before);
+
 		return links;
 	}
 
@@ -115,6 +116,7 @@ function hashedTexts(
 		const references = hashesIn(node.data, { fullHash });
 		if (references.length > 0) texts.push(new HashedText(node, references));
 	}
+
 	return texts;
 }
 
@@ -142,5 +144,6 @@ function commitLink({
 	link.className = "review-commit-link";
 	link.dataset.tooltip = `Go to commit ${oid} (right-click to copy SHA)`;
 	link.textContent = label;
+
 	return link;
 }

@@ -36,6 +36,7 @@ export async function openStashed(
 	);
 	await app.repo.selectStash();
 	await app.commitDetail.openFile(path);
+
 	return app;
 }
 
@@ -50,5 +51,6 @@ export async function notesShownAgainFromAReview(): Promise<AppDriver> {
 	await app.composer.submit();
 	await app.review.openPanel();
 	await app.threads.jumpToCode();
+
 	return app;
 }

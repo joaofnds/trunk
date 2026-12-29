@@ -24,6 +24,7 @@ export async function repositoryToOpen(
 		kind: "info",
 		okLabel: "Open Repository",
 	});
+
 	return agreed && isCurrent() ? enclosing : null;
 }
 

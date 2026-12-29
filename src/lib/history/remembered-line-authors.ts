@@ -30,6 +30,7 @@ export class RememberedLineAuthors implements LineAuthors {
 		read.catch(() => {
 			if (this.#reads.get(key) === read) this.#reads.delete(key);
 		});
+
 		return read;
 	}
 }

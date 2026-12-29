@@ -10,5 +10,6 @@ pub(super) fn message_after_installing(version: &str) -> Option<String> {
 
     assert_eq!(status.phase, Phase::Manual);
     assert_eq!(fixture.installing(), None);
+
     status.message
 }

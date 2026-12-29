@@ -28,6 +28,7 @@ impl Worktrees {
             Some(git2::WorktreeAddOptions::new().reference(Some(&topic))),
         )
         .unwrap();
+
         Self {
             clone,
             linked,
@@ -39,6 +40,7 @@ impl Worktrees {
         let mut harness = Harness::setup();
         harness.open(self.clone.clone.path());
         harness.open(&self.linked);
+
         harness
     }
 
@@ -59,6 +61,7 @@ pub(super) fn worktrees_with_a_private_ref() -> Worktrees {
             &format!("+refs/heads/main:{PRIVATE_REF}"),
         )
         .unwrap();
+
     worktrees
 }
 

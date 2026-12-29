@@ -228,6 +228,7 @@ export function breaches(held: Counts, recorded: Counts): string[] {
 			now === 0
 				? "Take it out of scripts/ratchet.json."
 				: `Lower its count in scripts/ratchet.json to ${now}.`;
+
 		return `${path} holds ${now}, and ${allowed} are recorded. ${remedy}`;
 	});
 }

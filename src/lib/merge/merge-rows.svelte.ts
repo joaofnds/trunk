@@ -26,6 +26,7 @@ export class MergeRows {
 	#unfolded = $derived.by<ReadonlySet<number>>(() => {
 		void this.#wholeFile;
 		void this.#regions;
+
 		return new Set();
 	});
 	#metrics = $state.raw<RowMetrics>();
@@ -57,6 +58,7 @@ export class MergeRows {
 				for (const line of lines) widest = Math.max(widest, columnsOf(line));
 			}
 		}
+
 		return widest;
 	});
 

@@ -139,6 +139,7 @@ impl<'a> DiscardBatch<'a> {
             checkout::restore(self.repo, &self.root, source, destinations, executable_bit)
                 .map_err(|error| TrunkError::new(Code::IoError, error.message))
         }
+
         #[cfg(windows)]
         {
             let mut checkout = git2::build::CheckoutBuilder::new();

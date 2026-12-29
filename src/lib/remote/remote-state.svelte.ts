@@ -64,6 +64,7 @@ export class RemoteState {
 		if (this.#running === null) return false;
 
 		showToast(ALREADY_RUNNING.message, "error");
+
 		return true;
 	}
 
@@ -102,6 +103,7 @@ export class RemoteState {
 
 			const says =
 				pulled.outcome.kind === "up_to_date" ? "Already up to date" : done;
+
 			return noticeOfPull(pulled) ?? { kind: "done", says };
 		});
 	}

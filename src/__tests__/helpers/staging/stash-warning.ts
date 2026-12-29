@@ -10,5 +10,6 @@ export async function showWarning() {
 	await openTab("Stash");
 	await press("Stash");
 	expect(screen.getByText(warning)).toBeInTheDocument();
+
 	return form;
 }

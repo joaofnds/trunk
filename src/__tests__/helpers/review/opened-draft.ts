@@ -7,5 +7,6 @@ export function openDraft(
 ): DraftText {
 	const draft = new DraftText(showSaved);
 	draft.open(text);
+
 	return draft;
 }

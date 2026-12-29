@@ -43,6 +43,7 @@ function wholeFileCredits(
 	const [run] = reply.runs;
 	const rest =
 		last > 1 ? [{ ...run, line: 2, count: last - 1, source_line: 8 }] : [];
+
 	return {
 		...reply,
 		runs: [

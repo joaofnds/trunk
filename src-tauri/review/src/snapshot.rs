@@ -123,6 +123,7 @@ pub(crate) const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 pub(crate) fn keep_snapshot_ref(repo: &git2::Repository, oid: git2::Oid) -> Result<(), TrunkError> {
     let name = format!("{SNAPSHOT_REF_PREFIX}{oid}");
     repo.reference(&name, oid, true, "trunk working-tree review snapshot")?;
+
     Ok(())
 }
 

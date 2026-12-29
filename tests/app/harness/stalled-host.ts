@@ -31,6 +31,7 @@ export class StalledHostSampler {
 			SAMPLE_STALLED_HOST_AFTER_MS,
 		);
 		timer.unref();
+
 		return timer;
 	}
 

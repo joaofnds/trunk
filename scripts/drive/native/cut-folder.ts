@@ -121,6 +121,7 @@ async function compare(shown: {
 		if (at % 2 === 1 || !written) return false;
 
 		const expected = pixels(written);
+
 		return pixels(cut).some(
 			(level, i) => Math.abs(level - (expected[i] ?? 0)) > SOFT_EDGE,
 		);

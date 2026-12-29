@@ -18,6 +18,7 @@ fn a_capture_retries_until_refs_stop_changing() {
                 "fixture",
             )?;
         }
+
         Ok(source)
     })
     .unwrap();
@@ -51,6 +52,7 @@ fn a_late_ref_change_is_rechecked_after_the_worktree_observation() {
                 )
                 .unwrap();
             }
+
             trunk_git::status::worktree_dirty(repo)
         })
     })
@@ -93,6 +95,7 @@ fn a_changed_fetch_mapping_retries_with_the_current_upstream() {
             "remote.origin.fetch",
             "+refs/heads/*:refs/remotes/alternate/*",
         )?;
+
         Ok(source)
     })
     .unwrap();

@@ -57,6 +57,7 @@ impl<'a> Cleaning<'a> {
         }
 
         refuse_inseparable(inseparable)?;
+
         Ok(plan)
     }
 
@@ -141,6 +142,7 @@ fn refuse_inseparable(files: BTreeSet<String>) -> Result<(), TrunkError> {
     }
 
     let files = Vec::from_iter(files).join(", ");
+
     Err(TrunkError::new(
         Code::CannotSeparateChanges,
         format!(
@@ -197,6 +199,7 @@ impl StagedFile<'_> {
         } else {
             edited.mode
         };
+
         Ok(Some(index_entry(&head.path, id, mode)))
     }
 }

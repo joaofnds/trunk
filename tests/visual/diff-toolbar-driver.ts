@@ -33,6 +33,7 @@ export function narrowDiffToolbar(from: OpenedFrom): Scene<DiffToolbarDriver> {
 		const toolbar = page.getByTestId("diff-toolbar");
 		await toolbar.getByTestId("path-leaf").waitFor({ signal });
 		await app.idle(signal);
+
 		return new DiffToolbarDriver(toolbar, signal);
 	};
 }

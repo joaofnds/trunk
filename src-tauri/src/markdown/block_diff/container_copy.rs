@@ -229,6 +229,7 @@ fn element_length(html: &str, leaf: &Leaf) -> Option<usize> {
     let (open, close) = (format!("<{}", leaf.tag), format!("</{}>", leaf.tag));
     let mut depth = 0usize;
     let mut at = 0;
+
     loop {
         let rest = &html[at..];
         let closes = rest.find(&close)?;

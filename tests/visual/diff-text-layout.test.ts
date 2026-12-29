@@ -49,6 +49,7 @@ describe("diff text layout", () => {
 					await diff.selection.pressBeyondEnd("    });", 40);
 					const anchor = await diff.selection.anchor();
 					await diff.selection.release();
+
 					return anchor;
 				},
 			);

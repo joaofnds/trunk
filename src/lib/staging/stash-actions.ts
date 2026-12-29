@@ -31,6 +31,7 @@ export async function saveStash(
 	}
 
 	showToast("Stash created", "success");
+
 	return true;
 }
 

@@ -41,6 +41,7 @@ export function narrowReviewList(title: string): Scene<ReviewListDriver> {
 		const list = page.getByRole("navigation", { name: "Reviews" });
 		await list.getByText(title).waitFor({ signal });
 		await app.idle(signal);
+
 		return new ReviewListDriver(list, title, signal);
 	};
 }
@@ -78,6 +79,7 @@ class ReviewListDriver {
 			this.list.getByRole("button", { name: /^Active review / }),
 		);
 		const menu = await centerOf(this.menuButton);
+
 		return { title: title.y, radio: radio.y, menu: menu.y };
 	}
 

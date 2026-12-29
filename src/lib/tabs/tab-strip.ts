@@ -145,6 +145,7 @@ export function moveBefore<T extends Identified>(
 	if (moved === undefined) return strip;
 
 	const lifted = lift(strip, tabId);
+
 	return place(lifted, [moved], itemBefore(lifted, before));
 }
 

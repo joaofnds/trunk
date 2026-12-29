@@ -3,6 +3,7 @@ import { THUMB_CLASS } from "../../../lib/scroll/scrollbar-thumb.js";
 export function thumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedRight = `${window.innerWidth - rect.right + 3}px`;
+
 	return (
 		Array.from(
 			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),
@@ -13,6 +14,7 @@ export function thumbFor(el: HTMLElement): HTMLDivElement | null {
 export function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
 	const rect = el.getBoundingClientRect();
 	const expectedBottom = `${window.innerHeight - rect.bottom + 3}px`;
+
 	return (
 		Array.from(
 			document.body.querySelectorAll<HTMLDivElement>(`.${THUMB_CLASS}`),

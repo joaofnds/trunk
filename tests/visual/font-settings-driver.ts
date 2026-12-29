@@ -48,6 +48,7 @@ class FontSettingsDriver {
 					const text = document.createRange();
 					text.selectNodeContents(span);
 					const room = span.getBoundingClientRect().width;
+
 					return {
 						label: span.textContent ?? "",
 						spare: Math.floor(room - text.getBoundingClientRect().width),

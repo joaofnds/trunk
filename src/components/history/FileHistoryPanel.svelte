@@ -39,6 +39,7 @@ const news = $derived.by(() => {
 	}
 
 	const listed = `${visit.changes.length}${visit.more ? "+" : ""}`;
+
 	return `${change.summary}. ${displayPath(change.path)}. Version ${visit.chosen + 1} of ${listed}.`;
 });
 </script>

@@ -103,6 +103,7 @@ $effect(() => {
 	const observer = new ResizeObserver(measure);
 	observer.observe(timelineList);
 	observer.observe(viewport);
+
 	return () => observer.disconnect();
 });
 

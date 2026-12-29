@@ -15,6 +15,7 @@ export class PageRequests {
 		const lines = Array.from(this.unanswered).map(
 			(request) => `  ${request.method()} ${request.url()}`,
 		);
+
 		return `${lines.length} page request(s) outstanding:\n${lines.join("\n")}`;
 	}
 }

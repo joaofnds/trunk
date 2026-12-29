@@ -91,6 +91,7 @@ impl Lanes {
                 }
             }
         }
+
         unreachable!("spiral search always terminates by extending slots")
     }
 

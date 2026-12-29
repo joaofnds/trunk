@@ -72,6 +72,7 @@ describe("diff text selection", () => {
 			async (diff) => {
 				await diff.selection.dragFromEndTo("const current = 2;", "const start");
 				await diff.editFile(FILE, AFTER.replace("current", "currentCount"));
+
 				return diff.selection.fillOfWord("currentCount");
 			},
 		);
@@ -165,6 +166,7 @@ describe("diff text selection", () => {
 
 				await diff.windowFocus(true);
 				const returned = await diff.selection.fillTurns("--color-selection");
+
 				return { front, background, returned };
 			},
 		);
@@ -209,6 +211,7 @@ describe("diff text selection", () => {
 					40,
 					"new",
 				);
+
 				return diff.selection.copy();
 			},
 		);
@@ -241,6 +244,7 @@ describe("diff text selection", () => {
 					await diff.selection.dragFromEndTo("const line001", "const line005");
 					await diff.selection.scrollToEnd("const line239");
 					await diff.selection.extendToEnd("const line239");
+
 					return {
 						anchor: await diff.selection.anchor(),
 						reach: await diff.selection.reach(),
@@ -282,6 +286,7 @@ describe("diff text selection", () => {
 					"const finish = 3;",
 					"const start = 1;",
 				);
+
 				return {
 					reach: await diff.selection.reach(),
 					copied: await diff.selection.copy(),

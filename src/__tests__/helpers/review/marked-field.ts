@@ -10,6 +10,7 @@ function markedField(marked: string) {
 	const start = marked.indexOf("[");
 	const end = marked.indexOf("]") - 1;
 	const value = marked.replace("[", "").replace("]", "");
+
 	return { value, selectionStart: start, selectionEnd: end };
 }
 
@@ -28,5 +29,6 @@ export function applyEdit(
 ): string | null {
 	const f = markedField(before);
 	const result = edit(f);
+
 	return result && markSelection(f.value, result);
 }

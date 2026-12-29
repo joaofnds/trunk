@@ -96,6 +96,7 @@ function placeOf(
 	if (old) return { side: "Old", ...old };
 
 	const range = rangeOn(thread, "New");
+
 	return range && { side: "New", ...range };
 }
 

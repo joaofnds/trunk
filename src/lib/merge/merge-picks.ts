@@ -75,6 +75,7 @@ export class MergePicksStore {
 		if (this.#saving.has(key)) return undefined;
 
 		this.#saving.add(key);
+
 		return () => {
 			this.#saving.delete(key);
 		};

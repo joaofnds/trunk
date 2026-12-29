@@ -32,5 +32,6 @@ pub async fn delete<R: Runtime>(
     command
         .run(&["push", "--delete", "--", &source.remote.0, &source.branch])
         .await?;
+
     Ok(())
 }

@@ -104,6 +104,7 @@ pub(crate) fn read_undisturbed(source: GraphSource) -> GraphRead {
 pub(super) fn tagged_graph(tag: &str) -> GraphSnapshot {
     let mut visibility = RefVisibility::default();
     visibility.hidden_refs.insert(format!("refs/tags/{tag}"));
+
     GraphSnapshot::new(GraphSource::default(), visibility)
 }
 
@@ -114,6 +115,7 @@ pub(super) fn author(seconds: i64) -> git2::Signature<'static> {
 pub(super) fn cache_holding(graph: GraphSnapshot) -> PublishedGraphs {
     let cache = PublishedGraphs::new(GraphCache::default());
     cache.graphs.lock().unwrap().insert(&REPO, graph);
+
     cache
 }
 
@@ -126,6 +128,7 @@ pub(super) fn cache_of(mut repo: git2::Repository, path: &RepoPath) -> Published
             }),
     )
     .unwrap();
+
     cache
 }
 
@@ -140,10 +143,12 @@ pub(super) fn read_while_refs_move(mut repo: git2::Repository) -> Result<GraphRe
             false,
             "fixture",
         )?;
+
         Ok(source)
     })?;
 
     assert_eq!(attempts, 3);
+
     Ok(read)
 }
 
@@ -169,6 +174,7 @@ impl HeldRebuild {
                     move || {
                         started.send(()).unwrap();
                         resumed.recv().unwrap();
+
                         Ok(read_undisturbed(captured))
                     },
                 ),

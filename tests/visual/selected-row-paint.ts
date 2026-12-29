@@ -36,6 +36,7 @@ function paintOf(row: Element, accent: number): RowPaint {
 	const pane = row.closest('[role="listbox"], [role="tree"]');
 	const bounds = row.getBoundingClientRect();
 	const paneBounds = pane?.getBoundingClientRect();
+
 	return {
 		tint: style.backgroundColor === tint,
 		outline: style.outlineStyle,

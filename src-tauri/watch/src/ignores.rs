@@ -52,6 +52,7 @@ impl Ignores {
 
         kept.index.read(false)?;
         let kept = self.kept.insert(kept);
+
         Ok(IgnoreView {
             repo,
             index: &kept.index,

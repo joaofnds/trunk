@@ -13,5 +13,6 @@ export async function hear(work: () => Promise<void>, done: () => void) {
 	} catch {
 		// The last answer stays: this one says nothing about it.
 	}
+
 	return answer;
 }

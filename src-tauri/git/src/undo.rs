@@ -204,6 +204,7 @@ fn left_head_in_place(reflog: &Reflog, index: usize) -> bool {
     let before = reflog
         .get(index + 1)
         .map_or_else(|| entry.id_old(), |older| older.id_new());
+
     before == entry.id_new()
 }
 

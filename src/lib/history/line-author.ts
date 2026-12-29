@@ -193,6 +193,7 @@ export class GitLineAuthors implements LineAuthors {
 		const changes = credits.runs.flatMap((run) =>
 			linesOf(run, credits.commits),
 		);
+
 		return { status: "credited", changes };
 	}
 }

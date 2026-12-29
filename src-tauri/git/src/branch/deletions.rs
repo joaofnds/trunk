@@ -18,6 +18,7 @@ impl Deletions {
         log.issued += 1;
         let number = log.issued;
         log.kept.insert(number, deletion);
+
         number
     }
 

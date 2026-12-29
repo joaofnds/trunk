@@ -86,6 +86,7 @@ class CutTextDriver {
 				const letters = document.createRange();
 				letters.selectNodeContents(element);
 				const { x, y } = letters.getBoundingClientRect();
+
 				return { x, y };
 			},
 			undefined,

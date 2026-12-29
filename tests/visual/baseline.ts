@@ -54,6 +54,7 @@ export async function mismatch(
 
 	record(name, "capture", capture);
 	record(name, "difference", difference.image);
+
 	return `${name}: ${difference.pixels} pixels differ from the baseline. Look at ${join(DIFFERENCES, `${name}.difference.png`)}. A difference is a suspected defect. ${ACCEPT_HINT}`;
 }
 
@@ -64,6 +65,7 @@ export function clearDifferences(): void {
 function accept(path: string, capture: Buffer): null {
 	mkdirSync(BASELINES, { recursive: true });
 	writeFileSync(path, capture);
+
 	return null;
 }
 

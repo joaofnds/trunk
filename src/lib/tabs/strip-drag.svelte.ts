@@ -51,6 +51,7 @@ export class StripDrag {
 		if (!this.#dragging) return undefined;
 
 		const slot = this.view.slots().find(({ key }) => key === this.#press?.key);
+
 		return slot?.kind === "closed" ? undefined : slot;
 	});
 

@@ -51,6 +51,7 @@ pub fn delete_with_worktree(
     let doomed = Doomed::new(repo, branch, name)?;
 
     worktree::remove(repo, name, worktree, in_use)?;
+
     doomed.delete(in_use, deletions).map_err(|error| {
         TrunkError::new(
             Code::BranchNotDeleted,
@@ -151,6 +152,7 @@ impl<'a> Doomed<'a> {
             tip: self.tip,
             settings,
         });
+
         Ok(DeletedBranch {
             deletion,
             name: self.name.clone(),
@@ -165,6 +167,7 @@ impl<'a> Doomed<'a> {
         SettingsEdit::apply(self.repo, |edit| {
             let settings = edit.clear(self.name)?;
             self.branch.get_mut().delete()?;
+
             Ok(settings)
         })
     }

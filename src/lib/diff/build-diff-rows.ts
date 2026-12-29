@@ -265,6 +265,7 @@ function gapRows(
 	if (!threads) return [];
 
 	const key = commentKey("gap", path, hunkIndex);
+
 	return [{ kind: "comment", key, ...FIRST_LINE, threads }];
 }
 

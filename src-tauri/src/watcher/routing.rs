@@ -41,6 +41,7 @@ impl<R: Runtime> ChangeRouter<R> {
         }
 
         publish_worktree_change(&self.app, &self.change_of(batch));
+
         None
     }
 
@@ -66,6 +67,7 @@ impl<R: Runtime> ChangeRouter<R> {
             activity,
             reconciliations: self.reconciliations.clone(),
         };
+
         Some(tauri::async_runtime::spawn(reconciliation.run()))
     }
 }

@@ -30,6 +30,7 @@ export function threadLocation(thread: Thread): ThreadLocation | null {
 	if (!pin) return null;
 
 	const start = resolved ?? pin.start_line;
+
 	return {
 		path: pin.file_path,
 		start,

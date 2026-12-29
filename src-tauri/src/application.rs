@@ -104,6 +104,7 @@ fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     // window in front of the user's, and parallel instances would share one file.
     #[cfg(not(feature = "drive"))]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
+
     builder
         .register_asynchronous_uri_scheme_protocol("trunk-asset", |ctx, request, responder| {
             let app = ctx.app_handle().clone();

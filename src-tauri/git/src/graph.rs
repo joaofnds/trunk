@@ -177,6 +177,7 @@ fn walk_reading(
         };
         let read = (commit.parents.clone(), commit.committer_time);
         walked.insert(oid, commit);
+
         Ok(read)
     })?;
 
@@ -190,6 +191,7 @@ fn tracked_upstream_oid(repo: &git2::Repository) -> Option<git2::Oid> {
     }
 
     let branch = git2::Branch::wrap(head);
+
     branch.upstream().ok()?.get().target()
 }
 

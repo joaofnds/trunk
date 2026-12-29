@@ -133,6 +133,7 @@ function transitionDuration(slot: Slot): number {
 	if (slot.tab.fallback || strip.tabs.length < 2) return 0;
 
 	const isBlank = slot.id === activeTabId && slot.tab.repoPath === null;
+
 	return isBlank ? motionDuration(OPEN_BLANK_MS) : 0;
 }
 

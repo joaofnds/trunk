@@ -44,11 +44,13 @@ fn a_stage_started_while_the_pull_fetches_waits_for_the_pull() {
         let stage = scope.spawn(|| {
             let staged = ctx.stage_file("a.txt");
             let _ = stage_waits_or_ends.send("ended");
+
             staged
         });
         let stage_first = first.recv().unwrap();
         barrier.release();
         assert_eq!(stage_first, "waited", "the stage ran while git pulled");
+
         (pull.join().unwrap(), stage.join().unwrap())
     });
 
@@ -76,6 +78,7 @@ fn pull_cancelled_while_it_waits_for_its_turn_runs_no_git() {
             trunk_git::write_gate::hold(&repo, |_| {
                 holding_tx.send(()).unwrap();
                 let _ = released.recv();
+
                 Ok(())
             })
             .unwrap();
@@ -88,6 +91,7 @@ fn pull_cancelled_while_it_waits_for_its_turn_runs_no_git() {
             .remote()
             .pull_cancelled_once(None, move || queued.recv().unwrap());
         drop(release);
+
         pulled
     });
 

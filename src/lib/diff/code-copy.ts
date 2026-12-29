@@ -28,5 +28,6 @@ export function installCodeCopy(document: Document) {
 	}
 
 	document.addEventListener("copy", copy);
+
 	return () => document.removeEventListener("copy", copy);
 }

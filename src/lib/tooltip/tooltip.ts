@@ -152,6 +152,7 @@ function scrolledOut({
 
 	const view = pane.getBoundingClientRect();
 	const rect = trigger.getBoundingClientRect();
+
 	return (
 		rect.right <= view.left ||
 		rect.left >= view.right ||

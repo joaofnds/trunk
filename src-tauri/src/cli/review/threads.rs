@@ -23,6 +23,7 @@ pub(super) fn threads(
     let (review, mut listed) = store.read(|conn| {
         let review = visible::review(conn, canonical, review)?;
         let listed = threads::list_for_review(conn, &review.id, Channel::Agent)?;
+
         Ok((review, listed))
     })?;
     listed.retain(|thread| state.is_none_or(|wanted| thread.state == wanted));

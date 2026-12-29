@@ -6,6 +6,7 @@ export function numberedHunk(from: number, to: number, tail = ""): DiffHunk {
 	const lines = Array.from({ length: count }, (_, i) =>
 		unchanged(`line ${from + i}${tail}`, from + i),
 	);
+
 	return hunkWith(`@@ -${from},${count} +${from},${count} @@`, lines);
 }
 

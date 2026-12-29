@@ -21,6 +21,7 @@ export function openFolded(
 ) {
 	const diffPreferences = new DiffPreferences();
 	diffPreferences.layoutMode.choose(layout);
+
 	return render(DiffPanel, {
 		props: diffProps({
 			diffPreferences,

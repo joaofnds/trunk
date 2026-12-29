@@ -96,5 +96,6 @@ function followLinks(
 		event.stopPropagation();
 		void showCopyShaMenu(event, oid);
 	});
+
 	return () => listening.abort();
 }

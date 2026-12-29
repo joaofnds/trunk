@@ -11,6 +11,7 @@ pub(crate) fn pushed(autostash: &str) -> TestContext {
     track_upstream(&ctx, "origin", "main");
     ctx.set_config(&[("rebase.autostash", autostash)]);
     ctx.remote().push().unwrap();
+
     ctx
 }
 
@@ -30,5 +31,6 @@ pub(crate) fn diverged_on_file_txt(autostash: &str) -> TestContext {
     ctx.write("file.txt", "local content");
     ctx.stage_file("file.txt").unwrap();
     ctx.create_commit("Local commit", None).unwrap();
+
     ctx
 }

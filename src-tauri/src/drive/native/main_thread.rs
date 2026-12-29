@@ -49,6 +49,7 @@ pub(super) fn on_main<T: Send + 'static>(
     // SAFETY: the block owns everything it touches and may run on any thread
     // the queue picks, which for the main queue is the main thread.
     unsafe { NSOperationQueue::mainQueue().addOperationWithBlock(&block) };
+
     receiver.recv_timeout(MAIN_DEADLINE).map_err(|_| {
         abandoned.store(true, Ordering::SeqCst);
         "the main thread did not run the request".into()

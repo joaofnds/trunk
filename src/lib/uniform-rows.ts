@@ -16,6 +16,7 @@ export function rowsWithin(
 		count,
 		Math.max(start + 1, Math.ceil(bottom / rowHeight)),
 	);
+
 	return { start, end };
 }
 

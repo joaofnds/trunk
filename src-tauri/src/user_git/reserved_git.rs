@@ -61,6 +61,7 @@ fn answer(
     let output = ended.map_err(unfinished)?;
     let mut refused = remote_failure::classify(&String::from_utf8_lossy(&output.stderr));
     refused.message = what_git_said(&output);
+
     Err(refused)
 }
 

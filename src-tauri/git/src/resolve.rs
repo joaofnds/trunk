@@ -57,6 +57,7 @@ pub fn commit_hashes(
             Err(err) => eprintln!("could not resolve commit hash {hash}: {err}"),
         }
     }
+
     Ok(resolved)
 }
 

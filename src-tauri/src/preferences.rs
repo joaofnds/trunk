@@ -51,6 +51,7 @@ pub(crate) fn verify_readable(data_dir: &Path) -> Result<(), Unreadable> {
     };
 
     serde_json::from_slice::<HashMap<String, Value>>(&raw).map_err(Unreadable::NotJson)?;
+
     Ok(())
 }
 
@@ -105,6 +106,7 @@ fn load(data_dir: &Path) -> Result<HashMap<String, Value>, TrunkError> {
     }
 
     quarantine_corrupt(&path)?;
+
     Ok(HashMap::new())
 }
 

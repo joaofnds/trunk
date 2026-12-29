@@ -41,6 +41,7 @@ fn rename_local(
     }
 
     let tip = branch.get().peel_to_commit()?.id();
+
     SettingsEdit::apply(repo, |edit| {
         let settings = edit.clear(old_name)?;
         edit.clear(new_name)?;

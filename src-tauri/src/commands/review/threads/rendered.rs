@@ -74,6 +74,7 @@ impl RenderedThread {
         let text_html = render_comment_text(&t.text);
         let text_line = comment_on_one_line(&t.text);
         let excerpt_spans = excerpt_spans(&t);
+
         Self {
             id: t.id,
             review_id: t.review_id,
@@ -117,6 +118,7 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
         Target::Commit(_) | Target::None => (None, false),
     };
     let mut highlighter = path.and_then(|path| syntax::FileName::of(path).highlighter());
+
     excerpt
         .split('\n')
         .map(|line| {

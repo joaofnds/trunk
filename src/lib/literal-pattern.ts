@@ -63,6 +63,7 @@ export function findLiteralMatches<Location extends object>(
 			for (let at = nearest.index; at < index; at++) pattern.test(content);
 
 			const found = pattern.exec(content);
+
 			return found
 				? { ...nearest.location, start: found.index, end: pattern.lastIndex }
 				: undefined;

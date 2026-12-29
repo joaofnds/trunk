@@ -38,6 +38,7 @@ fn await_dialog() -> Result<()> {
             .expect("the sheet waiters lock")
             .push(sender);
     })?;
+
     receiver
         .recv_timeout(MAIN_DEADLINE)
         .map_err(|_| "no dialog showed".into())
@@ -79,6 +80,7 @@ pub(crate) fn alert() -> Result<Value> {
                 texts.push(field.stringValue().to_string());
             }
         }
+
         Ok(json!({ "texts": texts, "buttons": buttons }))
     })?
 }
@@ -97,6 +99,7 @@ pub(crate) fn press(title: String) -> Result<Value> {
             .ok_or_else(|| format!("no button titled {title}"))?;
         // SAFETY: a click with no sender is what a key equivalent sends.
         unsafe { button.performClick(None) };
+
         Ok(Value::Null)
     })?
 }
@@ -126,5 +129,6 @@ fn descendants(root: &NSView) -> Vec<Retained<NSView>> {
         pending.extend(view.subviews().iter());
         found.push(view);
     }
+
     found
 }

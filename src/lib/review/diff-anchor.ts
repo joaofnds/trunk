@@ -50,6 +50,7 @@ export function hunkSelectableIndices(hunk: DiffHunk): Set<number> {
 	hunk.lines.forEach((line, i) => {
 		if (line.origin !== "Context") indices.add(i);
 	});
+
 	return indices;
 }
 

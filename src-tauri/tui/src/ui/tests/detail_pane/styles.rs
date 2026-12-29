@@ -13,5 +13,6 @@ pub(super) fn style_in_the_detail_pane(app: &mut App, text: &str) -> Style {
                 .map(|at| (92 + line[..at].chars().count(), y))
         })
         .unwrap_or_else(|| panic!("{text:?} is not in the detail pane"));
+
     buffer[(u16::try_from(x).unwrap(), y)].style()
 }

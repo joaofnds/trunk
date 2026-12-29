@@ -20,6 +20,7 @@ export function flattenedKeepingLineBreaks(text: string): string {
 export function forDisplay(text: string, maxChars = MAX_REFNAME_CHARS): string {
 	const shown = flattened(text);
 	const points = Array.from(shown);
+
 	return points.length <= maxChars
 		? shown
 		: `${points.slice(0, maxChars).join("")}…`;

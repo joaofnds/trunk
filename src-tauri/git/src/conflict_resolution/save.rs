@@ -49,6 +49,7 @@ pub fn save(
         path: file_path,
         revision: &written,
     };
+
     file.stage(repo, users_git)
         .map_err(|error| file.explain(workdir, error))
 }
@@ -85,6 +86,7 @@ impl WrittenFile<'_> {
         let current = git2::Repository::open(workdir)
             .map_err(TrunkError::from)
             .and_then(|repo| open_text(&repo, self.path).map(|(_, _, revision)| revision));
+
         match current {
             Ok(revision) if revision == self.revision => {
                 error.working_revision = Some(revision);

@@ -37,6 +37,7 @@ export class CreditedReader {
 	open(): string[] {
 		const opened: string[] = [];
 		this.credit.open(({ name }) => opened.push(name));
+
 		return opened;
 	}
 }

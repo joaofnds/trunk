@@ -8,5 +8,6 @@ pub(super) fn prepare_an_update(harness: &Harness) -> Result<(), Code> {
     let activity = harness.app().state::<ActivityState>();
     let token = activity.begin_prepare().map_err(|refused| refused.code)?;
     activity.cancel_prepare(&token).unwrap();
+
     Ok(())
 }

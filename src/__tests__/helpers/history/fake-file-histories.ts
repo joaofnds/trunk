@@ -156,6 +156,7 @@ export class FakeFileHistories implements FileHistories {
 		if (failure !== undefined) throw new Error(failure);
 
 		const changes = this.#histories.get(keyOf(file)) ?? [];
+
 		return {
 			changes: changes.slice(skip, skip + this.pageSize),
 			more: skip + this.pageSize < changes.length,

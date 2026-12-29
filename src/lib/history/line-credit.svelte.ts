@@ -108,6 +108,7 @@ export class LineCredit {
 		if (chosen === null || chosen.side !== side) return false;
 
 		const place = this.#placeOf(file, line, side);
+
 		return (
 			place !== null &&
 			place.number === chosen.number &&
@@ -129,6 +130,7 @@ export class LineCredit {
 		if (!this.#enabled()) return Promise.resolve();
 
 		const spans = shownSpans(this.#sides(), file, this.#ignoreWhitespace());
+
 		return this.#credits.readAhead(spans.reverse());
 	}
 
@@ -153,6 +155,7 @@ export class LineCredit {
 		this.#credits.forget();
 
 		const chosen = this.#current();
+
 		return chosen === null ? Promise.resolve() : this.#choose(chosen);
 	}
 

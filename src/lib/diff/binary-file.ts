@@ -24,6 +24,7 @@ export function formatSize(bytes: number): string {
 		value /= 1000;
 		unit += 1;
 	}
+
 	return `${Number(value.toPrecision(3))} ${SIZE_UNITS[unit]}`;
 }
 

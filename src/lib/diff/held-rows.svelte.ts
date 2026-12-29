@@ -16,6 +16,7 @@ export class HeldRows {
 			const selectAll = (event: Event) => this.#reachEnds(event);
 			document.addEventListener("selectionchange", follow);
 			document.addEventListener("selectstart", selectAll);
+
 			return () => {
 				document.removeEventListener("selectionchange", follow);
 				document.removeEventListener("selectstart", selectAll);
@@ -61,6 +62,7 @@ export class HeldRows {
 	#rowHolding(node: Node | null): number[] {
 		const element = node instanceof Element ? node : node?.parentElement;
 		const cell = element?.closest<HTMLElement>(CELL);
+
 		return cell && this.rows()?.contains(cell) ? [rowOf(cell)] : [];
 	}
 }

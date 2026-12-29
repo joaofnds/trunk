@@ -66,6 +66,7 @@ function layeredClasses(css: string): Set<string> {
 
 		for (const [, name] of selector.matchAll(CLASS_NAME)) names.add(name);
 	}
+
 	return names;
 }
 
@@ -86,6 +87,7 @@ interface Drawing {
 function drawing(file: string, read: Read): Drawing {
 	const source = read(file);
 	const ast = parse(source, { modern: true });
+
 	return {
 		file,
 		source,
@@ -174,6 +176,7 @@ function layeredElements(
 
 		seen.add(file);
 		const inner = drawing(file, read);
+
 		return [
 			...marks,
 			...layeredElements(elementsIn(inner.ast.fragment), inner, read, seen),
@@ -190,6 +193,7 @@ export function layeredInForeignObjects(
 		(element) => element.name === "foreignObject",
 	);
 	const seen = new Set([file]);
+
 	return frames.flatMap((frame) =>
 		layeredElements([frame, ...elementsIn(frame.fragment)], at, read, seen),
 	);

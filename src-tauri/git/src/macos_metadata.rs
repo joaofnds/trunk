@@ -135,6 +135,7 @@ impl FileAccess {
 
             None
         };
+
         Ok(Self {
             descriptor,
             uid: stat.st_uid,

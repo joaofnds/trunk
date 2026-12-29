@@ -64,6 +64,7 @@ pub(super) fn cache() -> PublishedGraphs {
         &REPO,
         GraphSnapshot::new(source(), RefVisibility::default()),
     );
+
     PublishedGraphs::new(graphs)
 }
 
@@ -101,6 +102,7 @@ pub(super) fn cache_with_commits(count: usize) -> PublishedGraphs {
 
     let mut graphs = GraphCache::default();
     graphs.seed(&REPO, GraphSnapshot::new(graph, RefVisibility::default()));
+
     PublishedGraphs::new(graphs)
 }
 

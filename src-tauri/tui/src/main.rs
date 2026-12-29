@@ -70,6 +70,7 @@ fn run(
     let mut screen = Screen::new(terminal, EventStream::new(), editor, wake);
 
     let mut woken_by = Vec::new();
+
     loop {
         match screen.wake(app, repo, woken_by, clock::since_epoch())? {
             Next::Quit => return Ok(()),

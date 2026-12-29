@@ -82,6 +82,7 @@ export function shiftClick(
 
 	const oldest = anchorIdx > oidIdx ? anchor : oid;
 	const newest = anchorIdx > oidIdx ? oid : anchor;
+
 	return {
 		selectedOid: anchor,
 		compare: {

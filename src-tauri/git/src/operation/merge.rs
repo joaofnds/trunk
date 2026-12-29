@@ -146,6 +146,7 @@ fn typed_name(repo: &Repository, RefName(branch): &RefName) -> String {
     let resolves_back = repo
         .resolve_reference_from_short_name(short)
         .is_ok_and(|found| found.name_bytes() == reference.name_bytes());
+
     if resolves_back && !git_reads_as_another_name(short) {
         short.to_owned()
     } else {

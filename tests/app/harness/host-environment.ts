@@ -24,6 +24,7 @@ export function accountsEnvironment(
 ): NodeJS.ProcessEnv {
 	const path = join(home, "accounts.plist");
 	writeAccounts(path, accounts);
+
 	return { TRUNK_ACCOUNTS: path };
 }
 

@@ -66,6 +66,7 @@ impl OpenRepositories {
         }
         .to_string()
         .into();
+
         Some(RepoChanged { repo, ..change })
     }
 }

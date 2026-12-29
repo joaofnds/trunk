@@ -6,6 +6,7 @@ pub(super) fn sparse() -> (tempfile::TempDir, git2::Repository) {
     let (dir, repo) = fixture();
     commit_files(&repo, &[("kept", Some("1\n")), ("left-out", Some("1\n"))]);
     leave_out(&repo, "left-out");
+
     (dir, repo)
 }
 

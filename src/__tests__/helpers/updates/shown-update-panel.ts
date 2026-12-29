@@ -41,6 +41,7 @@ export function showUpdatePanel(
 			oncancel: () => calls.push("cancel"),
 		},
 	});
+
 	return { calls, ...view };
 }
 
@@ -53,5 +54,6 @@ export const manual: UpdateStatus = {
 export function showPanelStartingWork() {
 	const view = showUpdatePanel(manual);
 	view.rerender({ oncheck: () => view.rerender({ busy: true }) });
+
 	return view;
 }

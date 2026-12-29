@@ -54,6 +54,7 @@ export function inlineRow(
 		before: row.beforeHtml,
 		after: row.afterHtml,
 	});
+
 	return { blocks: [pair.before, pair.after], note };
 }
 
@@ -134,6 +135,7 @@ interface Copies {
 function bothCopies(row: ChangedRow, { before: was, after: is }: Copies) {
 	const wash = !row.hasTints;
 	const [first, last] = row.beforeSpan;
+
 	return {
 		before: {
 			tint: "removed",

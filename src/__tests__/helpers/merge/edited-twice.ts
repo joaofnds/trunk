@@ -22,5 +22,6 @@ export function afterTwoEdits(): MergeEditHistory {
 		},
 		"insertText",
 	);
+
 	return history;
 }

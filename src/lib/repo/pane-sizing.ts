@@ -108,6 +108,7 @@ export class PaneSizing {
 		this.#resizing = true;
 		this.options.beforeresize();
 		this.#resizing = false;
+
 		return width;
 	}
 
@@ -138,6 +139,7 @@ export class PaneSizing {
 
 		this.#setCollapsed(false);
 		this.#pane.resize(Math.max(floor, Math.min(this.options.max(), width)));
+
 		return false;
 	}
 

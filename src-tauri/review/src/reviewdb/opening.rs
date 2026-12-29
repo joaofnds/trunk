@@ -58,6 +58,7 @@ pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
     } else {
         revision(&tx)?;
     }
+
     tx.commit().map_err(sqlite_error)
 }
 
@@ -113,6 +114,7 @@ fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
 fn sidecar_path(path: &Path, sidecar: &str) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(sidecar);
+
     PathBuf::from(name)
 }
 

@@ -23,6 +23,7 @@ export async function mountPanel(
 	await waitFor(() => expect(host.count("refresh_thread_staleness")).toBe(1));
 	await manager.refresh();
 	await tick();
+
 	return { props, view };
 }
 

@@ -48,6 +48,7 @@ export class FileListRows {
 		const holding = new Set<string>();
 		const busy = this.view.busyFiles();
 		if (busy.size > 0) collectHolding(this.#tree, busy, holding);
+
 		return holding;
 	});
 
@@ -104,5 +105,6 @@ function collectHolding(
 			found = true;
 		}
 	}
+
 	return found;
 }

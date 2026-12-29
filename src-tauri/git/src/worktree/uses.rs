@@ -183,6 +183,7 @@ pub(crate) fn points_back(holder: &LinkedWorktree) -> bool {
     };
 
     let target = holder.root.join(target.trim());
+
     match (target.canonicalize(), holder.admin.canonicalize()) {
         (Ok(target), Ok(admin)) => target == admin,
         _ => false,

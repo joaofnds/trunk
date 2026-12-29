@@ -43,6 +43,7 @@ impl HistoryGit {
         if self.partial_clone {
             git.arg("--no-lazy-fetch");
         }
+
         git
     }
 

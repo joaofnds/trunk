@@ -46,6 +46,7 @@ function gatherRuns<T extends Identified>(
 		if (gathered.has(owner)) return [];
 
 		gathered.add(owner);
+
 		return tabs.filter(({ id }) => owners.get(id) === owner);
 	});
 }
@@ -69,6 +70,7 @@ function settleClosed<T extends Identified>(
 			settled.set(next.id, last);
 			last = chain(next.id);
 		}
+
 		return last;
 	};
 

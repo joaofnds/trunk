@@ -41,6 +41,7 @@ export function addedOrRemovedBlock(
 	const nextLine = changeLines[index + 1];
 	const nextTop =
 		nextLine === undefined ? renderedContentHeight : nextLine * 10;
+
 	return measuredParagraph(`${side} ${line}`, line * 10, nextTop - line * 10);
 }
 

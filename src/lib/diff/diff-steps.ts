@@ -36,6 +36,7 @@ function isChangeRow(row: DiffRow): boolean {
 	if (row.kind !== "pair") return false;
 
 	const { left, right } = row.row;
+
 	return (
 		(left !== null && isChange(left.line)) ||
 		(right !== null && isChange(right.line))

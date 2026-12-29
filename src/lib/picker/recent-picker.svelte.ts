@@ -251,6 +251,7 @@ export class RecentPicker {
 			this.#listed?.kind === "listed"
 				? this.#listed.path
 				: (this.#typedFolder ?? "~");
+
 		return shownPath({ path, home: this.machines.homeOf(view.machine) });
 	}
 

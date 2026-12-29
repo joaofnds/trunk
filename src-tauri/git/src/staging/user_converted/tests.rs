@@ -235,6 +235,7 @@ mod when_another_git_stages_while_the_filter_runs {
             if staged_text(&other, "other").is_none() {
                 stage(&other, &[("other", "1\n")]);
             }
+
             git_process::on_path(repo)
         })
         .unwrap();
@@ -252,6 +253,7 @@ mod when_another_git_stages_while_the_filter_runs {
             let other = another_git(repo);
             let before = staged_text(&other, "other").unwrap_or_default();
             stage(&other, &[("other", &format!("{before}again\n"))]);
+
             git_process::on_path(repo)
         });
 

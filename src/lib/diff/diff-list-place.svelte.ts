@@ -48,6 +48,7 @@ export class DiffListPlace {
 		if (!target) return false;
 
 		this.viewport.scrollTo(this.viewport.placeOf(target) + position.offset);
+
 		return true;
 	}
 
@@ -175,6 +176,7 @@ export class DiffListPlace {
 		const focused =
 			this.#focused?.element === document.activeElement ? this.#focused : null;
 		const remembered = focused ?? this.#reading;
+
 		return {
 			index,
 			offset: top - itemAt(this.heights.offsets, index),

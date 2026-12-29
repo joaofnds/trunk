@@ -27,6 +27,7 @@ export function strayClosedChips(strip: TabStrip<Tab>): string[] {
 export function brokenRuns(strip: TabStrip<Tab>): string[] {
 	const positions = strip.tabs.map(({ id }) => id);
 	const held = strip.groups.flatMap(({ members }) => members);
+
 	return strip.groups
 		.filter(({ members }) => {
 			const at = members.map((id) => positions.indexOf(id));

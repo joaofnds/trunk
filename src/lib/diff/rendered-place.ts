@@ -68,6 +68,7 @@ function renderedLines(
 	if (rewrite.kind === "unsupported") return null;
 
 	const { sourceLines, renderedLines: lines } = rewrite;
+
 	return {
 		first: first <= sourceLines ? 1 : first - sourceLines + lines,
 		last: last <= sourceLines ? lines : last - sourceLines + lines,

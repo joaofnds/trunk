@@ -23,6 +23,7 @@ pub(super) fn waits_on_someone(delivery: Delivery, state: ThreadState) -> bool {
                 "UPDATE threads SET state = ?2 WHERE id = ?1",
                 rusqlite::params![&thread, state],
             )?;
+
             Ok(get(tx, &id)?.expect("the review was just made"))
         })
         .unwrap();
@@ -31,6 +32,7 @@ pub(super) fn waits_on_someone(delivery: Delivery, state: ThreadState) -> bool {
         review.unresolved_count > 0,
         review.state == ReviewState::Open
     );
+
     review.state == ReviewState::Open
 }
 

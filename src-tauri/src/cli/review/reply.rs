@@ -58,6 +58,7 @@ pub(super) fn reply(
             Delivery::Send,
             now,
         )?;
+
         Ok((thread, reply_id))
     })?;
 

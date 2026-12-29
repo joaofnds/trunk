@@ -12,5 +12,6 @@ pub(super) fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style 
             line.contains(text)
         })
         .unwrap_or_else(|| panic!("{text:?} is not on the screen"));
+
     buffer[(90, row)].style()
 }

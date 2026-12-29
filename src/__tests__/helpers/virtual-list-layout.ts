@@ -82,5 +82,6 @@ function inlineHeight(el: Element): number | undefined {
 	if (!declared?.endsWith("px")) return undefined;
 
 	const parsed = Number.parseFloat(declared);
+
 	return Number.isFinite(parsed) ? parsed : undefined;
 }

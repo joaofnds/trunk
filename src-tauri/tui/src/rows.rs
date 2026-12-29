@@ -28,6 +28,7 @@ pub(crate) fn nodes(commits: &[GraphCommit], worktree_dirty: bool) -> Vec<Node> 
             .filter_map(|parent| {
                 let parent_row = *row_of.get(parent)?;
                 let parent_commit = &commits[parent_row - wip_rows];
+
                 Some(Link {
                     parent_row,
                     color: Edge {

@@ -314,6 +314,7 @@ fn discarding_an_untracked_file_keeps_a_replacement_saved_after_the_hunk_matched
         |hunk| {
             let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&replacement, &path).unwrap();
+
             matches
         },
         LineSelection::WholeHunk,
@@ -392,6 +393,7 @@ fn discarding_an_untracked_file_does_not_follow_a_renamed_parent() {
         |hunk| {
             let matches = ShownHunk::of(&shown).matches(hunk);
             fs::rename(&parent, &moved).unwrap();
+
             matches
         },
         LineSelection::WholeHunk,

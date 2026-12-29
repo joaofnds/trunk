@@ -51,6 +51,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
             .filter(|&line| line >= tag.end);
         openings.extend(self.enclosing(tag.end..block.unwrap_or(start)));
         openings.extend(block.map(|line| self.lines[line]));
+
         openings
     }
 
@@ -76,6 +77,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
             .iter()
             .position(|line| line.contains('>') || line.starts_with("<?php"))
             .map_or(1, |last| last + 1);
+
         tag..tag + length
     }
 
@@ -107,6 +109,7 @@ impl<'lines, 'text> Source<'lines, 'text> {
             }
         }
         enclosing.reverse();
+
         enclosing
     }
 }
@@ -160,6 +163,7 @@ fn block_openings(lines: &[&str]) -> Vec<Option<usize>> {
             rest = rest.get(skipped..).unwrap_or_default();
         }
     }
+
     openings
 }
 
@@ -186,5 +190,6 @@ fn quoted_length(rest: &[u8]) -> Option<usize> {
             _ => index += 1,
         }
     }
+
     None
 }

@@ -37,6 +37,7 @@ function versionOf(version: string): Version {
 function order(a: string, b: string): number {
 	const left = versionOf(a);
 	const right = versionOf(b);
+
 	return (
 		left.major - right.major ||
 		left.minor - right.minor ||
@@ -82,6 +83,7 @@ function bumpJsonVersion(
 	const parsed = JSON.parse(contents);
 	parsed.version = version;
 	const bumped = JSON.stringify(parsed, null, indent);
+
 	return trailingNewline ? `${bumped}\n` : bumped;
 }
 

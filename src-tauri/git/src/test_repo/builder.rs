@@ -199,6 +199,7 @@ impl<T: From<TempDir>> RepositoryBuilder<T> {
         }
 
         drop(build);
+
         T::from(dir)
     }
 }

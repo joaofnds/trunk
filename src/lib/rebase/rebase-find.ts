@@ -42,5 +42,6 @@ function rangeIn(
 		lowerOffset += letter.toLowerCase().length;
 		if (lowerOffset >= until) break;
 	}
+
 	return { start, end };
 }

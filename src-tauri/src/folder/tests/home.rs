@@ -12,6 +12,7 @@ impl Home {
     pub(super) fn new() -> Self {
         let made = tempfile::tempdir().unwrap();
         let path = made.path().canonicalize().unwrap();
+
         Self { _made: made, path }
     }
 
@@ -27,6 +28,7 @@ impl Home {
         let made = self.path().join(relative);
         std::fs::create_dir_all(&made).unwrap();
         changed_at(&made, seconds);
+
         made
     }
 

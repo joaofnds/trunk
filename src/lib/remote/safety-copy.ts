@@ -8,6 +8,7 @@ export function withSafetyCopy(
 
 	const ended = message.trimEnd();
 	const sentence = /[.!?]$/.test(ended) ? ended : `${ended}.`;
+
 	return `${sentence} ${describeSafetyCopy(copy)}`;
 }
 

@@ -24,6 +24,7 @@ export async function restore(
 	await app.seedPref("active_tab_id", active.toLowerCase());
 	await remount();
 	await app.settled();
+
 	return app;
 }
 
@@ -45,6 +46,7 @@ export async function seedRepositories(
 		const repoPath = await app.seedRepo(ONE_COMMIT);
 		tabs.set(repoName, { id: repoName.toLowerCase(), repoPath, repoName });
 	}
+
 	return (name: string): TabInfo => {
 		const tab = tabs.get(name);
 		if (tab === undefined) throw new Error(`no repository named ${name}`);

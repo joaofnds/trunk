@@ -26,6 +26,7 @@ export function showBand(repoPath = ON_DELTA) {
 		props: { repoPath },
 		context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
 	});
+
 	return { scheduler, tries, connections };
 }
 

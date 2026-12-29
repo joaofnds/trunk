@@ -85,6 +85,7 @@ export function retryHistories(): FakeFileHistories {
 		{ ...RETRY_TEST, change: TIP },
 	]);
 	histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
+
 	return histories;
 }
 
@@ -102,5 +103,6 @@ export async function readingTheTest(
 	await visit.press(pressTo(histories, RETRY));
 	await visit.show(NEWEST);
 	await visit.showFile(pathKey("src/retry.test.ts"));
+
 	return visit;
 }

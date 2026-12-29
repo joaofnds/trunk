@@ -13,6 +13,7 @@ pub(crate) fn guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
             if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
                 open_outside(webview, url);
             }
+
             false
         })
         .build()

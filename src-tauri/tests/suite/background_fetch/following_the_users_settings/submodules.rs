@@ -11,5 +11,6 @@ pub(super) fn fetched() -> Submodule {
     let report = harness.fetch(submodule.parent.clone.path());
 
     assert_eq!(remote_outcome(&report, "origin")["outcome"], "changed");
+
     submodule
 }

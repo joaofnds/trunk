@@ -34,5 +34,6 @@ pub(super) fn main_behind_feature() -> TestContext {
     ctx.create_branch("feature", None).unwrap();
     commit_file(&ctx, "feature.txt");
     ctx.checkout_branch("main").unwrap();
+
     ctx
 }

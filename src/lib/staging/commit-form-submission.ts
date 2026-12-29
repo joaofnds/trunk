@@ -65,6 +65,7 @@ export class CommitFormSubmission {
 		}
 
 		session.clearSent(sent);
+
 		return true;
 	}
 
@@ -98,6 +99,7 @@ export class CommitFormSubmission {
 		}
 
 		amend.clear();
+
 		return true;
 	}
 

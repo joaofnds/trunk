@@ -20,6 +20,7 @@ export function fieldPath(value: string): FieldPath | null {
 	if (!value.startsWith("/") && !value.startsWith("~/")) return null;
 
 	const cut = value.lastIndexOf("/");
+
 	return { folder: value.slice(0, cut) || "/", filter: value.slice(cut + 1) };
 }
 
@@ -138,6 +139,7 @@ export function completion(
 
 	const folder =
 		value === "~" ? "~/" : value.slice(0, value.lastIndexOf("/") + 1);
+
 	return folder + folderName(entry.path);
 }
 

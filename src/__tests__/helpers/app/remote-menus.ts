@@ -25,6 +25,7 @@ export async function sidebarRow(name: string): Promise<Element> {
 	await fireEvent.click(
 		await branchSidebar().findByRole("button", { name: "Tags (1)" }),
 	);
+
 	return branchSidebar().findByText(name);
 }
 
@@ -34,6 +35,7 @@ export async function graphPill(name: string): Promise<Element> {
 		(button) => button.closest("foreignObject") !== null,
 	);
 	expect(pills).toHaveLength(1);
+
 	return pills[0] as Element;
 }
 
@@ -48,6 +50,7 @@ export async function remoteEntriesOn(
 			expect.arrayContaining(Array.from(labels)),
 		),
 	);
+
 	return app.host.contextMenu
 		.items()
 		.filter(({ label }) => labels.includes(label));
@@ -59,5 +62,6 @@ export async function menuLabelsOn(
 ): Promise<string[]> {
 	await fireEvent.contextMenu(target);
 	await waitFor(() => expect(app.host.contextMenu.items()).not.toEqual([]));
+
 	return app.host.contextMenu.items().map(({ label }) => label);
 }

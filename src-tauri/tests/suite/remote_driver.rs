@@ -49,6 +49,7 @@ impl RemoteDriver<'_> {
     ) -> Result<Pulled, TrunkError> {
         let running = &self.application.app().state::<RunningOp>().0;
         let reached = tauri::async_runtime::spawn_blocking(reached);
+
         self.block_on(async |command| {
             let pull = remote::pull::run(command, strategy);
             tokio::pin!(pull);
@@ -60,6 +61,7 @@ impl RemoteDriver<'_> {
             if let Some(process) = process {
                 process.stop();
             }
+
             pull.await
         })
     }

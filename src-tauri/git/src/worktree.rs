@@ -114,6 +114,7 @@ pub fn assess(
 
     let reasons = risks(holder);
     let name = holder.name.clone();
+
     if reasons.is_empty() {
         Ok(BranchHold::Offer { name, path })
     } else {

@@ -56,6 +56,7 @@ fn a_row_names_the_ref_the_gui_orders_first() {
             .refs
             .iter()
             .find(|shown| row.contains(&format!(" {} +", shown.name)));
+
         (
             named.map(|shown| shown.name.clone()),
             case.order.first().cloned(),

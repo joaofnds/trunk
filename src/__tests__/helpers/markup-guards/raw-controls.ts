@@ -32,6 +32,7 @@ function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 	if (types.length === 0) return '<input type="">';
 
 	const drawn = types.find((t) => !UNGUARDED_TYPES.includes(t.toLowerCase()));
+
 	return drawn === undefined ? null : `<input type="${drawn}">`;
 }
 
@@ -49,6 +50,7 @@ function tagMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	if (element.name !== "input") return [];
 
 	const mark = inputMark(element, bindings);
+
 	return mark ? [mark] : [];
 }
 

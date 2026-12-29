@@ -234,6 +234,7 @@ fn owns_run_at(below: &[Below], position: u32) -> bool {
     }
 
     let added = &first.diff.runs[run];
+
     !added
         .new_lines
         .clone()

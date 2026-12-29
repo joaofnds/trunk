@@ -26,6 +26,7 @@ export async function onDelta(names: readonly string[]) {
 	const tab = (name: string) => tabs.get(name) ?? seeded(name);
 	const folder = (name: string) => basename(seeded(name).repoPath ?? "");
 	const alone = (name: string) => `${folder(name)} delta`;
+
 	return { app, tab, folder, alone };
 }
 

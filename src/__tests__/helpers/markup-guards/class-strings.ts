@@ -35,6 +35,7 @@ export function scope(...scripts: readonly (AST.Script | null)[]): Scope {
 			if (id.type === "Identifier" && init) bindings.set(id.name, init);
 		}
 	}
+
 	return bindings;
 }
 
@@ -146,6 +147,7 @@ export function texts(value: Chunks, bindings: Scope): string[] {
 				: (literals(chunk.expression, bindings) ?? [OPAQUE]);
 		acc = product(acc, options);
 	}
+
 	return acc;
 }
 

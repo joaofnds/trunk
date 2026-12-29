@@ -45,6 +45,7 @@ impl Default for DiffRequestOptions {
 pub fn new_diff_options() -> git2::DiffOptions {
     let mut opts = git2::DiffOptions::new();
     opts.indent_heuristic(true);
+
     opts
 }
 
@@ -58,6 +59,7 @@ pub fn workdir_diff_opts(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
     opts.include_untracked(true);
     opts.recurse_untracked_dirs(true);
     opts.show_untracked_content(true);
+
     opts
 }
 
@@ -115,6 +117,7 @@ pub fn staged_diff<'r>(
 pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
     let mut opts = new_diff_options();
     apply_request_options(&mut opts, view);
+
     opts
 }
 
@@ -151,6 +154,7 @@ pub fn unstaged_view_diff<'r>(
 
     let mut opts = workdir_diff_opts(file_path);
     apply_request_options(&mut opts, options);
+
     index_to_working_tree(repo, &mut opts)
 }
 

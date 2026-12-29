@@ -54,6 +54,7 @@ export class AppPage {
 		// Puts the app's modules in the page's cache before the first capture.
 		// With no host attached, the app stops booting at its first question.
 		await page.goto(url);
+
 		return appPage;
 	}
 

@@ -161,6 +161,7 @@ export class FileHistoryDriver {
 			const files = shown<HTMLElement>(COMMIT_PANE_FILE).map(
 				(row) => row.dataset.path ?? "",
 			);
+
 			return summary && files.length > 0 ? { summary, files } : null;
 		});
 	}
@@ -212,6 +213,7 @@ export class FileHistoryDriver {
 			if (!row?.hasAttribute("data-credited")) return null;
 
 			const [credit] = shown<HTMLElement>(ROW_CREDIT);
+
 			return credit ? read(credit) : null;
 		});
 	}

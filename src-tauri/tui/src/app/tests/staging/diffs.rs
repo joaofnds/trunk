@@ -13,6 +13,7 @@ pub(super) fn staged_diff_app() -> App {
         "b".into(),
         Ok(two_hunks()),
     );
+
     app
 }
 

@@ -105,6 +105,7 @@ impl PublishedGraphs {
             cache.require_session(session.path, session.id)?;
             cache.begin(session.path)?
         };
+
         Ok((gate, ticket))
     }
 
@@ -134,6 +135,7 @@ impl PublishedGraphs {
             .unwrap()
             .extend(session.path.clone(), stats);
         drop(cache);
+
         Ok(())
     }
 

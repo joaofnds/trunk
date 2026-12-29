@@ -268,6 +268,7 @@ export class RepoWorkspace {
 		if (this.files.diffs.path !== null) return this.diffReview.threads;
 
 		const { oid, details } = this.files.commit;
+
 		return oid && details.detail ? this.review.notesOn(details.detail.oid) : [];
 	}
 

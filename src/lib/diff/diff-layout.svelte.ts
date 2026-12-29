@@ -200,6 +200,7 @@ export class SplitDiff implements DiffLayout {
 		if (!blame?.file) return null;
 
 		const lines = splitShownLines(this.model.rows);
+
 		return {
 			unchanged: blame.cells(lines.unchanged),
 			old: blame.cells(lines.old),
@@ -230,6 +231,7 @@ export class SplitDiff implements DiffLayout {
 		if (item?.kind !== "pair") return undefined;
 
 		const cell = half === "old" ? item.row.left : item.row.right;
+
 		return cell
 			? { file: this.given.file, line: cell.line, side: half }
 			: undefined;

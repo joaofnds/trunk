@@ -26,6 +26,7 @@ export function editedHistories(): FakeFileHistories {
 	const histories = retryHistories();
 	histories.seedStarts(EDITED, [{ ...RETRY, change: null }]);
 	histories.seed(AFTER_COMMIT, [COMMITTED, NEWEST, MIDDLE, OLDEST]);
+
 	return histories;
 }
 

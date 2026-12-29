@@ -31,6 +31,7 @@ export class DraftHost implements HostChannel {
 				release = resolve;
 			}),
 		);
+
 		return () => {
 			this.held.delete(command);
 			release();
@@ -68,6 +69,7 @@ export class DraftHost implements HostChannel {
 			default:
 				throw new Error(`Unsupported command: ${command}`);
 		}
+
 		return result as T;
 	}
 }

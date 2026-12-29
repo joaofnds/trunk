@@ -122,6 +122,7 @@ const holdViewport: Attachment<HTMLElement> = (element) => {
 
 	const observer = new ResizeObserver(measure);
 	observer.observe(element);
+
 	return () => observer.disconnect();
 };
 
@@ -131,6 +132,7 @@ const measureRows: Attachment<HTMLElement> = (rows) => {
 		if (height > 0) rowHeight = height / rows.childElementCount;
 	});
 	observer.observe(rows);
+
 	return () => observer.disconnect();
 };
 

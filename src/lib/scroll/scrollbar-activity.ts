@@ -82,6 +82,7 @@ class ScrollActivity {
 			this.#panes.delete(el),
 		);
 		this.#panes.set(el, thumbs);
+
 		return thumbs;
 	}
 }

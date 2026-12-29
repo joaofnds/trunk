@@ -90,6 +90,7 @@ fn give(webview: WebViewAddress, step: MouseStep) -> Result<()> {
         let event = event(view, &window, step)?;
 
         send(view, step.act, &event)?;
+
         after_pending_mouse_events(view, sender)
     })??;
 
@@ -135,6 +136,7 @@ fn simulate_move(view: &WKWebView, event: &NSEvent) -> Result<()> {
     // SAFETY: WKWebView answered that it responds to this selector, which takes
     // one NSEvent and returns nothing.
     let () = unsafe { msg_send![view, _simulateMouseMove: event] };
+
     Ok(())
 }
 
@@ -151,6 +153,7 @@ fn after_pending_mouse_events(view: &WKWebView, handled: mpsc::Sender<()>) -> Re
     // SAFETY: WKWebView answered that it responds to this selector, which takes
     // a block of no arguments and copies it.
     let () = unsafe { msg_send![view, _doAfterProcessingAllPendingMouseEvents: &*done] };
+
     Ok(())
 }
 

@@ -12,6 +12,7 @@ pub(super) fn checked(refspecs: &[&str]) -> Option<bool> {
     }
 
     let mut remotes = preflight(dir.path()).unwrap().remotes;
+
     remotes.pop().map(|remote| remote.writes_only_copies)
 }
 

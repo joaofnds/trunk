@@ -22,6 +22,7 @@ export function fileSelectableIndices(file: FileDiff): Set<number> {
 	allLines.forEach((line, i) => {
 		if (line.new_lineno !== null) indices.add(i);
 	});
+
 	return indices;
 }
 

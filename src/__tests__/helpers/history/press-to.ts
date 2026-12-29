@@ -25,6 +25,7 @@ export function pressTo(
 		steps: [],
 		starts: [{ commit, path, lines }],
 	});
+
 	return { kind: "lines", shown };
 }
 

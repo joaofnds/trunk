@@ -129,6 +129,7 @@ fn corner(from: char, to: char) -> String {
     let turn = |side: char| {
         let (x, y) = edge(side);
         let length = (x - cx).hypot(y - cy);
+
         (cx + (x - cx) * cx / length, cy + (y - cy) * cx / length)
     };
     let ((ax, ay), (bx, by)) = (edge(from), edge(to));

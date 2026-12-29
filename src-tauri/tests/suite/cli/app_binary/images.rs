@@ -7,5 +7,6 @@ pub(super) fn appimage(dir: &Path) -> (PathBuf, PathBuf) {
         .parent()
         .unwrap()
         .to_path_buf();
+
     (image, mount)
 }

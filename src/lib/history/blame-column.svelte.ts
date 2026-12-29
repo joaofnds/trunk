@@ -173,6 +173,7 @@ export class BlameColumn {
 		}
 
 		const change = version.credits.changes[credited.line - version.first];
+
 		return change === undefined ? null : { kind: "change", change, side };
 	}
 }

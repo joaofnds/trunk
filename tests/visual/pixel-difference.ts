@@ -45,6 +45,7 @@ async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 		const image = new Image();
 		image.src = `data:image/png;base64,${png}`;
 		await image.decode();
+
 		return image;
 	};
 	const [expected, actual] = await Promise.all([
@@ -59,6 +60,7 @@ async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 			"2d",
 		) as OffscreenCanvasRenderingContext2D;
 		context.drawImage(image, 0, 0);
+
 		return context.getImageData(0, 0, width, height).data;
 	};
 	const before = pixelsOf(expected);
@@ -92,6 +94,7 @@ async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 		const row = width * 4;
 		const across = reach(at, -4, x) + 1 + reach(at, 4, width - 1 - x);
 		const down = reach(at, -row, y) + 1 + reach(at, row, height - 1 - y);
+
 		return Math.max(across, down) >= flatRun;
 	};
 
@@ -115,5 +118,6 @@ async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 	const bytes = new Uint8Array(await blob.arrayBuffer());
 	let binary = "";
 	for (const byte of bytes) binary += String.fromCharCode(byte);
+
 	return { pixels, image: btoa(binary) };
 }

@@ -126,5 +126,6 @@ function failed(e: unknown, failure: CouldNot): CheckoutOutcome {
 	}
 
 	reportErrorToast(e, failure);
+
 	return "failed";
 }

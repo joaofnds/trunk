@@ -16,6 +16,7 @@ export function fingerprint(...dirs: readonly string[]): Map<string, string> {
 			hashes.set(`${dir}:${relative(dir, path)}`, hash.digest("hex"));
 		}
 	}
+
 	return hashes;
 }
 

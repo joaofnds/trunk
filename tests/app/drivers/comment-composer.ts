@@ -101,6 +101,7 @@ export class CommentComposerDriver {
 		const lines = composer?.querySelector<HTMLElement>(
 			`${COMPOSER_HEADING} [data-tooltip]`,
 		)?.dataset.tooltip;
+
 		return field && composer
 			? {
 					text: field.value,

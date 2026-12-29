@@ -56,6 +56,7 @@ export function changeEvent(change: Change): string | null {
 
 	const moved = change.kind === "renamed" ? "Renamed" : "Copied";
 	const event = `${moved} from ${displayPath(change.oldPath)}`;
+
 	return change.edited ? `${event}, and edited` : event;
 }
 
@@ -134,6 +135,7 @@ export class GitFileHistories implements FileHistories {
 			lines,
 			skip,
 		});
+
 		return { changes: page.changes.map(lineChange), more: page.more };
 	}
 

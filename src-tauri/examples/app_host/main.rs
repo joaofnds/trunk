@@ -112,6 +112,7 @@ impl Host {
         };
 
         self.output.answer(id, answer);
+
         Ok(())
     }
 
@@ -126,6 +127,7 @@ impl Host {
             .invoke(command, InvokeBody::Json(args), move |answer| {
                 output.answer(id, common::calls::in_json(answer));
             });
+
         Ok(())
     }
 
@@ -207,6 +209,7 @@ fn emit(host: &Headless, event: &str, payload: Value) -> tauri::Result<()> {
 fn watched(host: &Headless) -> usize {
     let watching = host.app().state::<WatcherState>();
     let watches = watching.watches.lock().unwrap();
+
     watches.live_repositories().len()
 }
 

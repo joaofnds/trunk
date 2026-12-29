@@ -36,6 +36,7 @@ impl Unpaired {
                 _ => {}
             }
         }
+
         unpaired
     }
 
@@ -67,6 +68,7 @@ impl Unpaired {
     pub(super) fn take_same_named(&mut self) -> Vec<(File, File)> {
         let deleted = names(&self.deleted);
         let added = names(&self.added);
+
         self.take_matching(|file| {
             let name = file.name();
             (deleted.get(name) == Some(&1) && added.get(name) == Some(&1)).then(|| name.to_vec())
@@ -100,6 +102,7 @@ impl Unpaired {
         deleted.extend(sources.into_values().flatten());
         self.deleted = deleted;
         self.added = added;
+
         moves
     }
 }
@@ -129,5 +132,6 @@ fn names(files: &[File]) -> HashMap<Vec<u8>, usize> {
     for file in files {
         *names.entry(file.name().to_vec()).or_default() += 1;
     }
+
     names
 }

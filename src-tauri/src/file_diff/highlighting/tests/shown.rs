@@ -63,6 +63,7 @@ fn hunk(lines: Vec<DiffLine>) -> DiffHunk {
     let count = |numbers: fn(&DiffLine) -> Option<u32>| {
         u32::try_from(lines.iter().filter_map(numbers).count()).unwrap()
     };
+
     DiffHunk {
         header: String::new(),
         old_start: first(|line| line.old_lineno).unwrap_or_default(),

@@ -51,6 +51,7 @@ function restyles(
 
 	const line = lineAt(source, rule.start);
 	const whole = DRAWN_PART.test(subject);
+
 	return rule.block.children
 		.filter((child) => child.type === "Declaration")
 		.filter((declaration) => whole || LOOK.has(declaration.property))
@@ -106,5 +107,6 @@ export function unlayeredRestyles(css: string): string[] {
 	};
 
 	visit(parseCss(css).children);
+
 	return found;
 }

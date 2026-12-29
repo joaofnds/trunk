@@ -101,6 +101,7 @@ class Directories {
 
 		const above = this.#chain(labels, directoryPaths(labels));
 		this.#above.set(directory, above);
+
 		return above;
 	}
 
@@ -112,6 +113,7 @@ class Directories {
 		return labels.map((label, index) => {
 			const node = this.#directory(itemAt(paths, index), label, siblings);
 			siblings = node.children;
+
 			return node;
 		});
 	}
@@ -127,6 +129,7 @@ class Directories {
 		const node = new GrowingDirectory(name, path);
 		this.#byPath.set(path, node);
 		siblings.push(node);
+
 		return node;
 	}
 
@@ -164,10 +167,12 @@ function rawDirectoryPaths(
 ): FileKey[] {
 	const segments = path.split("/");
 	let byteEnd = -1;
+
 	return Array.from({ length: count }, (_, index) => {
 		byteEnd = bytes.indexOf(SLASH, byteEnd + 1);
 		const raw = bytes.slice(0, byteEnd);
 		const text = decodeGitName(raw);
+
 		return text === undefined
 			? pathKey(segments.slice(0, index + 1).join("/"), raw)
 			: pathKey(text);
@@ -216,6 +221,7 @@ function hitsAlong(chain: readonly GrowingDirectory[]): number[] {
 	const positions = chain.flatMap(({ name, hits }) => {
 		const start = reached;
 		reached += name.length + 1;
+
 		return Array.from(hits).map((hit) => start + hit);
 	});
 
@@ -245,5 +251,6 @@ export function collectFilePaths(nodes: readonly TreeNode[]): FileKey[] {
 			paths.push(...collectFilePaths(node.children));
 		}
 	}
+
 	return paths;
 }

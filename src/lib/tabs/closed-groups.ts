@@ -62,6 +62,7 @@ export function closeFailed<T extends Identified>(
 	}
 
 	const closed = closeGroup(strip, group.id);
+
 	return {
 		...closed,
 		closed: closed.closed.map((kept) =>

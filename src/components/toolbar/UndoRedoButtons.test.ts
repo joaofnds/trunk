@@ -342,6 +342,7 @@ describe(UndoRedoButtons, () => {
 			const redoBtn = await waitFor(() => {
 				const btn = screen.getByRole("button", { name: "Redo" });
 				expect(btn).toBeEnabled();
+
 				return btn;
 			});
 			await fireEvent.click(redoBtn);

@@ -41,6 +41,7 @@ export function wordsDrawnOverOthers(editor: Locator): Promise<string[]> {
 					box: range.getBoundingClientRect(),
 				});
 			}
+
 			return found.filter(({ words }) => words !== "");
 		}
 
@@ -73,6 +74,7 @@ export function measureMergeLayout(editor: Element) {
 	function source(label: string) {
 		const pane = `[aria-label="${label}"]`;
 		const { top, bottom } = rect(`${pane} [data-conflict]`);
+
 		return { pane: rect(pane), row: { top, bottom } };
 	}
 
@@ -92,6 +94,7 @@ export function measureMergeLayout(editor: Element) {
 			box.top < toolbar.top ||
 			box.bottom > toolbar.bottom;
 		previousRight = box.right;
+
 		return clipped;
 	});
 

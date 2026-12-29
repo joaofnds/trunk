@@ -7,6 +7,7 @@ export function tripleClick(id: string, init: MouseEventInit = {}) {
 		...init,
 	});
 	document.getElementById(id)?.dispatchEvent(press);
+
 	return press;
 }
 

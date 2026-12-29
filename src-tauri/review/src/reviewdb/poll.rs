@@ -169,6 +169,7 @@ impl Seen {
 
         self.data_version = data_version;
         let before = std::mem::replace(&mut self.revision, revision_or_start(conn));
+
         Ok(ControlFlow::Continue(if self.revision == before {
             Moved::Nothing
         } else {

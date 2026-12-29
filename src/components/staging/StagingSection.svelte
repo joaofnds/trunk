@@ -86,6 +86,7 @@ const foldedExpansion = $derived.by((): DirectoryExpansion => {
 
 	const nodes = buildTree(list.matches);
 	const folders = collectDirPaths(nodes);
+
 	return describeExpansion(folders, {
 		open: lists.expansion.expandedPaths(nodes, folders),
 	});

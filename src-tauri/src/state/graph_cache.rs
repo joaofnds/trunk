@@ -194,6 +194,7 @@ impl GraphCache {
         let published = published.expect("an unchanged graph is one already published");
         published.refs = refs;
         published.checked |= checked;
+
         Ok(Publication {
             graph: published.graph.clone(),
             replaced_history,
@@ -229,6 +230,7 @@ impl GraphCache {
         let generation = self.sequence;
         let open = self.opening(path);
         open.generation = generation;
+
         open.published.insert(PublishedGraph {
             graph,
             revision: GraphRevision(generation),

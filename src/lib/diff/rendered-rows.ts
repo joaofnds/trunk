@@ -89,6 +89,7 @@ function rowsInContext(
 		if (row.kind !== "unchanged") return true;
 
 		const { first, last } = afterLines(row);
+
 		return changes.some(
 			(line) => line >= first - contextLines && line <= last + contextLines,
 		);

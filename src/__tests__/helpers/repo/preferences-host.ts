@@ -27,6 +27,7 @@ export class PreferencesHost extends RepositoryReadHost {
 				return released.promise;
 			},
 		};
+
 		return {
 			entered: entered.promise,
 			release,
@@ -55,6 +56,7 @@ export class PreferencesHost extends RepositoryReadHost {
 			this.heldPreference = undefined;
 			await held.pause();
 		}
+
 		return super.invoke<T>(command, args, onReply);
 	}
 }

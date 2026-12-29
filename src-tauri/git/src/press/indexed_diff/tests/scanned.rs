@@ -17,5 +17,6 @@ pub(super) fn old_of(diff: &[ChangedRun], new: u32) -> u32 {
             added + run.new_lines.end - run.new_lines.start,
         )
     });
+
     new - added + removed
 }

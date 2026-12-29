@@ -63,6 +63,7 @@ function readTab(value: unknown): TabInfo[] {
 	if (repoPath !== null && typeof repoPath !== "string") return [];
 
 	const tab = { id, repoPath, repoName };
+
 	return [fallback === true ? { ...tab, fallback } : tab];
 }
 
@@ -125,6 +126,7 @@ function distinct<T>(entries: readonly T[], keyOf: (entry: T) => string): T[] {
 		if (seen.has(key)) return false;
 
 		seen.add(key);
+
 		return true;
 	});
 }

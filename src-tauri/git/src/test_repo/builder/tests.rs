@@ -79,6 +79,7 @@ fn a_packed_build_reads_back_every_object_its_refs_reach() {
         tree.walk(git2::TreeWalkMode::PreOrder, |_, entry| {
             repo.find_object(entry.id(), None).unwrap();
             entries += 1;
+
             git2::TreeWalkResult::Ok
         })
         .unwrap();

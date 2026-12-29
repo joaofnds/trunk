@@ -91,6 +91,7 @@ export function outputLayout(
 		}
 		for (const line of takenFrom(region, i, taken)) sources.push(line.side);
 	});
+
 	return { sources, seams };
 }
 
@@ -109,5 +110,6 @@ export function outputLineStarts(text: string): number[] | null {
 		next += body.split("\r").length;
 		starts.push(next);
 	});
+
 	return starts;
 }

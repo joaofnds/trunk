@@ -9,5 +9,6 @@ pub(super) fn git_dir_with(entries: &[&str]) -> (tempfile::TempDir, git2::Reposi
             std::fs::create_dir(path).unwrap();
         }
     }
+
     (dir, repo)
 }

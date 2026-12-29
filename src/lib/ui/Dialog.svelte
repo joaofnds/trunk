@@ -77,6 +77,7 @@ function onBackdrop(event: MouseEvent): boolean {
 	if (!el || event.target !== el) return false;
 
 	const box = el.getBoundingClientRect();
+
 	return (
 		event.clientX < box.left ||
 		event.clientX > box.right ||

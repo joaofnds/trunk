@@ -10,6 +10,7 @@ export class ObservedScheduler extends FakeScheduler {
 	override setTimeout(callback: () => void, delayMs: number): number {
 		const handle = super.setTimeout(callback, delayMs);
 		for (const observer of this.timerObservers.splice(0)) observer();
+
 		return handle;
 	}
 }

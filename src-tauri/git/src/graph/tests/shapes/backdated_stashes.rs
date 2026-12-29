@@ -51,6 +51,7 @@ pub(crate) fn stash_on_stash_repo() -> Shape {
         a,
         "fixture is wrong: B's first parent must be stash A"
     );
+
     history.finish()
 }
 

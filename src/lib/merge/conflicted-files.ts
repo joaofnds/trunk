@@ -42,6 +42,7 @@ export class ConflictedFiles {
 
 			await safeInvoke("mark_conflicts_resolved", { path: this.repo, files });
 			for (const path of paths) this.picks.forget(this.#placeOf(path));
+
 			return true;
 		});
 	}
@@ -123,6 +124,7 @@ export class ConflictedFiles {
 
 		const named = drafts.slice(0, NAMES_SHOWN).join(", ");
 		const more = drafts.length > NAMES_SHOWN ? " and more" : "";
+
 		return ask(
 			`Stage the working files and discard edited Output for ${named}${more}?`,
 			{
@@ -160,6 +162,7 @@ async function acceptsMarkers(marked: readonly string[]): Promise<boolean> {
 
 	const rest = marked.length - NAMES_SHOWN;
 	const one = marked.length === 1;
+
 	return ask(
 		[
 			`${one ? "This file still holds" : "These files still hold"} conflict markers:`,

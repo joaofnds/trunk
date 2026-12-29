@@ -13,6 +13,7 @@ export async function startThenCloseTab(
 	await operation.entered;
 	await app.close("repo");
 	await waitFor(() => expect(app.host.count("close_repo")).toBe(1));
+
 	return operation;
 }
 

@@ -74,5 +74,6 @@ pub(crate) fn line_count(text: &[u8]) -> u32 {
     } else {
         terminated.split(|byte| *byte == b'\n').count()
     };
+
     u32::try_from(lines).unwrap_or(u32::MAX)
 }

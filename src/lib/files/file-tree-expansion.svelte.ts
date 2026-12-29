@@ -38,6 +38,7 @@ export class FileTreeExpansion {
 	#filtered: Expansion = $derived.by(() => {
 		this.treeMode();
 		this.query();
+
 		return OPEN;
 	});
 

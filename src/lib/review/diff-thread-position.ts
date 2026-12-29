@@ -58,6 +58,7 @@ export function threadPositionAt(row: Element, y: number) {
 		block: body && block ? Array.from(body.children).indexOf(block) : -1,
 		offset: y - element.getBoundingClientRect().top,
 	};
+
 	return { element, position };
 }
 

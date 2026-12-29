@@ -103,6 +103,7 @@ export class ReviewDriver {
 			(candidate) =>
 				presetButton(candidate.id)?.getAttribute("aria-pressed") === "true",
 		);
+
 		return pressed?.id ?? null;
 	}
 
@@ -116,6 +117,7 @@ export class ReviewDriver {
 	activeReviewId(): string | null {
 		const radio = document.querySelector<HTMLElement>(ACTIVE_REVIEW_RADIO);
 		const label = radio?.getAttribute("aria-label");
+
 		return label ? label.slice("Active review ".length) : null;
 	}
 
@@ -167,6 +169,7 @@ export class ReviewDriver {
 			enabledControl(NEW_REVIEW),
 		);
 		button.click();
+
 		return waitFor("the new review to become active", () => {
 			const active = this.activeReviewId();
 			return active !== null && active !== before ? active : null;
@@ -209,6 +212,7 @@ export class ReviewDriver {
 		if (!value) return null;
 
 		const count = Number(value);
+
 		return Number.isFinite(count) ? count : null;
 	}
 
@@ -222,6 +226,7 @@ export class ReviewDriver {
 	viewBadgeCount(): number | null {
 		const badge = document.querySelector<HTMLElement>(VIEW_BADGE);
 		const count = Number(badge?.textContent?.trim());
+
 		return badge && Number.isFinite(count) ? count : null;
 	}
 

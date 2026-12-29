@@ -99,6 +99,7 @@ class OutputStretch {
 		if (line >= this.end) return undefined;
 
 		this.#next = line + 1;
+
 		return line;
 	}
 
@@ -108,6 +109,7 @@ class OutputStretch {
 		this.#places ??= placesByText(this.lines, this.#next, this.end);
 		const places = this.#places.get(text) ?? [];
 		const passed = partitionPoint(places, (place) => place < this.#next);
+
 		return places[passed] ?? this.end;
 	}
 }

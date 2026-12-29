@@ -25,6 +25,7 @@ impl WatchRefresh {
         if let Ok(receipt) = tokio::time::timeout(COVER_PENDING_TIMEOUT, receipt).await {
             refresh.restore_on_drop = receipt.unwrap_or(false);
         }
+
         refresh
     }
 

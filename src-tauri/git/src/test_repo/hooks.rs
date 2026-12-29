@@ -162,6 +162,7 @@ impl TestRepository {
                 shell_word(gate.path())
             ),
         );
+
         LeftRunning { gate }
     }
 }

@@ -34,6 +34,7 @@ export function commentBadgeIn(owner: HTMLElement | null): CommentBadge | null {
 		(sum, pill) => sum + Number(pill.textContent?.trim()),
 		0,
 	);
+
 	return tone && Number.isFinite(count) ? { count, tone } : null;
 }
 
@@ -55,6 +56,7 @@ export function firstMatching(
 	for (const candidate of candidates) {
 		if (matches(candidate.textContent?.trim() ?? "")) return candidate;
 	}
+
 	return null;
 }
 

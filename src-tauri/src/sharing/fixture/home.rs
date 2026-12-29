@@ -21,6 +21,7 @@ pub(in crate::sharing) fn home() -> Home {
         program: PROGRAM.into(),
         cannot_share: None,
     };
+
     Home {
         _directory: directory,
         places,
@@ -47,6 +48,7 @@ impl Home {
             .plist(),
         )
         .unwrap();
+
         self
     }
 

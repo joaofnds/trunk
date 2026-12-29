@@ -47,6 +47,7 @@ impl Page {
         heard
             .recv_timeout(MAIN_DEADLINE)
             .map_err(|_| format!("the page heard no {event}"))?;
+
         Ok(value)
     }
 
@@ -90,6 +91,7 @@ impl Page {
             .lock()
             .expect("the pending lock")
             .insert(id, sender);
+
         (id, receiver)
     }
 
@@ -158,6 +160,7 @@ pub(super) fn evaluate<R: Runtime>(app: &AppHandle<R>, page: &Page, js: &str) ->
         page.forget(id);
         format!("the page did not answer in {}s", PAGE_DEADLINE.as_secs())
     })?;
+
     if reply.ok {
         Ok(reply.value)
     } else {

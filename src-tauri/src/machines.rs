@@ -88,6 +88,7 @@ impl Machines {
         let connection = self.connections.connection_to(question.machine, &tell);
 
         connection?.send(question.command, question.arguments, Box::new(answered));
+
         Ok(())
     }
 

@@ -69,6 +69,7 @@ class StagingPanelDriver {
 	async width(): Promise<number | undefined> {
 		const section = this.app.page.getByTestId("staging-unstaged-section");
 		const box = await section.boundingBox({ signal: this.signal });
+
 		return box?.width;
 	}
 
@@ -94,6 +95,7 @@ class StagingPanelDriver {
 		const modes = ["Commit", "Amend", "Stash"].map((name) =>
 			this.modes.getByRole("tab", { name }),
 		);
+
 		return Promise.all(
 			[...modes, this.submit].map((target) => target.boundingBox({ signal })),
 		);
@@ -104,6 +106,7 @@ class StagingPanelDriver {
 		const subject = this.app.page.getByTestId("commit-form-subject");
 		const modes = await this.modes.boundingBox({ signal });
 		const field = await subject.boundingBox({ signal });
+
 		return (
 			modes !== null && field !== null && modes.y + modes.height <= field.y
 		);
@@ -170,6 +173,7 @@ class StagingPanelDriver {
 function isUncovered(element: Element): boolean {
 	const { left, right, top, bottom } = element.getBoundingClientRect();
 	const x = (left + right) / 2;
+
 	return [top + 1, bottom - 1].every((y) =>
 		element.contains(document.elementFromPoint(x, y)),
 	);

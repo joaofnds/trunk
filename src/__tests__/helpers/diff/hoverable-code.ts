@@ -19,12 +19,14 @@ export function hoverableCode(markup: string, hasLine = () => true) {
 		(row, side) => pointed.push({ row, side }),
 		hasLine,
 	)(element);
+
 	return { element, pointed, detach };
 }
 
 export function stackedCode() {
 	const fixture = hoverableCode(FOUR_LINES);
 	stackLines(Array.from(document.querySelectorAll("[data-code-line]")), 20);
+
 	return fixture;
 }
 

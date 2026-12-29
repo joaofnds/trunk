@@ -106,6 +106,7 @@ export class VersionCredits {
 		if (first === null) return Promise.resolve();
 
 		this.#reading = this.#readFrom(first);
+
 		return this.#reading;
 	}
 
@@ -142,6 +143,7 @@ export class VersionCredits {
 		const at = this.#ahead.findIndex((span) => !this.#holds(span));
 		const next = this.#ahead[at];
 		this.#ahead = next === undefined ? [] : this.#ahead.slice(at + 1);
+
 		return next === undefined ? null : this.#withReadBefore(next);
 	}
 
@@ -216,6 +218,7 @@ function foundAt(read: LinesRead, line: number): Found {
 	}
 
 	const change = read.changes[line - read.first];
+
 	return change === undefined
 		? { status: "failed", message: "git credited no line", listRefused: false }
 		: { status: "ready", change };

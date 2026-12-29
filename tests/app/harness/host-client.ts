@@ -194,6 +194,7 @@ export class HostClient {
 		const client = new HostClient(child, home, tailnet);
 
 		await client.listen();
+
 		return client;
 	}
 
@@ -399,6 +400,7 @@ export class HostClient {
 		const id = this.nextId++;
 		const label = String(body.cmd ?? body.verb);
 		const startedAt = Date.now();
+
 		return new Promise((resolve, reject) => {
 			const stallTimer = this.sampler.watch(`request #${id} ${label}`);
 			this.pending.set(id, {
@@ -459,6 +461,7 @@ export class HostClient {
 
 		if ("push" in message) this.hear(message.event, message.payload);
 		else this.settle(message);
+
 		return false;
 	}
 

@@ -12,6 +12,7 @@ export function mergeLineHeight(text: string, wrapColumns: number): number {
 	const rows = ONE_COLUMN_EACH.test(content)
 		? Math.ceil(content.length / wrapColumns)
 		: rowsTaken(content, wrapColumns);
+
 	return Math.max(1, rows) * MERGE_LINE_HEIGHT;
 }
 
@@ -25,5 +26,6 @@ function rowsTaken(content: string, wrapColumns: number): number {
 		});
 		at += units || String.fromCodePoint(remaining.codePointAt(0) ?? 0).length;
 	}
+
 	return rows;
 }

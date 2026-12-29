@@ -87,6 +87,7 @@ pub(crate) fn sidebar_app() -> App {
     };
     let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
     app.apply(Action::PreviousPane, 10);
+
     app
 }
 
@@ -130,6 +131,7 @@ pub(crate) fn files_app() -> App {
         Ok(commit_c(vec![file("one"), file("two"), file("three")])),
     );
     app.apply(Action::NextPane, 10);
+
     app
 }
 
@@ -137,6 +139,7 @@ pub(crate) fn wip_files_app() -> App {
     let mut app = wip_app();
     app.show_detail(Selection::Wip, Ok(wip(&["a"], &["b"])));
     app.apply(Action::NextPane, 10);
+
     app
 }
 
@@ -148,6 +151,7 @@ pub(crate) fn conflicted_files_app() -> App {
     };
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(conflicted)));
     app.apply(Action::NextPane, 10);
+
     app
 }
 
@@ -159,6 +163,7 @@ pub(crate) fn unstaged_diff_app() -> App {
         "a".into(),
         Ok(two_hunks()),
     );
+
     app
 }
 
@@ -188,5 +193,6 @@ pub(crate) fn two_hunks_app() -> App {
         "one".into(),
         Ok(two_hunks()),
     );
+
     app
 }

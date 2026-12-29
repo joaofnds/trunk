@@ -125,6 +125,7 @@ impl Graph {
         };
 
         self.view.select(row);
+
         true
     }
 
@@ -141,6 +142,7 @@ impl Graph {
         };
 
         self.view.select(row);
+
         true
     }
 

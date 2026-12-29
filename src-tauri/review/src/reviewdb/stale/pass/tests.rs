@@ -222,6 +222,7 @@ fn a_newer_recomputation_wins_when_repository_state_changes_during_an_older_pass
             &|_, _, _| {
                 older_observed.send(()).unwrap();
                 older_released.recv().unwrap();
+
                 Ok(SnapshotStanding::Current)
             },
             &no_file,
@@ -265,6 +266,7 @@ fn a_refs_refresh_does_not_cancel_a_pending_local_observation() {
             &|_, _, _| {
                 observed.send(()).unwrap();
                 released.recv().unwrap();
+
                 Ok(SnapshotStanding::Superseded)
             },
             &no_file,
@@ -296,6 +298,7 @@ fn a_newer_refs_observation_fences_an_older_full_anchor_read() {
             &|_, _, _| {
                 observed.send(()).unwrap();
                 released.recv().unwrap();
+
                 Ok(SnapshotStanding::Collected)
             },
             &no_file,

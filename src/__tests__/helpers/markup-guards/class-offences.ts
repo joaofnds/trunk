@@ -84,6 +84,7 @@ function wordOffences(word: string, declared: Set<string>): string[] {
 	if (!word.includes(OPAQUE)) return vouchedFor(word, declared) ? [] : [word];
 
 	const prefix = word.slice(0, word.indexOf(OPAQUE));
+
 	return Array.from(declared).some((name) => name.startsWith(prefix))
 		? []
 		: [`${shown} (no declared class starts with "${prefix}")`];

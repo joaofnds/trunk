@@ -17,6 +17,7 @@ export function holdLazyModule(
 		await entered.promise;
 	};
 	const fails = () => request.reject(new Error(`${label} unavailable`));
+
 	return {
 		panels: { ...repoPanels, [component]: load },
 		requested: entered.promise,

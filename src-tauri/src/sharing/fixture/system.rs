@@ -143,6 +143,7 @@ impl System for Fake {
                 mac.mapping = Some(target.to_owned());
             }
         }
+
         std::future::ready(called)
     }
 
@@ -151,6 +152,7 @@ impl System for Fake {
         if called.is_ok() {
             self.mac().mapping = None;
         }
+
         std::future::ready(called)
     }
 
@@ -172,6 +174,7 @@ impl System for Fake {
         drop(underway);
         let loaded = mac.loaded;
         drop(mac);
+
         self.once_asked(Ok(loaded))
     }
 
@@ -199,6 +202,7 @@ impl System for Fake {
                 self.underway.lock().unwrap().answering = Some((program, mac.looks_to_answer));
             }
         }
+
         std::future::ready(called)
     }
 
@@ -215,6 +219,7 @@ impl System for Fake {
                 }
             }
         }
+
         std::future::ready(called)
     }
 
@@ -233,6 +238,7 @@ impl System for Fake {
         drop(underway);
         let listener = mac.listener.clone();
         drop(mac);
+
         self.once_asked(Ok(listener))
     }
 

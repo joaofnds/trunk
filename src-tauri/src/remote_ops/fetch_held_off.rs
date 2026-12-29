@@ -36,6 +36,7 @@ pub(crate) async fn hold_fetch_off<'a>(
             .fetches_held_off
             .entry(common.to_path_buf())
             .or_default() += 1;
+
         Some(())
     })
     .await;

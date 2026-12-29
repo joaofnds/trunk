@@ -59,6 +59,7 @@ impl Stream for Keyboard {
         }
 
         typed.waiting = Some(context.waker().clone());
+
         Poll::Pending
     }
 }

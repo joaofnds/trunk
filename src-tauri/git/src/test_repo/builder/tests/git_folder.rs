@@ -9,6 +9,7 @@ pub(super) fn commit_times(directory: &TempDir) -> Vec<i64> {
         .map(|oid| repo.find_commit(oid.unwrap()).unwrap().time().seconds())
         .collect();
     times.reverse();
+
     times
 }
 
@@ -41,6 +42,7 @@ pub(super) fn ref_targets(directory: &TempDir) -> Vec<(String, git2::Oid)> {
         })
         .collect();
     targets.sort();
+
     targets
 }
 

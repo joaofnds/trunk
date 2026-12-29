@@ -66,6 +66,7 @@ pub(crate) async fn change_among_open<R: Runtime, T: Send + 'static>(
     } else {
         completed_change::announce_failed(app, session);
     }
+
     outcome
 }
 
@@ -82,5 +83,6 @@ pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
     let outcome = run(activity, &app.state::<RepoState>(), path.clone(), work).await;
 
     completed_change::announce(app, session);
+
     outcome
 }

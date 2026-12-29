@@ -53,6 +53,7 @@ export function continueList(field: FieldState): TextEdit | null {
 	const marker = bullet ?? `${Number(number) + 1}${delimiter}`;
 	const text = `\n${indent}${marker}${space}${task ? "[ ] " : ""}`;
 	const carried = value.slice(caret, lineEnd);
+
 	return {
 		start: caret,
 		end: caret + carried.length - carried.trimStart().length,
@@ -104,6 +105,7 @@ export function linkSelection(field: FieldState): TextEdit {
 	}
 
 	const url = start + selected.length + 3;
+
 	return { start, end, text, selectionStart: url, selectionEnd: url + 3 };
 }
 
@@ -122,6 +124,7 @@ export function prefixLines(field: FieldState, prefix: string): TextEdit {
 		: lines
 				.map((line, i) => `${ordered ? `${i + 1}. ` : prefix}${line}`)
 				.join("\n");
+
 	return {
 		start,
 		end,
@@ -140,6 +143,7 @@ export function pasteAsLink(
 	if (start === end || !URL.test(url)) return null;
 
 	const text = `[${value.slice(start, end)}](${url})`;
+
 	return {
 		start,
 		end,

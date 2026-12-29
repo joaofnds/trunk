@@ -372,6 +372,7 @@ export function dashedPaths(svg: SVGSVGElement): Element[] {
 function serializeSvg(root: SVGSVGElement): string {
 	const lines: string[] = [];
 	serializeInto(root, 0, lines, true);
+
 	return `${lines.join("\n")}\n`;
 }
 
@@ -468,11 +469,13 @@ export function renderVariant(variant: RenderVariant): Promise<RenderedGraph> {
 				markup: serializeSvg(svg),
 			};
 			unmount();
+
 			return captured;
 		},
 	);
 
 	rendered.set(variant.name, pending);
+
 	return pending;
 }
 

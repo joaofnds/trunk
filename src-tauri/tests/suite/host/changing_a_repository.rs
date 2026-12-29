@@ -97,6 +97,7 @@ fn a_commit_that_lands_after_its_repository_closed_answers_that_it_landed() {
         hook.wait_until_started();
         invoke(caller, "close_repo", json!({ "path": ctx.path() })).unwrap();
         hook.let_go();
+
         running.join().unwrap()
     });
 
@@ -126,6 +127,7 @@ fn a_branch_is_hidden_while_a_commit_waits_for_its_hook() {
         );
         hook.let_go();
         running.join().unwrap().unwrap();
+
         hidden
     });
 

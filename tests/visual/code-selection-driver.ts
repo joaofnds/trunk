@@ -22,6 +22,7 @@ export class CodeSelection {
 				);
 				const right = Math.max(...rects.map((rect) => rect.right));
 				const { top, height } = cell.getBoundingClientRect();
+
 				return { x: right + beyond, y: top + height / 2 };
 			},
 			beyond,
@@ -92,6 +93,7 @@ export class CodeSelection {
 			const before = document.createRange();
 			before.setStart(cell, 0);
 			before.setEnd(node, selection.anchorOffset);
+
 			return {
 				line: cell.textContent?.replace(/\s+$/, "") ?? "",
 				column: before.toString().length,
@@ -113,6 +115,7 @@ export class CodeSelection {
 				cancelable: true,
 			});
 			target.dispatchEvent(copy);
+
 			return copy.defaultPrevented
 				? clipboardData.getData("text/plain")
 				: selection.toString();
@@ -129,6 +132,7 @@ export class CodeSelection {
 
 			const range = selection.getRangeAt(0);
 			const lane = anchor.dataset.codeLine ?? "";
+
 			return Array.from(
 				document.querySelectorAll<HTMLElement>("[data-code-line]"),
 			)
@@ -151,6 +155,7 @@ export class CodeSelection {
 					const right = Math.max(
 						...Array.from(covered.getClientRects()).map((box) => box.right),
 					);
+
 					return {
 						line: cell.textContent?.replace(/\s+$/, "") ?? "",
 						reachesEdge: right >= cell.getBoundingClientRect().right - 1,
@@ -183,6 +188,7 @@ export class CodeSelection {
 				);
 				const alpha = (color: string) =>
 					Number(color.match(/\/\s*([\d.]+)\s*\)/)?.[1] ?? 1);
+
 				return cells.flatMap((cell) =>
 					[cell, ...cell.querySelectorAll<HTMLElement>("[class*='syn-']")].map(
 						(piece) => ({
@@ -212,6 +218,7 @@ export class CodeSelection {
 				document.body.append(swatch);
 				const fill = getComputedStyle(swatch).backgroundImage;
 				swatch.remove();
+
 				return getComputedStyle(cell).backgroundImage === fill && fill;
 			},
 			token,
@@ -273,6 +280,7 @@ export class CodeSelection {
 
 			drawing.drawImage(image, 0, 0);
 			const { data } = drawing.getImageData(0, 0, image.width, image.height);
+
 			return Array.from(data);
 		}, strip.toString("base64"));
 
@@ -298,6 +306,7 @@ export class CodeSelection {
 						right = Math.min(right, clip.getBoundingClientRect().right);
 					}
 				}
+
 				return {
 					x: Math.floor(right) - 6,
 					y: Math.floor(top + height / 2) - 1,
@@ -306,6 +315,7 @@ export class CodeSelection {
 			undefined,
 			{ signal: this.signal },
 		);
+
 		return this.page.screenshot({
 			clip: { x: box.x, y: box.y, width: 4, height: 2 },
 		});

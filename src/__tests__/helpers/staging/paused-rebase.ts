@@ -31,5 +31,6 @@ export async function openPausedRebase(
 	});
 	await screen.findByTestId("rebase-footer");
 	await tick();
+
 	return { preparation, installed };
 }

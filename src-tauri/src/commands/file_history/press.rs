@@ -42,6 +42,7 @@ pub(crate) async fn history_press<R: Runtime>(
         let dir = dir.clone();
         blocking(&activity, move || press_of(&dir, &shown_lines)).await
     };
+
     in_turn(
         &dir,
         Press {

@@ -29,6 +29,7 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
             .map_err(|error| TrunkError::new(Code::SpawnError, error.to_string()))?
             .map_err(InvokeError::from)
     });
+
     true
 }
 

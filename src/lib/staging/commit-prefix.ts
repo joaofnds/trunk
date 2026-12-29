@@ -16,6 +16,7 @@ export function parseSummary(summary: string): ParsedSummary {
 	if (!m) return { prefix: null, scope: null, bang: null, rest: summary };
 
 	const [, prefix = "", scope = "", bang = "", rest = ""] = m;
+
 	return { prefix, scope, bang, rest };
 }
 
@@ -49,6 +50,7 @@ function neutralLaneFor(prefix: string): string {
 	for (let i = 0; i < prefix.length; i++) {
 		hash = (hash * 31 + prefix.charCodeAt(i)) | 0;
 	}
+
 	return itemAt(NEUTRAL_LANES, Math.abs(hash) % NEUTRAL_LANES.length);
 }
 

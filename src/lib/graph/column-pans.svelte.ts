@@ -93,6 +93,7 @@ export class ColumnPans {
 
 			const clamp = () => this.#clampMessage();
 			viewport.addEventListener("scroll", clamp);
+
 			return () => viewport.removeEventListener("scroll", clamp);
 		});
 		$effect(() => {

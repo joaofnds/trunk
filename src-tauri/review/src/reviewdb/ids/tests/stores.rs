@@ -18,5 +18,6 @@ pub(super) fn store_with_reviews(ids: &[&str]) -> (TempDir, Store) {
             Ok(())
         })
         .unwrap();
+
     (dir, store)
 }

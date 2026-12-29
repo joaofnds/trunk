@@ -21,6 +21,7 @@ const panel = createRawSnippet<[() => void]>((close) => ({
 		const button = element.querySelector("button");
 		const closePanel = () => close()();
 		button?.addEventListener("click", closePanel);
+
 		return () => button?.removeEventListener("click", closePanel);
 	},
 }));
@@ -53,5 +54,6 @@ export function mountUpdateControl(status = idle) {
 		ondownload: (version) => actions.push(`download:${version}`),
 		onrestart: (version) => actions.push(`confirm:${version}`),
 	});
+
 	return { actions, ...view };
 }

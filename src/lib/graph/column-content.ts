@@ -103,6 +103,7 @@ export function authorContentWidth(
 			AUTHOR_AVATAR_WIDTH;
 		if (width > widest) widest = width;
 	}
+
 	return widest;
 }
 

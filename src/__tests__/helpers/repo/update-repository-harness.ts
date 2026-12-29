@@ -67,6 +67,7 @@ export class UpdateRepositoryHarness {
 		const view = this.mount();
 		await screen.findByTestId("commit-form-subject");
 		await repliesShown();
+
 		return view;
 	}
 

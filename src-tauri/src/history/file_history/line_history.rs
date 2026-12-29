@@ -54,6 +54,7 @@ pub(crate) async fn line_history(
         records: &output,
     };
     let (changes, more) = query.page.of(log.changes()?);
+
     Ok(LineHistory { changes, more })
 }
 

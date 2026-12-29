@@ -54,6 +54,7 @@ const openAt = $derived.by((): ReadingAnchor | null => {
 	if (version.line === null) return null;
 
 	const path = displayPath(version.path);
+
 	return { ...atTop(), line: { path, oldLine: null, newLine: version.line } };
 });
 

@@ -79,6 +79,7 @@ class FontDriver {
 		const action = await this.families({ action: this.button("Preview") });
 		await this.button("Preview").click(options);
 		const preview = this.page.getByRole("region", { name: "Comment preview" });
+
 		return {
 			...written,
 			...action,

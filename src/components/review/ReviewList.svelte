@@ -91,6 +91,7 @@ function deletePrompt(review: Review): string {
 			? ""
 			: ` and its ${plural(review.thread_count, "thread")}`;
 	const agent = review.visible_to_agent ? " The agent loses access to it." : "";
+
 	return `${threads}?${agent} This cannot be undone.`;
 }
 </script>

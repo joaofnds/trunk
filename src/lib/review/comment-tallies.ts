@@ -78,6 +78,7 @@ export function fileTalliesForOid(
 	for (const [key, tally] of byFile) {
 		if (key.startsWith(prefix)) result.set(key.slice(prefix.length), tally);
 	}
+
 	return result;
 }
 
@@ -93,6 +94,7 @@ export function tallyInSubtree(
 				: tallyInSubtree(node.children, perFileTallies);
 		tally = sumTallies(tally, childTally);
 	}
+
 	return tally;
 }
 

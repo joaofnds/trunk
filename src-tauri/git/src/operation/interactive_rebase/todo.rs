@@ -71,6 +71,7 @@ impl RebaseTodo {
             .map(|commit| {
                 let id = CommitId::from(commit.id());
                 let author = Signature::of_author(commit);
+
                 RebaseTodoItem {
                     short_oid: id.short(),
                     oid: id,
@@ -104,6 +105,7 @@ fn fork_point(
         .revparse_single(branch)
         .and_then(|object| object.peel_to_commit())
         .map_err(failed)?;
+
     match repo.merge_base(theirs.id(), source) {
         Err(e) if e.code() == git2::ErrorCode::NotFound => Err(TrunkError::new(
             Code::ForkPointError,
@@ -135,6 +137,7 @@ fn branch_name_at(repo: &git2::Repository, oid: git2::Oid) -> Option<String> {
                     let target = reference
                         .target()
                         .or_else(|| optional_base_ref(reference.resolve())?.target());
+
                     (target == Some(oid)).then(|| name.to_owned())
                 })
         })

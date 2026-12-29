@@ -265,5 +265,6 @@ export async function renameBranch(
 	}
 
 	showToast(`Renamed branch to ${newName}`, "success");
+
 	return null;
 }

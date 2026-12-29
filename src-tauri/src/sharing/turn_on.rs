@@ -110,6 +110,7 @@ async fn start_listener(
         .last_reason()
         .await
         .unwrap_or_else(|| "it did not start in time".to_owned());
+
     Err(TrunkError::new(
         Code::ListenerNotAnswering,
         format!("The listener is not answering: {why}"),

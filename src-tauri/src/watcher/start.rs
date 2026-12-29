@@ -68,6 +68,7 @@ where
     if started.is_err() {
         state.watches.lock().unwrap().finish(&repo, start);
     }
+
     started.map(Some)
 }
 

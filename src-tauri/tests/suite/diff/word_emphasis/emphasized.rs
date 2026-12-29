@@ -9,5 +9,6 @@ pub(super) fn emphasized(lines: &[DiffLine]) -> Vec<(Origin, &str)> {
             words.push((line.origin, word));
         }
     }
+
     words
 }

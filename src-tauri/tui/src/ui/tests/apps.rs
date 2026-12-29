@@ -56,6 +56,7 @@ pub(crate) fn app_of(commit: GraphCommit) -> App {
 
     let mut app = App::new("trunk".to_owned(), &refs, vec![commit], false);
     app.apply(Action::ToggleDetail, 1);
+
     app
 }
 
@@ -98,12 +99,14 @@ pub(crate) fn detail_app(read: Result<Detail, TrunkError>) -> App {
     let mut app = app();
     app.apply(Action::ToggleDetail, 1);
     app.show_detail(Selection::Commit(CommitId::repeating('c')), read);
+
     app
 }
 
 pub(crate) fn wip_app(changes: WorkingTree) -> App {
     let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
     app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
+
     app
 }
 
@@ -150,5 +153,6 @@ pub(crate) fn diff_app(read: Result<FileDiff, TrunkError>) -> App {
         "src/app.rs".into(),
         read,
     );
+
     app
 }

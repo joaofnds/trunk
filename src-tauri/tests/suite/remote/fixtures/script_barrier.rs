@@ -26,6 +26,7 @@ impl ScriptBarrier {
         for fifo in ["started", "release"] {
             make_fifo(&dir.path().join(fifo));
         }
+
         Self { dir }
     }
 

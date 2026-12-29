@@ -11,6 +11,7 @@ export function makeScroller({
 	el.getBoundingClientRect = () =>
 		({ top: 10, right, height: clientHeight }) as DOMRect;
 	document.body.append(el);
+
 	return el;
 }
 
@@ -38,6 +39,7 @@ export function makePane({
 			height: clientHeight,
 		}) as DOMRect;
 	document.body.append(el);
+
 	return el;
 }
 

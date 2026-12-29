@@ -51,6 +51,7 @@ pub(super) fn paired_in_parts<'r>(
     for part in parts {
         merged.merge(&part)?;
     }
+
     Ok(merged)
 }
 
@@ -77,5 +78,6 @@ fn renames_among<'r>(
         paths.retain(|path| !not_renamed.contains(path));
         unpaired.extend(left);
     }
+
     Ok(None)
 }

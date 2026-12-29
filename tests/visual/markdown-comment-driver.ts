@@ -81,6 +81,7 @@ export class MarkdownCommentDriver {
 					const nextBoxes = boxes.slice(1);
 					const transparent = "rgba(0, 0, 0, 0)";
 					const sides = ["top", "right", "bottom", "left"];
+
 					return {
 						sharedSurface:
 							background.height === "20px" &&
@@ -235,6 +236,7 @@ export class MarkdownCommentDriver {
 				const before = blocks.find(
 					(block) => block.textContent?.trim() === beforeText,
 				);
+
 				return Boolean(
 					card &&
 						after &&
@@ -261,6 +263,7 @@ export class MarkdownCommentDriver {
 			const padding =
 				Number.parseFloat(style.paddingTop) +
 				Number.parseFloat(style.paddingBottom);
+
 			return (
 				(field.clientHeight - padding) / Number.parseFloat(style.lineHeight)
 			);
@@ -303,6 +306,7 @@ export class MarkdownCommentDriver {
 						right <= bounds.right &&
 						top >= bounds.top &&
 						bottom <= bounds.bottom;
+
 					return (
 						contained &&
 						control.contains(
@@ -331,6 +335,7 @@ export class MarkdownCommentDriver {
 		});
 
 		await this.page.keyboard.press("End");
+
 		return this.waitForScrollEnd(COMMENT_PREVIEW);
 	}
 
@@ -347,11 +352,13 @@ export class MarkdownCommentDriver {
 			const wraps = buttons.some((button) => {
 				const label = document.createRange();
 				label.selectNodeContents(button);
+
 				return (
 					new Set(Array.from(label.getClientRects()).map((rect) => rect.top))
 						.size > 1
 				);
 			});
+
 			return fits && wraps;
 		});
 	}

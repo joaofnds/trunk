@@ -112,6 +112,7 @@ fn arguments() -> Types {
     for (written, add) in ARGUMENTS {
         add(&mut arguments, written);
     }
+
     arguments
 }
 

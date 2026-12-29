@@ -61,6 +61,7 @@ export class ShownTabStrip {
 	static async show(given: GivenStrip): Promise<ShownTabStrip> {
 		const strip = new ShownTabStrip(given);
 		await repliesShown();
+
 		return strip;
 	}
 
@@ -104,6 +105,7 @@ export class ShownTabStrip {
 	async revealedBy(act: () => unknown): Promise<readonly Element[]> {
 		const before = this.#revealed.length;
 		await act();
+
 		return this.#revealed.slice(before);
 	}
 

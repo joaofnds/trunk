@@ -8,6 +8,7 @@ pub(super) fn diverged_apart() -> TestContext {
     ctx.write("notes.txt", "local notes");
     ctx.stage_file("notes.txt").unwrap();
     ctx.create_commit("Local commit", None).unwrap();
+
     ctx
 }
 
@@ -27,5 +28,6 @@ pub(super) fn dirty_where_upstream_changed_another_line() -> TestContext {
         "Remote commit",
     );
     ctx.write("file.txt", "one\ntwo\nTHREE\n");
+
     ctx
 }

@@ -61,6 +61,7 @@ pub async fn force<R: Runtime>(
     args.extend(["--", &confirmed.remote.0, &refspec]);
 
     command.run(&args).await?;
+
     Ok(())
 }
 
@@ -99,6 +100,7 @@ pub async fn publish<R: Runtime>(
             &refspec,
         ])
         .await?;
+
     Ok(())
 }
 
@@ -119,6 +121,7 @@ fn ensure_still_confirmed(
         remote: confirmed_remote,
         branch: confirmed_branch,
     } = confirmed;
+
     Err(TrunkError::new(
         Code::PushTargetChanged,
         format!(

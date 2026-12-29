@@ -95,6 +95,7 @@ fn a_newer_snapshot_pinned_meanwhile_stays_the_latest() {
             repo.edit("edited again");
             let oid = snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)?.into();
             newer = Some(oid);
+
             reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, oid, 1_000)
         })
         .unwrap();

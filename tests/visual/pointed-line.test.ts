@@ -80,6 +80,7 @@ describe("the author's name of the line pointed at", () => {
 				async (diff) => {
 					await diff.pointedLine.pointAt(FIRST, side);
 					await diff.pointedLine.pointAt(LAST, side);
+
 					return diff.pointedLine.lineHoldingAuthor();
 				},
 			);
@@ -95,6 +96,7 @@ describe("the author's name of the line pointed at", () => {
 			async (diff) => {
 				await diff.pointedLine.pointAt("const line9 = 9;");
 				await diff.pointedLine.wheel(90);
+
 				return diff.pointedLine.lineHoldingAuthor();
 			},
 		);
@@ -110,6 +112,7 @@ describe("the author's name of the line pointed at", () => {
 				await diff.pointedLine.pointAt("under();");
 				await diff.pointedLine.leaveSideways("under();");
 				await diff.wrap();
+
 				return diff.pointedLine.lineHoldingAuthor();
 			},
 		);

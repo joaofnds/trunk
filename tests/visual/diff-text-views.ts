@@ -22,6 +22,7 @@ export function diffText(
 		const viewport = app.page.locator(
 			view === "file" ? `[data-pane="full"] ${DIFF_VIEWPORT}` : DIFF_VIEWPORT,
 		);
+
 		return codeIn(app, viewport, signal);
 	};
 }

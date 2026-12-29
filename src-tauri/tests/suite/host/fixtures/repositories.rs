@@ -13,5 +13,6 @@ pub(crate) fn diverged_on_one_line() -> (TestContext, String) {
         .with_commit("Main change")
         .build();
     let side = ctx.repo().revparse_single("side").unwrap().id().to_string();
+
     (ctx, side)
 }

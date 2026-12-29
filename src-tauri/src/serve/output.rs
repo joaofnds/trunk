@@ -51,6 +51,7 @@ impl Message {
         sink.write_all(self.line.as_bytes())?;
         sink.write_all(b"\n")?;
         sink.write_all(&self.bytes)?;
+
         sink.flush()
     }
 }

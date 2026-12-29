@@ -52,6 +52,7 @@ fn side_size(file: &git2::DiffFile<'_>, repo: &git2::Repository) -> Option<u64> 
     }
 
     let stored = repo.odb().and_then(|odb| odb.read_header(file.id()));
+
     Some(stored.map_or(0, |(length, _)| length as u64))
 }
 

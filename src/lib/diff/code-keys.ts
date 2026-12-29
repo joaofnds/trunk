@@ -34,6 +34,7 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 
 		code.addEventListener("keydown", handle);
 		code.addEventListener("pointerdown", forget);
+
 		return () => {
 			code.removeEventListener("keydown", handle);
 			code.removeEventListener("pointerdown", forget);
@@ -111,6 +112,7 @@ export function splitCreditKeys(props: CreditKeyProps): Required<LineKeys> {
 				}
 			}
 		}
+
 		return null;
 	}
 

@@ -29,6 +29,7 @@ pub(super) fn diverged() -> Diverged {
     let feature = ctx.resolve_ref("feature").unwrap();
     let host = boot(WatcherState::disabled());
     invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+
     Diverged {
         ctx,
         host,

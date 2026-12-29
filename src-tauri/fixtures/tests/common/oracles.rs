@@ -63,6 +63,7 @@ pub(crate) fn report(expected: &str, actual: &str) -> String {
             .map(|block| {
                 let mut lines = block.lines();
                 let name = lines.next().unwrap_or_default().to_owned();
+
                 (name, lines.map(str::to_owned).collect::<Vec<_>>())
             })
             .collect::<Vec<_>>()

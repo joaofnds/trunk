@@ -153,6 +153,7 @@ export class ReviewComments {
 
 		const pick = { reviewId, done: this.#choose(reviewId) };
 		this.#picking = pick;
+
 		return pick.done.finally(() => {
 			if (this.#picking === pick) this.#picking = null;
 		});

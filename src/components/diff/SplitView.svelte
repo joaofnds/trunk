@@ -41,6 +41,7 @@ function actionSide({ hunkIndex, row }: PairRow): Side | null {
 	const cell = [row.left, row.right].find(
 		(half) => half?.lineIndex === place.lineIndex,
 	);
+
 	return cell ? splitSide(cell.line) : null;
 }
 </script>

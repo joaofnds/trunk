@@ -67,6 +67,7 @@ export function parse(args: readonly string[]): CommandLine {
 		}),
 	};
 	exactly(line, gesture.words);
+
 	return line;
 }
 
@@ -90,6 +91,7 @@ function optionsIn(
 
 		options = { ...options, ...option.read(value) };
 	}
+
 	return options;
 }
 

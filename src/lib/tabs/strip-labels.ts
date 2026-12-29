@@ -188,5 +188,6 @@ function bothEnds(name: string, peers: readonly string[]): string {
 		Array.from(new Set([...similar, name]))
 			.sort()
 			.indexOf(name) + 1;
+
 	return `${label}·${position}`;
 }

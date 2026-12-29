@@ -130,6 +130,7 @@ export class MachineConnections {
 
 		const wait = new ReconnectWait(this.#scheduler, () => this.#try(machine));
 		this.#waits.set(machine, wait);
+
 		return wait;
 	}
 

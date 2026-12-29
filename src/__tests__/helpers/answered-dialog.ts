@@ -9,7 +9,9 @@ export function answerDialogs(
 
 		const { message, buttons } = args as { message: string; buttons: unknown };
 		asked.push({ message, buttons });
+
 		return pressed(buttons);
 	});
+
 	return asked;
 }

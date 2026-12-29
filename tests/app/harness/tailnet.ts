@@ -332,6 +332,7 @@ export class Tailnet {
 
 		const started = this.listen(machine);
 		this.listeners.set(machine, started);
+
 		return started;
 	}
 

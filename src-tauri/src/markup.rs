@@ -87,6 +87,7 @@ fn sanitize(html: &str) -> String {
         .add_allowed_classes("span", [FOLD_NOTE_CLASS])
         .add_allowed_classes("li", [FOLD_NOTE_CLASS])
         .add_allowed_classes("tr", [FOLD_NOTE_CLASS]);
+
     builder.clean(html).to_string()
 }
 

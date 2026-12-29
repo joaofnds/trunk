@@ -38,6 +38,7 @@ pub(crate) async fn file_history(
     };
 
     let (changes, more) = query.page.of(newest.read(dir).await?);
+
     Ok(FileHistory { changes, more })
 }
 

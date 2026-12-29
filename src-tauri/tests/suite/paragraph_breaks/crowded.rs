@@ -2,7 +2,7 @@ use std::path::Path;
 
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{Block, Expr, Stmt};
+use syn::{Block, Expr, ExprClosure, ImplItemFn, ItemFn, ReturnType, Signature, Stmt, TraitItemFn};
 
 use crate::shipped_code::workspace_sources;
 
@@ -22,7 +22,8 @@ pub(super) fn crowded_in_the_workspace() -> Vec<String> {
         .collect()
 }
 
-/// The last line of each early return that has more code and no empty line under it.
+/// The last line of each statement that leaves early or stands over a result, and has no
+/// empty line under it.
 pub(super) fn crowded_in(source: &str) -> Vec<usize> {
     let mut reader = Reader {
         lines: source.lines().collect(),
@@ -38,18 +39,81 @@ struct Reader<'a> {
     crowded: Vec<usize>,
 }
 
+impl Reader<'_> {
+    fn read_function(&mut self, signature: &Signature, body: &Block) {
+        if matches!(signature.output, ReturnType::Type(..)) {
+            self.read_over_result(body);
+        }
+    }
+
+    fn read_over_result(&mut self, body: &Block) {
+        if let [
+            _,
+            ..,
+            above,
+            Stmt::Expr(_, None) | Stmt::Expr(Expr::Return(_), _),
+        ] = body.stmts.as_slice()
+        {
+            self.read(above);
+        }
+    }
+
+    fn read(&mut self, statement: &Stmt) {
+        let last_line = statement.span().end().line;
+        if !self.lines[last_line].trim().is_empty() && !self.crowded.contains(&last_line) {
+            self.crowded.push(last_line);
+        }
+    }
+}
+
 impl<'ast> Visit<'ast> for Reader<'_> {
+    fn visit_item_fn(&mut self, function: &'ast ItemFn) {
+        self.read_function(&function.sig, &function.block);
+        visit::visit_item_fn(self, function);
+    }
+
+    fn visit_impl_item_fn(&mut self, method: &'ast ImplItemFn) {
+        self.read_function(&method.sig, &method.block);
+        visit::visit_impl_item_fn(self, method);
+    }
+
+    fn visit_trait_item_fn(&mut self, method: &'ast TraitItemFn) {
+        if let Some(body) = &method.default {
+            self.read_function(&method.sig, body);
+        }
+
+        visit::visit_trait_item_fn(self, method);
+    }
+
+    fn visit_expr_closure(&mut self, closure: &'ast ExprClosure) {
+        if let Expr::Block(body) = closure.body.as_ref()
+            && !ends_in_a_branch(&body.block)
+        {
+            self.read_over_result(&body.block);
+        }
+
+        visit::visit_expr_closure(self, closure);
+    }
+
     fn visit_block(&mut self, block: &'ast Block) {
         let followed = block.stmts.split_last().map_or(&[][..], |(_, rest)| rest);
         for statement in followed.iter().filter(|statement| leaves_early(statement)) {
-            let last_line = statement.span().end().line;
-            if !self.lines[last_line].trim().is_empty() {
-                self.crowded.push(last_line);
-            }
+            self.read(statement);
         }
 
         visit::visit_block(self, block);
     }
+}
+
+/// A closure declares no type, so nothing says whether the branch it ends in answers or acts.
+fn ends_in_a_branch(body: &Block) -> bool {
+    matches!(
+        body.stmts.last(),
+        Some(Stmt::Expr(
+            Expr::If(_) | Expr::Match(_) | Expr::Block(_) | Expr::ForLoop(_) | Expr::While(_),
+            _
+        ))
+    )
 }
 
 fn leaves_early(statement: &Stmt) -> bool {

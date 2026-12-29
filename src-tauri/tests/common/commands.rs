@@ -46,6 +46,7 @@ pub(crate) struct Parameter {
 pub(crate) fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
     let mut found = Vec::new();
     collect_commands(tokens_of(source), &mut found);
+
     found
 }
 

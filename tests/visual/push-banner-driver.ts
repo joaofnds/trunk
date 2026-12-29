@@ -26,6 +26,7 @@ export function unpublishedPush(branch: string): Scene<PushBannerDriver> {
 		const banner = page.getByTestId("push-recovery");
 		await banner.waitFor({ signal });
 		await app.idle(signal);
+
 		return new PushBannerDriver(banner);
 	};
 }

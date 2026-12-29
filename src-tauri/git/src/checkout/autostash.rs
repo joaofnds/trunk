@@ -35,6 +35,7 @@ pub(super) fn switch(
     };
 
     let switched = switch_as_is(repo, to, users_git);
+
     match (switched, put_back(repo, edits, users_git)) {
         (switched, Ok(Restored::Whole)) => switched,
         (Ok(checked_out), restored) => {

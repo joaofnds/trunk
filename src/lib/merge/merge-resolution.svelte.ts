@@ -125,6 +125,7 @@ export class MergeResolution {
 		void this.#retake(() => {
 			const from = extending ? this.#lastPressed : null;
 			this.#lastPressed = line;
+
 			return this.#taken.toggleLine(line, from ?? line);
 		});
 	}
@@ -159,6 +160,7 @@ export class MergeResolution {
 		if (!agreed || moved || this.view.held()) return false;
 
 		this.#typed = null;
+
 		return true;
 	}
 }

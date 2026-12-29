@@ -88,6 +88,7 @@ export class ReviewComposerSession {
 
 		this.#comment = comment;
 		if (!this.draft.editing) this.draft.open();
+
 		return true;
 	}
 
@@ -140,6 +141,7 @@ export class ReviewComposerSession {
 		if (this.draft.revision !== revision) return false;
 
 		await remove();
+
 		return this.draft.revision === revision;
 	}
 
@@ -167,6 +169,7 @@ export class ReviewComposerSession {
 		}
 
 		const { target, captured, mode } = comment;
+
 		return { target, captured, mode, reviewId, text: this.draft.text };
 	}
 }

@@ -47,6 +47,7 @@ fn below_commit(
     }
 
     let diff = commit_diff(repo, &commit, &DiffRequestOptions::default())?;
+
     Ok(vec![paired(&diff, commit.parent_id(0)?, path)])
 }
 

@@ -112,6 +112,7 @@ export class HistoryListing {
 		if (listed.status.status !== "ready") return this.list(listed.scope);
 
 		this.#listed = listed;
+
 		return Promise.resolve();
 	}
 

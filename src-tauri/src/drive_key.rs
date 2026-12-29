@@ -109,6 +109,7 @@ fn printed(name: &str, held: Held) -> Option<Key> {
     } else {
         label
     };
+
     Some(Key {
         held: Held { shift, ..held },
         code,

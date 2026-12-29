@@ -144,6 +144,7 @@ fn listen_for_viewers(port: u16, environment: &Environment) -> i32 {
             wall_clock::now,
         )),
     };
+
     listen::run(port, admission, &last_exit)
 }
 

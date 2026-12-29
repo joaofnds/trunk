@@ -48,6 +48,7 @@ pub(crate) fn choose_menu_bar(path: Vec<String>) -> Result<Value> {
         }
 
         menu.performActionForItemAtIndex(index);
+
         Ok(Value::Null)
     })?
 }

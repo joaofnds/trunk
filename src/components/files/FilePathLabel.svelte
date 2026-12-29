@@ -61,6 +61,7 @@ const folders = $derived.by((): readonly MarkedPath[] => {
 
 	const positions = sharedMarks(0);
 	const slash = positions.includes(directory.length) ? "/" : "";
+
 	return [{ text: directory + slash, positions }];
 });
 

@@ -5,6 +5,7 @@ export function descendantsOf(table: string, root: number): string[] {
 		const words = line.trim().split(/\s+/, 2);
 		const pid = Number(words[0]);
 		const ppid = Number(words[1]);
+
 		return Number.isInteger(pid) && Number.isInteger(ppid)
 			? [{ pid, ppid, line: line.trim() }]
 			: [];
@@ -17,6 +18,7 @@ export function descendantsOf(table: string, root: number): string[] {
 		found.push(...children.map((row) => row.line));
 		parents = new Set(children.map((row) => row.pid));
 	}
+
 	return found;
 }
 

@@ -15,5 +15,6 @@ pub(super) fn saved_but_not_staged() -> (TestRepository, String) {
     fs::remove_file(lock).unwrap();
 
     assert_eq!(refused.code, Code::GitLocked);
+
     (repository, refused.working_revision.unwrap())
 }

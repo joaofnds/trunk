@@ -16,6 +16,7 @@ fn pinned() -> Signature<'static> {
 pub(crate) fn init(dir: &Path) -> Repository {
     let mut opts = RepositoryInitOptions::new();
     opts.initial_head("main");
+
     Repository::init_opts(dir, &opts).unwrap()
 }
 

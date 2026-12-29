@@ -22,6 +22,7 @@ export function findScope(open: () => void, dismiss?: () => boolean) {
 
 				if (dismiss()) event.preventDefault();
 			});
+
 		return () => {
 			scopes.delete(node);
 			off?.();
@@ -44,5 +45,6 @@ export function openFocusedFind(within: HTMLElement): boolean {
 
 		node = node.parentElement;
 	}
+
 	return false;
 }

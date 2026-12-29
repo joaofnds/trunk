@@ -30,6 +30,7 @@ export class CommitFiles {
 
 		const read = this.#readFiles(commit);
 		this.#listing = { commit, read };
+
 		return read;
 	}
 

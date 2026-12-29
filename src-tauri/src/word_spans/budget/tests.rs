@@ -39,6 +39,7 @@ fn leaves_a_later_diff_what_the_earlier_ones_did_not_spend() {
     let before_and_after = budget.spend(|deadline| {
         let before = deadline.is_past();
         clock.advance(THE_REST);
+
         (before, deadline.is_past())
     });
 

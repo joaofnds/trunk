@@ -76,6 +76,7 @@ export class RebasePlan {
 			.map(({ oid, action }, index) => {
 				const message = this.messageAt(index);
 				const asked = action === "reword" || action === "squash";
+
 				return {
 					oid,
 					action,

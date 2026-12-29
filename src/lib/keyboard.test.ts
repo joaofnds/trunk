@@ -88,6 +88,7 @@ describe(focusInEditable, () => {
 			make: () => {
 				const el = document.createElement("div");
 				el.setAttribute("contenteditable", "true");
+
 				return el;
 			},
 		},

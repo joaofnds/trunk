@@ -35,6 +35,7 @@ $effect(() => {
 		if (current) onready?.();
 	};
 	void request.then(ready, ready);
+
 	return () => {
 		current = false;
 	};

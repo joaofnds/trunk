@@ -76,6 +76,7 @@ export function selectionEnds(
 	const boxes = boxesOf(range);
 	const first = itemAt(boxes, 0);
 	const last = lastItem(boxes);
+
 	return {
 		from: over(range.startContainer, {
 			x: first.left + INSIDE,
@@ -125,6 +126,7 @@ function pointOnText(target: Target): Point {
 	range.startContainer.parentElement?.scrollIntoView(NEAREST);
 
 	const boxes = boxesOf(range);
+
 	return over(range.startContainer, middleOf(itemAt(boxes, 0)));
 }
 
@@ -143,6 +145,7 @@ function pointOn(element: HTMLElement): Point | null {
 		);
 		if (met) return met;
 	}
+
 	return null;
 }
 
@@ -177,6 +180,7 @@ function meets(
 
 		node = node.parentElement;
 	}
+
 	return node === element;
 }
 
@@ -208,6 +212,7 @@ function whatHides(hit: Element | null): string {
 	if (role) return `under the ${role} "${nameOf(hit)}"`;
 
 	const styled = hit.getAttribute("class") ?? "";
+
 	return `under <${hit.tagName.toLowerCase()} class="${styled}">`;
 }
 

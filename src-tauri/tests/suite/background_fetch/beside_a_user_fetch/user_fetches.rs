@@ -11,5 +11,6 @@ pub(super) fn user_fetch_behind(blocked: &BlockedFetch) -> JoinHandle<Result<Val
     let path = blocked.path().to_owned();
     let user = thread::spawn(move || invoke(&caller, "git_fetch", json!({ "path": path })));
     blocked.until_another_waits();
+
     user
 }

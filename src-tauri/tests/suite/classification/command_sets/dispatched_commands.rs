@@ -30,6 +30,7 @@ pub(super) fn left_unrouted(command: &Declared) -> Vec<String> {
         let read = *parameter == ROUTED_BY
             || INSIDE_THE_REPOSITORY.contains(parameter)
             || AS_THE_WINDOW_NAMES_IT.contains(parameter);
+
         names_a_place && !read
     });
 

@@ -276,5 +276,6 @@ function entryFor<Entry>(
 
 	const created = create();
 	entries.set(key, created);
+
 	return created;
 }

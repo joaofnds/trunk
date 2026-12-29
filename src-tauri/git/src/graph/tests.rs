@@ -32,6 +32,7 @@ fn capture_observes_worktree_after_refs() {
         std::fs::write(repo.workdir().unwrap().join("late.txt"), "late work").unwrap();
         repo.reference("refs/heads/late", oid, false, "fixture")
             .unwrap();
+
         crate::status::worktree_dirty(repo)
     })
     .unwrap();

@@ -33,6 +33,7 @@ pub(crate) fn turn_wheel(webview: WebViewAddress, turn: Turn) -> Result<Value> {
         let wheel = event(&window, at, turn)?;
 
         view.scrollWheel(&wheel);
+
         Ok(Value::Null)
     })?
 }
@@ -53,6 +54,7 @@ fn event(window: &NSWindow, at: CGPoint, turn: Turn) -> Result<Retained<NSEvent>
     // window and returns the event with its location in that window.
     let wheel: Option<Retained<NSEvent>> =
         unsafe { msg_send![&wheel, _eventRelativeToWindow: window as &AnyObject] };
+
     wheel.ok_or_else(|| "the wheel event is in no window".into())
 }
 

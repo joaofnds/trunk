@@ -26,6 +26,7 @@ export class CommitHashLookups {
 
 		const answer = this.#ask(hash);
 		this.#answers.set(hash, answer);
+
 		return answer;
 	}
 
@@ -52,6 +53,7 @@ export class CommitHashLookups {
 			const found = await this.lookup(batch);
 			Object.assign(resolved, found);
 		}
+
 		return resolved;
 	}
 }

@@ -56,5 +56,6 @@ function pictureAddress(picture: HTMLImageElement): string {
 	if (!address.startsWith("trunk-asset:")) return address;
 
 	const query = new URLSearchParams(address.slice(address.indexOf("?")));
+
 	return query.get("path") ?? "";
 }

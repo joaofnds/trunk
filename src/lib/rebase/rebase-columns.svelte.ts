@@ -71,6 +71,7 @@ export class RebaseColumns {
 			0,
 		);
 		const room = `100% - var(--rebase-action-width) - ${floors}px`;
+
 		return [
 			"var(--rebase-action-width)",
 			`minmax(clamp(0px, ${room}, ${MESSAGE_FLOOR}px), 1fr)`,

@@ -78,6 +78,7 @@ impl Version {
         off_the_runtime(move || {
             let settings = BlameSettings::read(&dir)?;
             let commit = last_change(&Repository::open(&dir)?, &start)?;
+
             Ok(Self {
                 dir,
                 start: HistoryStart { commit, ..start },
@@ -129,6 +130,7 @@ impl Kept {
         let recalled = self.0.remove(at);
         let blame = recalled.1.clone();
         self.0.push(recalled);
+
         blame
     }
 
@@ -165,6 +167,7 @@ impl Blame {
                 unread.push(next..=*lines.end());
             }
         }
+
         unread
     }
 

@@ -76,6 +76,7 @@ export class HistoryPress {
 		if (this.#current !== pressing) return null;
 
 		this.#current = answered.press;
+
 		return answered;
 	}
 

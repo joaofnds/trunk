@@ -13,6 +13,7 @@ pub(crate) fn section_of(output: &str) -> &str {
             let run = hashes.len();
             let opens_the_line = run > 0 && hashes.chars().all(|c| c == '#');
             let ends_the_line = output[at + rule_text.len()..].starts_with('\n');
+
             (opens_the_line && ends_the_line).then_some((line_start, run))
         })
         .max_by_key(|(_, run)| *run)

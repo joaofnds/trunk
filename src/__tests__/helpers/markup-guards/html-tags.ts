@@ -71,6 +71,7 @@ function injectsMarkup(tag: Node): boolean {
 
 	const callee = expression.callee as Node;
 	const [argument, ...rest] = expression.arguments as Node[];
+
 	return (
 		callee.type === "Identifier" &&
 		callee.name === "markup" &&

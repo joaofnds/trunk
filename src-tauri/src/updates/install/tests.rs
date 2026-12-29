@@ -133,6 +133,7 @@ fn an_installation_under_way_shows_as_one_and_cannot_be_given_up() {
     install_with(app, "2.0.0", &permit, |_, _| {
         shown = Some(status(app).phase);
         given_up = Some(abort(app, &permit).is_ok());
+
         Ok(())
     })
     .unwrap();

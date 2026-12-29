@@ -11,6 +11,7 @@ use crate::commands::tokens_of;
 pub(super) fn given_to(function: &str, source: &str) -> Vec<String> {
     let mut found = Vec::new();
     collect_given(function, tokens_of(source), &mut found);
+
     found
 }
 

@@ -13,6 +13,7 @@ export class LinkedComment {
 	static async shown(html: string, fullHash?: string): Promise<LinkedComment> {
 		const comment = new LinkedComment(html, fullHash);
 		await setImmediate();
+
 		return comment;
 	}
 

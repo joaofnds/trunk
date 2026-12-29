@@ -138,6 +138,7 @@ fn git_ident_spans(text: &[u8]) -> Vec<Range<usize>> {
         spans.push(dollar..span_end);
         at = span_end;
     }
+
     changing(text, spans)
 }
 

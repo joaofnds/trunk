@@ -93,6 +93,7 @@ pub(crate) fn run(git: &mut Command, code: Code) -> Result<(), TrunkError> {
 pub fn refusal(output: &Output) -> String {
     let stderr = String::from_utf8_lossy(&output.stderr);
     let stdout = String::from_utf8_lossy(&output.stdout);
+
     [stderr.trim(), stdout.trim()]
         .into_iter()
         .find(|text| !text.is_empty())

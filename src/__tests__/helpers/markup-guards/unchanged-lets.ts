@@ -49,6 +49,7 @@ function namesIn(pattern: unknown): string[] {
 	if (pattern.type === "Identifier") return [String(pattern.name)];
 
 	const part = PARTS.get(String(pattern.type));
+
 	return part === undefined ? [] : namesIn(pattern[part]);
 }
 

@@ -22,6 +22,7 @@ pub(crate) fn repair(places: &Places) -> std::io::Result<bool> {
     }
 
     std::fs::write(&places.plist, places.job().plist())?;
+
     Ok(true)
 }
 

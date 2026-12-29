@@ -22,5 +22,6 @@ pub(super) fn failure_code(answer: Answer) -> String {
     };
 
     let failure: Value = serde_json::from_str(&failure).unwrap();
+
     failure["code"].as_str().unwrap().to_owned()
 }

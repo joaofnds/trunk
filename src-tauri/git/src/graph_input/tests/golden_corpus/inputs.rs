@@ -27,6 +27,7 @@ pub(super) fn fixtures() -> Vec<(String, FixtureInput)> {
     }
 
     found.sort_by(|a, b| a.0.cmp(&b.0));
+
     found
 }
 

@@ -22,6 +22,7 @@ export function commitGraph(
 
 		const graph = new CommitGraphDriver(app, signal);
 		if (pan !== undefined) await graph.pan(pan);
+
 		return graph;
 	};
 }
@@ -80,6 +81,7 @@ class CommitGraphDriver {
 		const label = await page.getByRole("tooltip").textContent(options);
 		await page.mouse.click(x, y);
 		await row.and(page.locator('[aria-selected="true"]')).waitFor(options);
+
 		return { cornersHit, label };
 	}
 }
@@ -98,6 +100,7 @@ function diffCellCorner(cell: Element) {
 			cell.contains(document.elementFromPoint(x, y)),
 		),
 	);
+
 	return { cornersHit, x: right - 1, y: bottom - 1 };
 }
 
@@ -125,6 +128,7 @@ function graphColumn(): {
 	const column = cell.getBoundingClientRect();
 	const first = rows[0].getBoundingClientRect();
 	const last = rows[rows.length - 1].getBoundingClientRect();
+
 	return {
 		x: column.left,
 		y: first.top,

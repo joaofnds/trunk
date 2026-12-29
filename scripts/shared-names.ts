@@ -89,6 +89,7 @@ function namesOf(statement: ts.Statement): string[] {
 	}
 
 	const named = declaresType(statement) || ts.isFunctionDeclaration(statement);
+
 	return named && statement.name ? [statement.name.text] : [];
 }
 

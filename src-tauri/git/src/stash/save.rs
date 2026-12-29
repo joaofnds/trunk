@@ -49,6 +49,7 @@ fn save_what_is_staged(repo: &Repository, message: &str) -> Result<(), TrunkErro
     let work = writing_in_memory(repo)?;
     let cleaning = Cleaning::plan(&work, &head_tree, &staged)?;
     write_entry(repo, &head, &staged_tree, message)?;
+
     cleaning
         .carry_out()
         .and_then(|()| {
@@ -172,6 +173,7 @@ fn write_entry(
 
     repo.reference_ensure_log("refs/stash")?;
     repo.reference("refs/stash", entry, true, &title)?;
+
     Ok(())
 }
 

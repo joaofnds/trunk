@@ -110,6 +110,7 @@ export class SidePanes {
 			for (const entry of entries) this.#rowWidth = entry.contentRect.width;
 		});
 		observer.observe(row);
+
 		return () => observer.disconnect();
 	};
 

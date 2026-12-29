@@ -23,6 +23,7 @@ export class DiffListViewport {
 		if (!this.heights.ready) return this.#lastExtent;
 
 		const count = this.view.rowCount();
+
 		return count > 0
 			? itemAt(this.heights.offsets, count) + this.view.trailingSpace()
 			: 0;
@@ -80,6 +81,7 @@ export class DiffListViewport {
 	firstWholeIndex(): number {
 		const top = this.topIndex();
 		const cut = itemAt(this.heights.offsets, top) < this.#top;
+
 		return cut && top + 1 < this.view.rowCount() ? top + 1 : top;
 	}
 

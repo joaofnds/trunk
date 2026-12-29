@@ -30,6 +30,7 @@ impl GeneratedTexts {
                 _ => edited.push(self.line()),
             }
         }
+
         edited
     }
 }

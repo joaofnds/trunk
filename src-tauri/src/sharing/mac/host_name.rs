@@ -18,6 +18,7 @@ fn kernel_host_name() -> Option<String> {
         .iter()
         .position(|byte| *byte == 0)
         .unwrap_or(name.len());
+
     Some(String::from_utf8_lossy(&name[..end]).into_owned())
 }
 

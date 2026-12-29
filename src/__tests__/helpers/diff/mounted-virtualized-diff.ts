@@ -48,5 +48,6 @@ export function mountVirtualizedDiff(overrides: Partial<HostProps> = {}) {
 		props,
 		context: clockContext(),
 	});
+
 	return { ...rendered, props, vd };
 }

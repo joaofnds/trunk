@@ -87,6 +87,7 @@ function stated(content: string): Oklch {
 	if (!numbers) throw unresolved(`oklch(${content})`);
 
 	const [, lightness, chroma, hue, alpha] = numbers;
+
 	return {
 		lightness: Number(lightness),
 		chroma: Number(chroma),

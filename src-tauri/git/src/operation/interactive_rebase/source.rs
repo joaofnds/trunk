@@ -17,6 +17,7 @@ pub(super) fn read_rebase_source(
     let head = repo.find_reference("HEAD")?;
     let ref_name = head.symbolic_target()?.unwrap_or("HEAD").to_owned();
     let oid = head.peel_to_commit()?.id();
+
     Ok((
         RebaseSource {
             ref_name,

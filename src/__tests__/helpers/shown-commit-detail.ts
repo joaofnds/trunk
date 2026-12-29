@@ -68,6 +68,7 @@ export class ShownCommitDetail {
 	): Promise<ShownCommitDetail> {
 		const shown = new ShownCommitDetail(props);
 		await repliesShown();
+
 		return shown;
 	}
 

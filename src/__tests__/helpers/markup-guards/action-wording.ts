@@ -108,6 +108,7 @@ function titlesOfDialogs(ast: AST.Root): unknown[] {
 		if (OPENS_A_DIALOG.test(name)) return [given.get("title")];
 
 		const [role] = wordingsIn(given.get("role"));
+
 		return role?.text === "dialog" ? [given.get("aria-label")] : [];
 	});
 }

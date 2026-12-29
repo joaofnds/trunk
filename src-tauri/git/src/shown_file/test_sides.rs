@@ -53,6 +53,7 @@ pub(crate) fn link_tree(repo: &Repository, name: &str, target: &str) -> Oid {
     tree.insert(name, repo.blob(target.as_bytes()).unwrap(), 0o120_000)
         .unwrap();
     let tree = repo.find_tree(tree.write().unwrap()).unwrap();
+
     repo.commit(
         Some("HEAD"),
         &signature(),
@@ -83,6 +84,7 @@ pub(crate) fn staged_rename_from_latin1(repo: &Repository) -> Oid {
         .unwrap();
     index.write().unwrap();
     stage_entry(repo, b"cafe.txt", blob, 0o100_644);
+
     commit
 }
 

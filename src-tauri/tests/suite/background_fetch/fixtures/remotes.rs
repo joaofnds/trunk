@@ -46,6 +46,7 @@ impl RemoteFixture {
             .unwrap();
         let clone = tempfile::tempdir().unwrap();
         Repository::clone(remote.path().to_str().unwrap(), clone.path()).unwrap();
+
         Self {
             source,
             remote,
@@ -58,6 +59,7 @@ impl RemoteFixture {
     pub(crate) fn with_a_blocked_remote() -> Self {
         let fixture = Self::new();
         fixture.add_remote("blocked");
+
         fixture
     }
 

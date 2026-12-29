@@ -20,6 +20,7 @@ const OPTIONAL_TO_TS: Written = Written {
 pub(super) fn promised(source: &str) -> Vec<String> {
     let mut fields = PromisedFields(Vec::new());
     fields.visit_file(&syn::parse_file(source).unwrap());
+
     fields.0
 }
 

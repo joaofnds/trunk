@@ -18,5 +18,6 @@ export function recordHeardInput(): readonly string[] {
 		});
 	}
 	onTestFinished(() => listening.abort());
+
 	return heard;
 }

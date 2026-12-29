@@ -287,6 +287,7 @@ test("keeps space between group rails while the groups trade places", (context) 
 			const gap = async () => {
 				const siteEnd = await rightOf(lastOfSite);
 				const workStart = await leftOf(strip.slot("work"));
+
 				return workStart - siteEnd;
 			};
 			expect(siteLeft - workRight).toBe(4);

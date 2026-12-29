@@ -100,6 +100,7 @@ function stopsShortOfMarker(node: OverlayNode | undefined): boolean {
 	if (!node) return false;
 
 	const { mark, isBranchTip } = node;
+
 	return (
 		mark === "stash" || mark === "wip" || (mark === "merge" && isBranchTip)
 	);
@@ -149,6 +150,7 @@ export function wipMarkerPath(cx: number, cy: number, r: number): string {
 	for (let i = 0; i < dashCount; i++) {
 		arcs.push(ringArc(ring, { from: 2 * i * dash, length: dash }));
 	}
+
 	return arcs.join(" ");
 }
 
@@ -171,5 +173,6 @@ function ringArc(
 function ringPoint({ cx, cy, r }: Ring, along: number): string {
 	const x = cx + r * Math.cos(along / r);
 	const y = cy + r * Math.sin(along / r);
+
 	return `${Math.round(x * 1000) / 1000} ${Math.round(y * 1000) / 1000}`;
 }

@@ -136,9 +136,11 @@ impl SettingsEdit {
                     if !added.contains(&key) {
                         added.push(key);
                     }
+
                     Ok(())
                 });
         self.made.push(Made::Added(added));
+
         Ok(outcome?)
     }
 
@@ -159,6 +161,7 @@ impl SettingsEdit {
                 stuck.get_or_insert(e);
             }
         }
+
         match stuck {
             None => error,
             Some(e) => TrunkError::new(

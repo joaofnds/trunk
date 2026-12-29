@@ -32,6 +32,7 @@ function candidate<T>(
 	const astral = /[\u{10000}-\u{10ffff}]/u.test(path);
 	const slash = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
 	const trimmed = path.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "");
+
 	return {
 		file,
 		side,
@@ -110,6 +111,7 @@ export function displayPositions(
 		}
 		if (cursor === ordered.length) break;
 	}
+
 	return mapped;
 }
 

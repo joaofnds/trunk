@@ -17,5 +17,6 @@ pub(crate) async fn force_close_repo<R: Runtime>(
     }
 
     close(&app, &path);
+
     Ok(())
 }

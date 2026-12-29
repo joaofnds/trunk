@@ -89,6 +89,7 @@ describe("a group's run", () => {
 	const dropsInPlace = Object.entries(strips).flatMap(([state, strip]) => {
 		const items = stripItems(strip);
 		const dragged = items.filter(({ kind }) => kind !== "closed");
+
 		return dragged.map((item) => ({
 			name: `${state}: ${item.kind} ${item.id}`,
 			strip,
@@ -99,6 +100,7 @@ describe("a group's run", () => {
 				const trailing = groupOf(strip.groups, item.id)
 					? "join-group"
 					: "outside";
+
 				return item.kind === "chip"
 					? dropGroup(strip, item.id, { previous, next })
 					: dropTab(strip, item.id, { previous, next, trailing });

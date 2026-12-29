@@ -9,6 +9,7 @@ export function reviewTitle(review: Pick<Review, "id" | "title">): string {
 	if (!review.title.endsWith(suffix)) return review.title;
 
 	const head = review.title.slice(0, -suffix.length);
+
 	return /^Review \d{4}-\d{2}-\d{2}$/.test(head) ? head : review.title;
 }
 
@@ -32,5 +33,6 @@ export function titleRuns(title: string): TitleRun[] {
 		from = match.index + match[0].length;
 	}
 	if (from < title.length) runs.push({ text: title.slice(from), whole: false });
+
 	return runs;
 }

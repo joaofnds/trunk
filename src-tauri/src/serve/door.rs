@@ -195,6 +195,7 @@ fn decoded(value: &str) -> String {
         .and_then(|rest| {
             let (charset, rest) = rest.split_once('?')?;
             let (encoding, text) = rest.split_once('?')?;
+
             (charset.eq_ignore_ascii_case("utf-8") && encoding.eq_ignore_ascii_case("q"))
                 .then_some(text)
         });

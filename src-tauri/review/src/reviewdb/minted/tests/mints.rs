@@ -19,6 +19,7 @@ pub(super) fn provenance(seed: impl FnOnce(&rusqlite::Transaction<'_>)) -> Prove
             Ok(())
         })
         .unwrap();
+
     store
         .read(|conn| provenance_of(conn, Path::new("/repo"), oid()))
         .unwrap()

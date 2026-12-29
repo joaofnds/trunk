@@ -93,6 +93,7 @@ impl<'repo> Remotes<'repo> {
         }
 
         let (remote, branch) = name.split_once('/')?;
+
         self.remotes
             .iter()
             .any(|configured| configured.name().ok().flatten() == Some(remote))
@@ -165,5 +166,6 @@ pub(crate) fn spelled_by<'r>(spec: &git2::Refspec<'_>, remote_ref: &'r str) -> O
     } else {
         remote_ref
     };
+
     spec.dst_matches(spelled).then_some(spelled)
 }

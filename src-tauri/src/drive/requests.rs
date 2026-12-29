@@ -93,6 +93,7 @@ pub(super) fn serve<R: Runtime>(
             });
         }
     });
+
     Ok(())
 }
 
@@ -177,5 +178,6 @@ fn peer_uid(stream: &UnixStream) -> Option<u32> {
     // SAFETY: the descriptor is the live socket `stream` owns, and both out
     // pointers are valid for the call.
     let status = unsafe { libc::getpeereid(stream.as_raw_fd(), &raw mut uid, &raw mut gid) };
+
     (status == 0).then_some(uid)
 }

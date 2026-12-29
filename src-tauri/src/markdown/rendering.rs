@@ -59,6 +59,7 @@ fn write_highlighted_lines(
             output.write_str("\n")?;
         }
     }
+
     Ok(())
 }
 
@@ -69,12 +70,14 @@ pub(super) fn write_classed(output: &mut dyn FmtWrite, part: &ClassedText<'_>) -
 
     write!(output, "<span class=\"{}\">", part.class)?;
     comrak::html::escape(output, part.text)?;
+
     output.write_str("</span>")
 }
 
 pub(super) fn render_html(markdown: &str, options: &comrak::Options<'_>) -> Markup {
     let arena = comrak::Arena::new();
     let root = comrak::parse_document(&arena, markdown, options);
+
     Markup::sanitized(&format_node(root, options))
 }
 
@@ -101,6 +104,7 @@ pub(super) fn build_options() -> comrak::Options<'static> {
     options.extension.autolink = true;
     options.extension.front_matter_delimiter = Some("---".to_string());
     options.render.r#unsafe = false;
+
     options
 }
 
@@ -116,5 +120,6 @@ pub(super) fn format_node<'a>(
     let mut html = String::new();
     comrak::format_html_with_plugins(node, options, &mut html, &plugins)
         .expect("formatting to a String cannot fail");
+
     html
 }

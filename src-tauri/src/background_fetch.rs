@@ -85,6 +85,7 @@ impl BackgroundFetch {
             .map(|(key, value)| value.response(&key.remote, value.outcome()))
             .collect::<Vec<_>>();
         remotes.sort_by(|left, right| left.remote.cmp(&right.remote));
+
         FetchReport::of(remotes)
     }
 

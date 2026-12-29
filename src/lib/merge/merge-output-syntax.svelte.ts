@@ -89,5 +89,6 @@ function carriedSpans(before: Highlighted, now: readonly string[]): LineSpans {
 		old--;
 		next--;
 	}
+
 	return spans;
 }

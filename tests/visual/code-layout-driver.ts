@@ -17,6 +17,7 @@ export class CodeLayout {
 
 				const cells = Array.from(viewport.querySelectorAll("[data-code-line]"));
 				const families = cells.map((cell) => getComputedStyle(cell).fontFamily);
+
 				return { drawn: Array.from(new Set(families)), token };
 			},
 			undefined,
@@ -37,6 +38,7 @@ export class CodeLayout {
 					starts[lane] ??= new Set();
 					starts[lane].add(left);
 				}
+
 				return Object.fromEntries(
 					Object.entries(starts).map(([lane, lefts]) => [
 						lane,
@@ -87,8 +89,10 @@ export class CodeLayout {
 					if (!last) return false;
 
 					const markTop = mark.getClientRects()[0]?.top ?? last.top;
+
 					return Math.round(markTop) > Math.round(last.top);
 				});
+
 				return {
 					cells: cells.length,
 					wrapped: wrapped.map((cell) => cell.textContent?.trimEnd() ?? ""),

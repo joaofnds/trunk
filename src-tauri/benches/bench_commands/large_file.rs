@@ -55,6 +55,7 @@ fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blo
         b.iter(|| {
             nonce += 1;
             fs::write(&file, large_typescript_file_variant(changed_blocks, nonce)).unwrap();
+
             unstaged_file(&bench_repo.open(), FILE, &options).unwrap()
         });
     });

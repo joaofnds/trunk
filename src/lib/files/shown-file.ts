@@ -52,6 +52,7 @@ export function creditedLine(
 	if (rev.type === "empty" || number === null) return null;
 
 	const shownId = side === "old" ? file.old_id : file.new_id;
+
 	return { rev, path: keyOn(file, side), shownId, line: number };
 }
 

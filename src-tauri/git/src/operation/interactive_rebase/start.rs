@@ -76,6 +76,7 @@ fn undo_unstarted_rebase(
         users_git(repo).args(["rebase", "--abort"]),
         Code::RebaseError,
     );
+
     match aborted {
         Ok(()) => refused,
         Err(abort) => TrunkError::new(

@@ -35,6 +35,7 @@ export function placesOf(
 		height += mergeLineHeight(line.text, columns);
 		byKey.set(sourceLineKey(line), { top, bottom: height });
 	}
+
 	return { height, byKey };
 }
 
@@ -47,6 +48,7 @@ export function conflictScroll(
 		theirs: sideMatches(source, picks, ["theirs", "ours"]),
 	};
 	const reverse = outputMatches(source, picks);
+
 	return {
 		height: picks.height,
 		toOutput: (side, y) => sides[side].forward(y),
@@ -97,5 +99,6 @@ function outputMatches(
 		matches.add(pick.top, source.top(row));
 		matches.add(pick.bottom, source.top(row + 1));
 	}
+
 	return matches;
 }

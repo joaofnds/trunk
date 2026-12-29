@@ -56,6 +56,7 @@ fn a_summary_splits_where_the_gui_splits_it() {
             let header = format!("{}{}{}", parsed.prefix, parsed.scope, parsed.bang);
             (parsed.prefix.clone(), header, parsed.rest.clone())
         });
+
         (split, expected)
     });
 }

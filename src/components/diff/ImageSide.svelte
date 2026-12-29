@@ -51,6 +51,7 @@ function measures(source: string) {
 		};
 		image.addEventListener("load", loaded);
 		image.addEventListener("error", broken);
+
 		return () => {
 			image.removeEventListener("load", loaded);
 			image.removeEventListener("error", broken);

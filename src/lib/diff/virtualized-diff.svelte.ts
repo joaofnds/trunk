@@ -141,6 +141,7 @@ export class VirtualizedDiff implements DiffNav {
 		if (rowIndex < 0) return false;
 
 		this.deps.list()?.scrollToIndex(rowIndex);
+
 		return true;
 	}
 
@@ -150,6 +151,7 @@ export class VirtualizedDiff implements DiffNav {
 		if (!list || !range) return false;
 
 		list.scrollToIndex(range.startRow);
+
 		return true;
 	}
 

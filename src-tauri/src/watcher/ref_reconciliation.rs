@@ -29,6 +29,7 @@ impl RefReconciliations {
         }
 
         running.insert(repo.clone(), Progress::Running);
+
         true
     }
 
@@ -48,6 +49,7 @@ impl RefReconciliations {
         }
 
         running.remove(repo);
+
         true
     }
 }

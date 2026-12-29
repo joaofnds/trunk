@@ -216,6 +216,7 @@ fn parent_lines(parents: &[CommitId], width: usize) -> Vec<Line<'static>> {
         spans.push(Span::styled(hash, style));
     }
     lines.push(Line::from(spans));
+
     lines
 }
 

@@ -200,6 +200,7 @@ class GroupToggle {
 		const gap =
 			this.head.getBoundingClientRect().right -
 			first.getBoundingClientRect().left;
+
 		return (
 			getComputedStyle(this.head).backgroundImage !== "none" &&
 			Math.abs(gap) < 1

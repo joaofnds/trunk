@@ -131,6 +131,7 @@ export class GraphPages {
 
 		this.#failure = null;
 		this.#pending = { through, result: this.#readPage(through) };
+
 		return this.#pending;
 	}
 

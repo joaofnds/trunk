@@ -30,6 +30,7 @@ pub(crate) fn map<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) 
                     .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
             );
         }
+
         answers
     });
     answers.sort_unstable_by_key(|(index, _)| *index);

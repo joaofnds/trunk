@@ -13,6 +13,7 @@ export function drawAt(
 			if (!selector) return undefined;
 
 			const [left, top, width, height] = boxes[selector];
+
 			return { left, top, width, height };
 		},
 	});

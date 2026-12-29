@@ -78,6 +78,7 @@ export class DiffCommenting {
 		if (shown.file.path !== about.file_path) return false;
 
 		const selected = captureDiffLines(shown.file, shown.hunkIndex, lines).lines;
+
 		return (
 			selected.side === about.side &&
 			selected.start_line === about.start_line &&
@@ -112,6 +113,7 @@ export class DiffCommenting {
 		if (!this.captured) return null;
 
 		const { lines, wholeFile } = this.captured;
+
 		return {
 			path: lines.file_path,
 			side: lines.side,
@@ -243,6 +245,7 @@ export class DiffCommenting {
 		}
 
 		session.close();
+
 		return true;
 	}
 
@@ -257,6 +260,7 @@ export class DiffCommenting {
 		}
 
 		const discarded = await session.discardSaved(() => deleteDraft(path));
+
 		return discarded && isCurrent();
 	}
 

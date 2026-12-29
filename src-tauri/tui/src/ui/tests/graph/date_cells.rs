@@ -9,6 +9,7 @@ pub(super) fn date_cell(summary: &str, width: u16) -> Option<usize> {
     let rows = cells(&mut app, width, 10);
 
     let row = rows.iter().find(|row| row.concat().contains("3mo ago"));
+
     row.and_then(|row| row.iter().position(|symbol| symbol == "3"))
 }
 

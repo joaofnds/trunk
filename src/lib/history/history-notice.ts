@@ -28,6 +28,7 @@ export function historyNotice(
 	}
 
 	const text = whyNoneListed(visit, words);
+
 	return text === null ? null : { text, retries: false };
 }
 

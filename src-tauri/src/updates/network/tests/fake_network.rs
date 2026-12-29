@@ -49,6 +49,7 @@ impl Network for FakeNetwork {
             .routes
             .get(url.as_str())
             .ok_or_else(|| undelivered("Unknown fixture route"))?;
+
         Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())

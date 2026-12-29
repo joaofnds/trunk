@@ -53,5 +53,6 @@ export function graphKeyTarget(
 		}
 	})();
 	const upward = key === "ArrowUp" || key === "PageUp";
+
 	return target === current || (current === -1 && upward) ? null : target;
 }

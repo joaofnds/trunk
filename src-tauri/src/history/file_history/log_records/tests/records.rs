@@ -9,5 +9,6 @@ pub(super) fn record(raw: &str, paths: &[&[u8]]) -> Vec<u8> {
         out.extend_from_slice(path);
         out.push(0);
     }
+
     out
 }

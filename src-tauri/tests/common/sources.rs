@@ -10,5 +10,6 @@ pub(crate) fn rust_sources(directory: &Path) -> Vec<PathBuf> {
             files.push(path);
         }
     }
+
     files
 }

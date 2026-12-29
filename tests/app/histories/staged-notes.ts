@@ -22,5 +22,6 @@ export async function openStagedNotes() {
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.stageFile("notes.txt");
+
 	return app;
 }

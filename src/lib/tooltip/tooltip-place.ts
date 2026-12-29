@@ -35,6 +35,7 @@ export function tooltipPlace(
 	}
 
 	const top = opensBelow ? trigger.bottom + TRIGGER_GAP : trigger.top - needed;
+
 	return { left, top, maxHeight: null };
 }
 
@@ -47,5 +48,6 @@ function clampedLeft(
 ): number {
 	const centered = trigger.left + trigger.width / 2 - tooltipWidth / 2;
 	const maxLeft = viewportWidth - tooltipWidth - VIEWPORT_MARGIN;
+
 	return Math.max(VIEWPORT_MARGIN, Math.min(centered, maxLeft));
 }

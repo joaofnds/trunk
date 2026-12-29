@@ -114,6 +114,7 @@ export class PushRecovery {
 				? this.#recoveryOf(notice.error)
 				: null;
 		const { remote, branch } = this.#target ?? {};
+
 		return kind && remote && branch
 			? { kind, remote, branch }
 			: { kind: "message", text: noticeMessage(notice) };

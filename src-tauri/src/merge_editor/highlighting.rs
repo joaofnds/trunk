@@ -88,6 +88,7 @@ pub(crate) fn text(file_name: FileName<'_>, text: &str) -> Option<MergeLineSpans
 
         pane.line(line, &[]);
     }
+
     Some(pane.spans)
 }
 

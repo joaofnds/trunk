@@ -41,6 +41,7 @@ export function tagMenuEntriesOf(
 	const pushes = remotes.map((remote) =>
 		onRemote(`Push ${tag} to ${remote}`, { kind: "push", remote }),
 	);
+
 	return [pushes, deletes];
 }
 

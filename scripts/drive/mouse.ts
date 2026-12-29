@@ -36,6 +36,7 @@ export function clicking(
 			{ act: "up", button, clicks, ...at, held },
 		);
 	}
+
 	return steps;
 }
 

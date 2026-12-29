@@ -56,6 +56,7 @@ export function presetOf(filter: ReviewFilter): ThreadPreset | null {
 				preset.filter.states.includes(state) === filter.states.includes(state),
 		),
 	);
+
 	return found?.id ?? null;
 }
 
@@ -66,6 +67,7 @@ export function toggleState(
 	if (filter === "none") return { states: [state], stale: true };
 
 	const shown = filter.states.includes(state);
+
 	return {
 		states: THREAD_STATES.filter((candidate) =>
 			candidate === state ? !shown : filter.states.includes(candidate),
@@ -118,6 +120,7 @@ export function tallyBadgeThreads(
 		const tone = badgeToneForThread(thread, filter);
 		if (tone !== null) tally = tallyWith(tally, tone);
 	}
+
 	return tally;
 }
 
@@ -146,6 +149,7 @@ export function sumTallies(
 		const add = right?.[tone] ?? 0;
 		if (add > 0) sum[tone] = (sum[tone] ?? 0) + add;
 	}
+
 	return sum;
 }
 
@@ -181,6 +185,7 @@ export function tallyInWords(tally: ReviewTally, noun: string): string {
 
 	const total = plural(tallyTotal(tally), noun);
 	const counts = entries.map(({ count, tone }) => `${count} ${tone}`);
+
 	return `${total}, ${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}`;
 }
 

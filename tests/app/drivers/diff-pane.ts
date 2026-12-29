@@ -368,6 +368,7 @@ export class DiffPaneDriver {
 function shownText(cell: Element): string {
 	const text = cell.textContent ?? "";
 	const mark = cell.querySelector("[data-line-end]")?.textContent ?? "";
+
 	return text.slice(0, text.length - mark.length);
 }
 

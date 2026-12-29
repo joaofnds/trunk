@@ -53,6 +53,7 @@ export class OpenPanel {
 		if (!showing) throw new Error("no folder picker is showing");
 
 		this.#showing = null;
+
 		return showing;
 	}
 }

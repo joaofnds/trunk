@@ -68,6 +68,7 @@ pub(crate) fn clipboard() -> Result<Value> {
         // SAFETY: AppKit's own constant, which lives as long as the process.
         let text = unsafe { NSPasteboardTypeString };
         let copied = NSPasteboard::generalPasteboard().stringForType(text);
+
         json!(copied.map(|text| text.to_string()))
     })
 }

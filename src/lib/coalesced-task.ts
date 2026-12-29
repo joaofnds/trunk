@@ -48,6 +48,7 @@ export class CoalescedTask {
 			this.#waiting.push({ resolve, reject });
 		});
 		this.#startNow();
+
 		return completion;
 	}
 

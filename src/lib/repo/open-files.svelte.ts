@@ -176,6 +176,7 @@ export class OpenFiles {
 	#diffWorkingTree(): DiffWorkingTree {
 		const { navigation, staging } = this;
 		const working = this.#working;
+
 		return {
 			get changes() {
 				return working.renderedReads;

@@ -14,6 +14,7 @@ impl Read for Chunks {
         };
 
         into[..chunk.len()].copy_from_slice(chunk);
+
         Ok(chunk.len())
     }
 }
@@ -21,6 +22,7 @@ impl Read for Chunks {
 pub(super) fn lines(limit: usize, chunks: &[&'static [u8]]) -> (Lines<Chunks>, Arc<AtomicBool>) {
     let heard = Arc::new(AtomicBool::new(false));
     let input = Chunks(chunks.iter().copied().collect());
+
     (Lines::new(input, limit, Arc::clone(&heard)), heard)
 }
 

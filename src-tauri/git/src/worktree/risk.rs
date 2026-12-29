@@ -51,6 +51,7 @@ pub(crate) fn risks(holder: &LinkedWorktree) -> Vec<RemovalRisk> {
             distinct.push(reason);
         }
     }
+
     distinct
 }
 
@@ -79,6 +80,7 @@ fn gitlink_risk(worktree: &Repository, root: &Path) -> Option<RemovalRisk> {
                 root.join(path).join(".git").symlink_metadata().is_ok()
             })
     });
+
     populated.then_some(RemovalRisk::Submodules)
 }
 

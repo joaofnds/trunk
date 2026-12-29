@@ -23,5 +23,6 @@ export function canFastForward(
 		seen.add(oid);
 		pending.push(...itemAt(commits, row).parent_oids);
 	}
+
 	return false;
 }

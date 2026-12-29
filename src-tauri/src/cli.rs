@@ -52,6 +52,7 @@ pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
     let Command::Review { cmd } = cli.command;
 
     let identifier = crate::context::<tauri::Wry>().config().identifier.clone();
+
     match review::run(cmd, &identifier, environment, &mut std::io::stdout()) {
         Ok(()) => 0,
         Err(e) => {

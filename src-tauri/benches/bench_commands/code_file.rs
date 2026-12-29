@@ -25,6 +25,7 @@ pub(crate) fn enrich(c: &mut Criterion) {
         b.iter(|| {
             let mut file = raw.clone();
             enrich_file_diff(&mut file, &side);
+
             file
         });
     });

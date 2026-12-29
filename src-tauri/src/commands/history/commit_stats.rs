@@ -103,6 +103,7 @@ where
     )?;
     cache.at_revision(path, range.revision)?;
     result.extend(computed);
+
     Ok(result)
 }
 

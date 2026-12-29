@@ -11,5 +11,6 @@ export function ageFile(
 	writeFileSync(path, "stacks");
 	const seconds = (now - ageMs) / 1000;
 	utimesSync(path, seconds, seconds);
+
 	return path;
 }

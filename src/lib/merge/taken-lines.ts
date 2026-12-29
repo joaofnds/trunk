@@ -64,6 +64,7 @@ export class TakenLines {
 	): TakenLines {
 		const choices = choicesOf(side, region, regions);
 		const all = choices.every((line) => this.has(line));
+
 		return all ? this.#without(choices) : this.#with(choices);
 	}
 
@@ -81,6 +82,7 @@ export class TakenLines {
 	): { taken: number; total: number } {
 		const choices = choicesOf(side, region, regions);
 		const taken = choices.filter((line) => this.has(line));
+
 		return { taken: taken.length, total: choices.length };
 	}
 
@@ -97,6 +99,7 @@ export class TakenLines {
 	#without(lines: readonly SourceLine[]): TakenLines {
 		const keys = new Set(this.keys);
 		for (const line of lines) keys.delete(sourceLineKey(line));
+
 		return new TakenLines(keys);
 	}
 }
@@ -122,6 +125,7 @@ function runTo(pressed: SourceLine, from: SourceLine): SourceLine[] {
 
 	const first = Math.min(from.index, pressed.index);
 	const last = Math.max(from.index, pressed.index);
+
 	return Array.from({ length: last - first + 1 }, (_, i) => ({
 		side,
 		region,

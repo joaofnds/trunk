@@ -12,6 +12,7 @@ impl TestContext {
             Vec::<String>::new(),
             "resolution still contains conflict markers"
         );
+
         mark_resolved(&self.repo(), &approved.files, user_git::command)
     }
 }

@@ -69,6 +69,7 @@ export class FakeLineAuthors implements LineAuthors {
 			(_, offset) => first + offset,
 		);
 		const changes = lines.map((line) => this.#changeAt(shown.side, line));
+
 		return { status: "credited", changes };
 	}
 

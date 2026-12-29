@@ -336,6 +336,7 @@ export class FileHistoryVisit {
 		if (this.pressed?.state.status !== "pressing") return false;
 
 		const { side, path } = this.pressed.target.shown;
+
 		return (
 			side.type === "commit" &&
 			side.oid === version.commit &&
@@ -383,6 +384,7 @@ export class FileHistoryVisit {
 	): Promise<Press | null> {
 		const pressing = this.#pressAndList(diff, target, change);
 		this.#pressing = pressing;
+
 		return pressing;
 	}
 
@@ -410,6 +412,7 @@ export class FileHistoryVisit {
 			itemAt(starts, 0),
 			change ?? (target.kind === "file" ? shown : null),
 		);
+
 		return press;
 	}
 

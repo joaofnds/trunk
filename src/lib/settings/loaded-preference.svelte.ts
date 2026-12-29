@@ -95,6 +95,7 @@ export class LoadedPreference<T> {
 			);
 			this.#unreadEdits = null;
 		}
+
 		return true;
 	}
 

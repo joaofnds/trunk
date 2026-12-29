@@ -125,6 +125,7 @@ fn classify_anchor(
     // exact last line is in-range.
     let line_count =
         u32::try_from(String::from_utf8_lossy(blob.content()).lines().count()).unwrap_or(u32::MAX);
+
     match anchor.lines.span.run() {
         Some(run) if run.last() <= line_count => Ok(()),
         _ => Err(OrphanReason::LineOutOfRange),

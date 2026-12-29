@@ -27,6 +27,7 @@ export function mergeScrollLayouts(
 		}
 
 		const fixed = contextScroll(source, region.mergedLines, columns);
+
 		return () => fixed;
 	});
 	return (taken) =>
@@ -45,11 +46,13 @@ function joined(
 		toOutput(side, y) {
 			const i = regionAt(source, y);
 			const within = y - itemAt(source, i);
+
 			return itemAt(output, i) + (maps[i]?.toOutput(side, within) ?? within);
 		},
 		toSide(y) {
 			const i = regionAt(output, y);
 			const within = y - itemAt(output, i);
+
 			return itemAt(source, i) + (maps[i]?.toSide(within) ?? within);
 		},
 	};

@@ -13,6 +13,7 @@ export function commitFormHost(): RepositoryReadHost {
 	const host = RepositoryReadHost.untilTestEnds();
 	host.accepts("create_commit", "amend_commit", "stash_save");
 	host.seedResponse("get_head_commit_message", headCommit());
+
 	return host;
 }
 
@@ -29,6 +30,7 @@ export function headCommit(
 export function drafted(subject: string, body = ""): CommitFormSession {
 	const session = new CommitFormSession();
 	session.draft = { subject, body };
+
 	return session;
 }
 
@@ -47,6 +49,7 @@ export async function showCommitForm(
 		context,
 	});
 	await repliesShown();
+
 	return form;
 }
 
@@ -74,6 +77,7 @@ export async function pressEnterIn(
 		},
 	);
 	await repliesShown();
+
 	return typed;
 }
 

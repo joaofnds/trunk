@@ -31,5 +31,6 @@ pub(super) fn sweep_while_locked(repo: &ReviewRepo) -> Result<usize, TrunkError>
     let swept = repo.try_sweep(SWEEP_NOW);
 
     std::fs::set_permissions(&git_dir, writable).unwrap();
+
     swept
 }

@@ -38,6 +38,7 @@ pub fn unstage_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
             index,
         };
         let staged = paired_diff(repo, sides, &DiffRequestOptions::default())?;
+
         restore_staged_paths(index, &staged, &paths)
     })
 }

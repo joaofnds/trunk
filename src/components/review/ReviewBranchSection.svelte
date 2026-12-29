@@ -34,6 +34,7 @@ const summary = $derived.by(() => {
 		(sum, group) => sum + threads.count(group.threads),
 		0,
 	);
+
 	return [
 		...(commits.length > 0 ? [plural(commits.length, "commit")] : []),
 		plural(count, "thread"),

@@ -21,5 +21,6 @@ fn files_named(name: &str, under: &Path) -> Vec<PathBuf> {
             found.push(path);
         }
     }
+
     found
 }

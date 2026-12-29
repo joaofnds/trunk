@@ -92,6 +92,7 @@ impl ReviewRepo {
         let oid = self.snapshot(content, now);
         let thread = self.comment_on(oid, now);
         self.delete_thread(&thread);
+
         oid
     }
 

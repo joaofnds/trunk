@@ -88,6 +88,7 @@ export function codeHovers(
 
 		surface.addEventListener("mousemove", handle);
 		surface.addEventListener("mouseleave", leave);
+
 		return () => {
 			surface.removeEventListener("mousemove", handle);
 			surface.removeEventListener("mouseleave", leave);

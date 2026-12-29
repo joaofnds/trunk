@@ -28,5 +28,6 @@ export function utility(word: string): boolean {
 
 	const result = theme.candidatesToCss([word])[0] !== null;
 	generated.set(word, result);
+
 	return result;
 }

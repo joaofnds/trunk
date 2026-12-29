@@ -43,6 +43,7 @@ fn comment_options() -> comrak::Options<'static> {
     let mut options = build_options();
     options.render.hardbreaks = true;
     options.extension.front_matter_delimiter = None;
+
     options
 }
 

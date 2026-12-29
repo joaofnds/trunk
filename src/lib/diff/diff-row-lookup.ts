@@ -91,5 +91,6 @@ function drawsLine(row: DiffRow, lineIndex: number): boolean {
 	if (row.kind !== "pair") return false;
 
 	const { left, right } = row.row;
+
 	return left?.lineIndex === lineIndex || right?.lineIndex === lineIndex;
 }

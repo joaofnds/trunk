@@ -32,6 +32,7 @@ function diffMode<T extends string>(
 			if (option) return option;
 
 			const together = await readPreference("diff_view_mode");
+
 			return savedOption(together, modes) ?? fallback;
 		},
 		save: (mode) => savePreference(key, mode),

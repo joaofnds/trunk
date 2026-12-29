@@ -118,6 +118,7 @@ function isShown(element: Element): boolean {
 	for (let node: Element | null = element; node; node = node.parentElement) {
 		if (isHiddenItself(node)) return false;
 	}
+
 	return true;
 }
 
@@ -141,6 +142,7 @@ export interface Target extends Scope {
 export function described({ role, name, within, starting }: Target): string {
 	const how = starting ? "whose name starts" : "named";
 	const where = within ? ` within the ${within}` : "";
+
 	return `the ${role} ${how} "${name}"${where}`;
 }
 
@@ -175,6 +177,7 @@ export function findByRole({
 	}
 
 	const match = matches[0];
+
 	return match instanceof HTMLElement ? match : null;
 }
 

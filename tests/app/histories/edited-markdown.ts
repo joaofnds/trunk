@@ -11,5 +11,6 @@ export async function openEditedMarkdown() {
 		app.staging.addedLines().includes("fresh paragraph"),
 	);
 	await app.settled();
+
 	return app;
 }

@@ -175,6 +175,7 @@ export class GraphColumns {
 
 		const messageRoom =
 			rowWidth - sizedTotal(this.#widths, this.visible) - this.#messageKept;
+
 		return this.#widths[column] + Math.max(0, messageRoom);
 	}
 

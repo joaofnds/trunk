@@ -39,6 +39,7 @@ export async function readsAfter(
 	await repliesShown();
 
 	const sent = host.commands.slice(from);
+
 	return READS.filter((read) => sent.includes(read)).map((read) => [
 		read,
 		sent.filter((command) => command === read).length,

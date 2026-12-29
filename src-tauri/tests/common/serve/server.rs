@@ -51,6 +51,7 @@ impl Server {
             .recv_timeout(DEADLINE)
             .expect("the server did not exit");
         self.exited = Some(status);
+
         status
     }
 

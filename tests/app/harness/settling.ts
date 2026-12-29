@@ -8,6 +8,7 @@ export function settles(promise: Promise<unknown>): () => boolean {
 			settled = true;
 		},
 	);
+
 	return () => settled;
 }
 

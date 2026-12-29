@@ -35,6 +35,7 @@ const ranges = $derived.by(() => {
 		if (last?.end === start && last.space === space) last.end++;
 		else runs.push({ start, end: start + 1, space });
 	}
+
 	return runs;
 });
 </script>

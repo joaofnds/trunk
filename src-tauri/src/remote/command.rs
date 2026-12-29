@@ -71,6 +71,7 @@ impl<'a, R: Runtime> RemoteCommand<'a, R> {
         let ran = self.run_in_slot(args).await?;
 
         self.publish_graph(ran.slot.session).await;
+
         Ok(ran.git)
     }
 

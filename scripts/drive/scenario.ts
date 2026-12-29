@@ -31,11 +31,13 @@ export async function driveScenario(
 				const instance = await launch(app, deadlineMs);
 				instances.push(instance);
 				pids.push(pidOf(instance));
+
 				return instance;
 			},
 			relaunch: async (running, binary) => {
 				const instance = await relaunch(running, binary, deadlineMs);
 				pids.push(pidOf(instance));
+
 				return instance;
 			},
 		});

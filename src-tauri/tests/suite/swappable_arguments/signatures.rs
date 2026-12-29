@@ -47,6 +47,7 @@ pub(super) fn swappable_in_the_workspace() -> Vec<String> {
     }
 
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+
     reader
         .found
         .into_iter()

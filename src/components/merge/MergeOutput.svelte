@@ -122,6 +122,7 @@ $effect(() => {
 	const observer = new ResizeObserver(measure);
 	observer.observe(area);
 	measure();
+
 	return () => observer.disconnect();
 });
 

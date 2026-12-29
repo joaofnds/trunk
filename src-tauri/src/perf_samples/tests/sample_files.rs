@@ -5,5 +5,6 @@ use tempfile::TempDir;
 pub(super) fn scratch() -> (TempDir, std::path::PathBuf) {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("trunk-perf").join("samples.jsonl");
+
     (dir, path)
 }

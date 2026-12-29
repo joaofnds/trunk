@@ -43,6 +43,7 @@ pub(super) fn a_rebuild_in_the_current_session<'a>(
 ) -> Queued<'a> {
     let ran = Arc::clone(ran);
     let session = cache.session(&REPO).unwrap();
+
     Box::pin(async move {
         GraphRebuild::new(activity(), cache, visibility)
             .rebuild_in_session(session, move || {

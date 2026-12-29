@@ -82,6 +82,7 @@ impl Job<'_> {
         plist::Value::Dictionary(agent)
             .to_writer_xml(&mut written)
             .expect("a plist of strings, numbers and booleans writes to memory");
+
         written
     }
 }

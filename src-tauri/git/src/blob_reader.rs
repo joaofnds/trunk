@@ -93,6 +93,7 @@ fn read_index_blob(repo: &git2::Repository, file_path: &str) -> Result<Vec<u8>, 
         .get_path(Path::new(file_path), 0)
         .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in index: {file_path}")))?;
     let blob = repo.find_blob(entry.id)?;
+
     Ok(blob.content().to_vec())
 }
 
@@ -107,6 +108,7 @@ fn read_tree_blob(
     let blob = obj
         .as_blob()
         .ok_or_else(|| TrunkError::new(Code::NotABlob, format!("not a file: {file_path}")))?;
+
     Ok(blob.content().to_vec())
 }
 

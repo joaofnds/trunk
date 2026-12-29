@@ -16,6 +16,7 @@ pub(super) fn libgit2_order(repo: &Repository, stashes: &[Oid]) -> Vec<Oid> {
         revwalk.push(stash).unwrap();
     }
     revwalk.set_sorting(Sort::TIME | Sort::TOPOLOGICAL).unwrap();
+
     revwalk.collect::<Result<Vec<_>, _>>().unwrap()
 }
 

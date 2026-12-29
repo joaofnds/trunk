@@ -25,6 +25,7 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
             Ok(())
         });
     }
+
     command
 }
 
@@ -49,6 +50,7 @@ pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
 
     let mut command = Command::new(program);
     command.creation_flags(CREATE_NO_WINDOW);
+
     command
 }
 

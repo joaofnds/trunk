@@ -6,5 +6,6 @@ pub(super) fn a_repo_holding(path: &str, contents: &str) -> (TempDir, git2::Repo
     let file = dir.path().join(path);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(file, contents).unwrap();
+
     (dir, repo)
 }

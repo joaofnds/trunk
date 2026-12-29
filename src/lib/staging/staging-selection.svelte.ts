@@ -168,6 +168,7 @@ export class StagingSelection {
 		if (repo === null) return false;
 
 		const place = { repo, path };
+
 		return (
 			this.view.mergePicks.draftText(place) !== undefined ||
 			this.view.mergePicks.isSaving(place)
@@ -201,6 +202,7 @@ export class StagingSelection {
 		const conflicted = new Set(
 			tree.files("conflicted").map((file) => file.path),
 		);
+
 		return mergePicks
 			.draftPaths(repo)
 			.filter(

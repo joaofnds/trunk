@@ -27,6 +27,7 @@ export function mapOffset(
 
 	const mappedTop = itemAt(to, region);
 	const mappedHeight = itemAt(to, region + 1) - mappedTop;
+
 	return mappedTop + fraction * mappedHeight;
 }
 

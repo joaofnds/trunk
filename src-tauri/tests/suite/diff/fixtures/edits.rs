@@ -38,6 +38,7 @@ pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLi
     let ctx = uncommitted_edit(file, before, after);
 
     let mut diff = ctx.diff_unstaged(file).unwrap();
+
     diff.hunks.remove(0).lines
 }
 

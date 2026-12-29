@@ -21,5 +21,6 @@ pub(super) fn captured_tree(ctx: &TestContext) -> git2::Oid {
 
     assert_eq!(repository_manifest(ctx.repo_path()), before);
     assert!(index_holds(&repo, &in_memory, &repo.find_tree(written).unwrap(), None).unwrap());
+
     written
 }

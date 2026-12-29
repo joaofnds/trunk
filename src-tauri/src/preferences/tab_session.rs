@@ -63,6 +63,7 @@ impl TabWriters {
         let asked = (save.writer, save.revision);
         let is_latest = asked > self.last_save;
         self.last_save = self.last_save.max(asked);
+
         Ok(is_latest)
     }
 }

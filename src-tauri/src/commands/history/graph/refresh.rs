@@ -24,6 +24,7 @@ pub(crate) async fn refresh_commit_graph(
 ) -> Result<Option<GraphResponse>, TrunkError> {
     let session = cache.capture_session(&path)?;
     let state_map = state.snapshot();
+
     refresh_graph_in_session(
         &activity,
         session,

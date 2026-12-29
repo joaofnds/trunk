@@ -44,6 +44,7 @@ export class FileListWindow {
 			observer.observe(box);
 			box.addEventListener("scroll", measure, { passive: true });
 		}
+
 		return () => {
 			observer.disconnect();
 			for (const box of clips) box.removeEventListener("scroll", measure);
@@ -85,6 +86,7 @@ function clipsAround(list: HTMLElement): HTMLElement[] {
 	for (let box = list.parentElement; box; box = box.parentElement) {
 		if (getComputedStyle(box).overflowY !== "visible") clips.push(box);
 	}
+
 	return clips;
 }
 

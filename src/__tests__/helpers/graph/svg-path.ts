@@ -20,6 +20,7 @@ export function pathYs(d: string): number[] {
 			throw new Error(`unexpected path command: ${command}`);
 		}
 	}
+
 	return ys;
 }
 
@@ -32,6 +33,7 @@ export function dashSpans(
 	const along = (x: number, y: number) => {
 		const angle = Math.atan2(y - centreY, x - centreX);
 		const turn = angle < -1e-9 ? angle + 2 * Math.PI : Math.max(angle, 0);
+
 		return Math.round(turn * radius * 100) / 100;
 	};
 

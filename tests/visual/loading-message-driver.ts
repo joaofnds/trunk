@@ -16,6 +16,7 @@ export function openingFile(
 		await openUnstagedFile(app.page, file, signal);
 
 		const message = app.page.getByText("Loading diff…");
+
 		return new LoadingMessageDriver(message, release, signal);
 	};
 }
@@ -33,6 +34,7 @@ export function openingDocument(
 		const message = app.page
 			.getByTestId("rendered-diff")
 			.getByText("Loading diff…");
+
 		return new LoadingMessageDriver(message, release, signal);
 	};
 }
@@ -50,6 +52,7 @@ export function openingHistory(
 			.click({ signal });
 
 		const message = app.page.getByText("Reading the file's history…");
+
 		return new LoadingMessageDriver(message, release, signal);
 	};
 }
@@ -61,6 +64,7 @@ export function openingRepository(repo: RepoSpec): Scene<LoadingMessageDriver> {
 		await app.page.reload({ signal });
 
 		const rows = app.page.getByTestId("graph-loading");
+
 		return new LoadingMessageDriver(rows, release, signal);
 	};
 }
@@ -72,6 +76,7 @@ export function openingSettings(repo: RepoSpec): Scene<LoadingMessageDriver> {
 		await app.page.keyboard.press("Meta+,");
 
 		const message = app.page.getByText("Reading how sharing stands…");
+
 		return new LoadingMessageDriver(message, release, signal);
 	};
 }

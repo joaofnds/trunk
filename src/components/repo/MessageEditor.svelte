@@ -18,6 +18,7 @@ export function open(toEdit: MessageToEdit): Promise<string | null> {
 	title = toEdit.title;
 	text = toEdit.message;
 	isOpen = true;
+
 	return new Promise((resolve) => {
 		resolveFn = resolve;
 	});

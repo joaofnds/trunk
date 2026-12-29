@@ -7,6 +7,7 @@ pub(super) fn unlink_if_idle(parent: &Dir, name: &OsStr) -> io::Result<()> {
     use rustix::fs::{AtFlags, unlinkat};
     // Darwin <sys/fcntl.h>, not yet exposed by rustix.
     const AT_NODELETEBUSY: AtFlags = AtFlags::from_bits_retain(0x4000);
+
     unlinkat(parent, name, AT_NODELETEBUSY).map_err(|error| discard_error(error.into()))
 }
 

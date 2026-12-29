@@ -31,6 +31,7 @@ function numberIn(value: AST.Attribute["value"]): number | null {
 	if (typeof tag !== "object" || tag.type !== "ExpressionTag") return null;
 
 	const { expression } = tag;
+
 	return expression.type === "Literal" && typeof expression.value === "number"
 		? expression.value
 		: null;
@@ -60,6 +61,7 @@ function offScaleMarks(
 	if (attribute.name !== "size") return [];
 
 	const size = numberIn(attribute.value);
+
 	return size === null || ICON_SIZES.has(size) ? [] : [`size={${size}}`];
 }
 
@@ -164,6 +166,7 @@ export function handDrawnFolds(source: string): string[] {
 		.filter((block) => {
 			const drawn = glyphsIn(block.consequent);
 			const otherwise = glyphsIn(block.alternate);
+
 			return Array.from(drawn).some(
 				(glyph) => otherwise.size > 0 && !otherwise.has(glyph),
 			);

@@ -137,6 +137,7 @@ fn left_behind(root: &Path) -> Vec<String> {
         left.truncate(SHOWN);
         left.push("and more".to_owned());
     }
+
     left
 }
 

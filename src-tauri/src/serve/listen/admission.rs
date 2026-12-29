@@ -197,6 +197,7 @@ impl Admissions {
 async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)> {
     let mut read = Vec::new();
     let mut chunk = [0; 4096];
+
     loop {
         if let Some(end) = read.windows(4).position(|window| window == b"\r\n\r\n") {
             let rest = read.split_off(end + 4);

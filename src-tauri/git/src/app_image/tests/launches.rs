@@ -7,6 +7,7 @@ use crate::environment::Environment;
 pub(super) fn image_file(dir: &TempDir) -> PathBuf {
     let file = dir.path().join("Trunk.AppImage");
     std::fs::write(&file, b"").unwrap();
+
     file
 }
 

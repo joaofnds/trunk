@@ -175,6 +175,7 @@ export class AppUpdates {
 		void this.#run(async () => {
 			const status = await STARTUP[step].run();
 			this.#failedStep = null;
+
 			return status;
 		});
 	}

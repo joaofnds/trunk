@@ -108,6 +108,7 @@ class SectionsBeingBuilt {
 		if (onHead?.lane_ref) return onHead.lane_ref.name;
 
 		const headBranch = this.review.headBranch;
+
 		return headBranch === null ? null : `refs/heads/${headBranch}`;
 	}
 

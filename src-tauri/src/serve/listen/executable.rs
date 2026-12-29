@@ -38,6 +38,7 @@ impl Identity {
         use std::os::unix::fs::MetadataExt;
 
         let metadata = std::fs::metadata(path).ok()?;
+
         Some(Self {
             device: metadata.dev(),
             inode: metadata.ino(),

@@ -98,6 +98,7 @@ export class MergeEditHistory {
 		}
 
 		this.#last = this.#retrace(edit, inputType) ?? this.#type(edit);
+
 		return this.#last;
 	}
 

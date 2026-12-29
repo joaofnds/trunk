@@ -62,6 +62,7 @@ export class SelectedCode {
 		const from = row === this.start.row ? this.start.column : 0;
 		const to =
 			row === this.end.row ? this.end.column : Number.POSITIVE_INFINITY;
+
 		return from < to ? { from, to } : undefined;
 	}
 }

@@ -70,6 +70,7 @@ fn write(path: &Path, at: SystemTime, reason: &str) -> io::Result<()> {
     let mut next = tempfile::NamedTempFile::new_in(directory)?;
     next.write_all((kept.join("\n") + "\n").as_bytes())?;
     next.persist(path)?;
+
     Ok(())
 }
 

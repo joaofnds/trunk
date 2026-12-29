@@ -38,6 +38,7 @@ impl Harness {
         host.app().listen_any("repo-changed", move |event| {
             telling.record(serde_json::from_str(event.payload()).unwrap());
         });
+
         Self {
             host,
             told,
@@ -131,6 +132,7 @@ impl Harness {
     pub(crate) fn reconcile(&self, path: &Path) -> Option<trunk_lib::state::ReconciledGraph> {
         let cache = self.app().state::<PublishedGraphs>();
         let visibility = self.app().state::<RefVisibilityState>();
+
         tauri::async_runtime::block_on(
             GraphRebuild::new(
                 trunk_lib::activity::ActivityState::default()

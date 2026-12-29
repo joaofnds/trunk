@@ -35,6 +35,7 @@ export function showCommentEditor({
 	const field = screen.getByRole("textbox", {
 		name: "Comment",
 	}) as HTMLTextAreaElement;
+
 	return { calls, draft, field };
 }
 

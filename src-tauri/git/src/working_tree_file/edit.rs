@@ -104,6 +104,7 @@ fn changed_when_gone(error: TrunkError) -> TrunkError {
 fn write_over(file: &mut File, bytes: &[u8]) -> io::Result<()> {
     file.rewind()?;
     file.write_all(bytes)?;
+
     file.set_len(bytes.len() as u64)
 }
 

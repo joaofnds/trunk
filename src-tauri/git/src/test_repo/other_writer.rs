@@ -31,6 +31,7 @@ impl TestRepository {
             |repo| {
                 let mut index = repo.index().unwrap();
                 index.add_path(Path::new(file_path)).unwrap();
+
                 index
             },
             |_, mut index| index.write().unwrap(),
@@ -58,10 +59,12 @@ impl TestRepository {
                 let other = scope.spawn(|| {
                     let acted = act();
                     let _ = ended.send(());
+
                     acted
                 });
                 act_waits_or_ends.recv().unwrap();
                 write(repo, read);
+
                 Ok(other)
             })
             .expect("the other writer failed");

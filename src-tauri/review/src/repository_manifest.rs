@@ -42,5 +42,6 @@ pub(crate) fn repository_manifest(root: &Path) -> BTreeMap<PathBuf, RepositoryEn
 
     let mut entries = BTreeMap::new();
     visit(root, root, &mut entries);
+
     entries
 }

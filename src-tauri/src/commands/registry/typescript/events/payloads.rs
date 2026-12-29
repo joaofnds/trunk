@@ -37,6 +37,7 @@ impl Payloads {
         self.types.visit::<Payload>();
         self.carried
             .insert(event.name, read_only(&Payload::name(&self.types.config)));
+
         self
     }
 }

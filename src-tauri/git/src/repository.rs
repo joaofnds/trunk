@@ -71,6 +71,7 @@ pub fn enclosing_repository(path: &std::path::Path) -> Option<std::path::PathBuf
         .ancestors()
         .skip(1)
         .find(|parent| std::fs::canonicalize(parent).is_ok_and(|parent| parent == root));
+
     Some(as_reached.map_or(root, std::path::Path::to_path_buf))
 }
 

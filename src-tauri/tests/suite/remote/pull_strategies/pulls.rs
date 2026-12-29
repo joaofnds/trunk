@@ -34,6 +34,7 @@ pub(super) fn refused_pull(
 pub(super) fn head_parents(ctx: &TestContext) -> Vec<String> {
     let repo = ctx.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
+
     head.parents()
         .map(|parent| parent.summary().unwrap().unwrap_or("").to_string())
         .collect()

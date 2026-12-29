@@ -86,6 +86,7 @@ async function start(
 	child.unref();
 
 	await listeningIn(dir, child, deadlineMs);
+
 	return new Instance(dir, deadlineMs);
 }
 

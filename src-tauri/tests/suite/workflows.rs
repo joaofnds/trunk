@@ -138,6 +138,7 @@ mod branching {
                 .map(|branch| branch.name.to_string())
                 .collect();
             let tags: Vec<String> = refs.tags.into_iter().map(|tag| tag.short_name).collect();
+
             (branches.join(" "), tags.join(" "))
         };
 

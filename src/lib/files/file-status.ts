@@ -49,12 +49,14 @@ export function filesUnder<File extends FileStatus>(
 	const folder = gitPathArgument(directory);
 	const encoder = new TextEncoder();
 	const bytes = typeof folder === "string" ? encoder.encode(folder) : folder;
+
 	return files.filter((file) => {
 		if (typeof folder === "string" && !file.path_bytes) {
 			return file.path.startsWith(`${folder}/`);
 		}
 
 		const path = file.path_bytes ?? encoder.encode(file.path);
+
 		return (
 			path[bytes.length] === 47 && bytes.every((byte, i) => path[i] === byte)
 		);

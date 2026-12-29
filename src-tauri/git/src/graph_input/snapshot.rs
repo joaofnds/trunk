@@ -168,6 +168,7 @@ impl GraphSnapshot {
         self.layouts[usize::from(worktree_dirty)].get_or_init(|| {
             let mut input = self.visible.placement.clone();
             input.worktree_dirty = worktree_dirty;
+
             placement::assign_lanes(&input)
         })
     }

@@ -66,6 +66,7 @@ impl PullSafetyCopy {
 
         let signature = copy_signature(repo.signature())?;
         let oid = repo.stash_save(&signature, MESSAGE, Some(git2::StashFlags::KEEP_ALL))?;
+
         Ok(Some(Self { oid, before }))
     }
 

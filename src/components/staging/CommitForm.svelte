@@ -63,6 +63,7 @@ const anyStaged = $derived(stagedCount > 0);
 let stagedError = $derived.by(() => {
 	void anyStaged;
 	void session.mode;
+
 	return "";
 });
 

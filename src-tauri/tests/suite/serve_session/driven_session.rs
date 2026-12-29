@@ -129,6 +129,7 @@ pub(super) fn serve_unread() -> Unread {
     let reading = std::thread::spawn(move || {
         let mut output = BufReader::new(from_server);
         output.read_line(&mut String::new()).unwrap();
+
         output
     });
     let driven = Driven::start(input, output, &Limits::SHIPPED, four_commands);

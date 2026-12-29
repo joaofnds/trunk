@@ -150,6 +150,7 @@ export class HiddenRefs {
 		await this.#layOut(stored).catch((e) => {
 			if (!this.#closed) throw e;
 		});
+
 		return stored;
 	}
 

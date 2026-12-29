@@ -40,6 +40,7 @@ fn no_doc_comment_carries_a_runnable_example() {
             } else {
                 format!("```{}", fence.info)
             };
+
             format!("{shown}:{} ({info})", fence.line)
         })
         .collect();

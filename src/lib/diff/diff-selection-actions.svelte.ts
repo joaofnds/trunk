@@ -36,6 +36,7 @@ export class DiffSelectionActions {
 			resolveSide(shown.file.status, lines),
 			lines,
 		);
+
 		return end_line - start_line + 1;
 	});
 
@@ -91,6 +92,7 @@ export class DiffSelectionActions {
 			lines,
 			this.view.ignoreWhitespace(),
 		);
+
 		return shown === null ? null : () => showLines(shown);
 	}
 

@@ -44,6 +44,7 @@ pub(super) async fn having_blamed(dir: &Path, head: Oid) -> RememberedBlames {
         .blame(dir, &query(head, "retry.ts", 1..=3))
         .await
         .unwrap();
+
     blames
 }
 
@@ -67,5 +68,6 @@ pub(super) fn joined(runs: Vec<(u32, u32, String)>) -> Vec<(u32, u32, String)> {
             _ => joined.push((line, count, name)),
         }
     }
+
     joined
 }

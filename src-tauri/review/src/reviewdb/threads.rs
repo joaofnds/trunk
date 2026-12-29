@@ -119,6 +119,7 @@ pub fn list_for_review(
     // rowid, never id: ids are random, so two threads inside one second would
     // sort by a coin flip, and stay that way.
     let sql = format!("{SELECT} WHERE review_id = ?1 {visible} ORDER BY created_at, rowid");
+
     conn.all(&sql, [review_id], read_thread)
 }
 

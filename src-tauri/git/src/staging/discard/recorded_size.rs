@@ -23,6 +23,7 @@ pub(super) fn forget_outdated(
         .filter(|path| {
             let recorded = index.get_path(path, 0).map(|entry| entry.file_size);
             let found = root.symlink_metadata(path).map(|metadata| metadata.len());
+
             recorded
                 .zip(found.ok())
                 .is_some_and(|(recorded, found)| recorded != 0 && u64::from(recorded) != found)

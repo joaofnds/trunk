@@ -90,6 +90,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	undo.defer(startAppServices());
 	const app = mountApp(root, scheduler);
 	running = { host, internals, root, app, scheduler, undo: undo.move() };
+
 	return new AppDriver(host, internals, { ...fakes, scheduler }, repoPath);
 }
 
@@ -115,6 +116,7 @@ async function arrange(
 
 	const repoPath = await host.seedRepo(options.repo);
 	await offerInRecents(host, repoPath);
+
 	return repoPath;
 }
 

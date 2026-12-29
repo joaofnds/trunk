@@ -51,6 +51,7 @@ $effect(() => {
 	const observer = new ResizeObserver(measure);
 	observer.observe(list);
 	observer.observe(viewport);
+
 	return () => observer.disconnect();
 });
 

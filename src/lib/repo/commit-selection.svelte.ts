@@ -296,6 +296,7 @@ export class CommitSelection {
 		const moment = scheduler.setTimeout(() => {
 			this.#overdue = true;
 		}, COMMIT_READ_MOMENT_MS);
+
 		return () => {
 			scheduler.clearTimeout(moment);
 			this.#overdue = false;

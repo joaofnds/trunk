@@ -15,6 +15,7 @@ const { source, subject, enabled }: Props = $props();
 let open = $derived.by(() => {
 	void subject;
 	void enabled;
+
 	return false;
 });
 let bar = $state<SearchBar | null>(null);
@@ -73,6 +74,7 @@ export function closeFind(): boolean {
 		source?.focus();
 	}
 	previousFocus = null;
+
 	return true;
 }
 </script>

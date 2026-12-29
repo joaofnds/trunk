@@ -55,6 +55,7 @@ impl<R: Runtime> RepoReviews<R> {
     ) -> Result<T, TrunkError> {
         let store = Arc::clone(&self.store);
         let repo = self.repo.clone();
+
         blocking(&self.activity, move || work(&store, &repo)).await
     }
 

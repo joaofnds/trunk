@@ -170,6 +170,7 @@ function sizeOf({ old_size: before, new_size: after }: FileDiff): string {
 	if (after === null) return `Its size was ${was}.`;
 
 	const is = formatSize(after);
+
 	return was === is
 		? `Its size is still ${is}.`
 		: `Its size went from ${was} to ${is}.`;

@@ -33,6 +33,7 @@ export function pressKeyOn(
 		...init,
 	});
 	target.dispatchEvent(event);
+
 	return event;
 }
 

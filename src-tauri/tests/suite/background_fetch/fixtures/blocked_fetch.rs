@@ -28,6 +28,7 @@ impl BlockedFetch {
         let mut held = Self::opening(fixture, WatcherState::disabled());
         held.harness.open(held.path.location());
         held.start();
+
         held
     }
 
@@ -36,6 +37,7 @@ impl BlockedFetch {
         held.harness.open_watched(held.path.location());
         held.start();
         held.observe_changes();
+
         held
     }
 
@@ -45,6 +47,7 @@ impl BlockedFetch {
         fixture.reach_blocked_through(&remote.upload_pack());
         let harness = Harness::with_watcher(watcher);
         let path = fixture.path();
+
         Self {
             harness,
             remote,
@@ -68,6 +71,7 @@ impl BlockedFetch {
             )
             .unwrap();
             let _ = events.send(FetchEvent::Finished(report.clone()));
+
             report
         }));
         BlockedRemote::wait_until_reached(&self.observations);
@@ -137,6 +141,7 @@ impl BlockedFetch {
     pub(crate) fn release(&mut self) -> Value {
         self.fixture.reach_blocked_directly();
         self.remote.release();
+
         self.finished()
     }
 
@@ -145,12 +150,14 @@ impl BlockedFetch {
             .invoke("close_repo", json!({ "path": self.path }))
             .unwrap();
         self.harness.open(self.path.location());
+
         self.finished()
     }
 
     fn finished(&mut self) -> Value {
         let report = self.running.take().unwrap().join().unwrap();
         BlockedRemote::wait_for_exit(&self.observations);
+
         report
     }
 }

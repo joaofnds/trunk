@@ -281,6 +281,7 @@ pub(crate) fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
         }
         Err(refused) => resolver.invoke_error(refused),
     }
+
     true
 }
 

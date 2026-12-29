@@ -29,6 +29,7 @@ export function rangeOf({ from, to }: TextSpan, { within }: Scope): Range {
 	range.setStart(...placeOf(nodes, start));
 	const [last, offset] = placeOf(nodes, ending + to.length - 1);
 	range.setEnd(last, offset + 1);
+
 	return range;
 }
 

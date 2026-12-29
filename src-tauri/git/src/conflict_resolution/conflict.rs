@@ -99,6 +99,7 @@ pub(super) fn check_text_sides(
     for side in sides {
         text_side(&repo.find_blob(side.id)?, path)?;
     }
+
     Ok(conflict)
 }
 
@@ -188,5 +189,6 @@ pub(super) fn merge_revision(
     }
     let stage_id = git2::Oid::hash_object(git2::ObjectType::Blob, &stages)?;
     let working_id = git2::Oid::hash_object(git2::ObjectType::Blob, working)?;
+
     Ok(format!("{stage_id}:{working_id}"))
 }

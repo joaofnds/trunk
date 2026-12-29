@@ -29,6 +29,7 @@ export async function selectProse(
 		swatch.remove();
 
 		const pieces = [element, ...element.querySelectorAll("*")];
+
 		return {
 			selected: document.getSelection()?.toString() ?? "",
 			recolored: pieces

@@ -22,6 +22,7 @@ pub(super) fn render(result: &GraphResult, wip_count: usize) -> String {
 
     let mut json = serde_json::to_string_pretty(&export).expect("serialize layout export");
     json.push('\n');
+
     json
 }
 

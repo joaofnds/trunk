@@ -23,6 +23,7 @@ function textAround(target: EventTarget | null): HTMLElement | null {
 	if (!(target instanceof Element)) return null;
 
 	const around = target.closest("[data-tooltip]");
+
 	return carriesText(around) ? around : null;
 }
 

@@ -23,5 +23,6 @@ pub(super) fn upgraded(published: bool) -> (ReviewRepo, ReviewId) {
 
     let upgraded =
         repo.upgraded_from_rows(11, &format!("UPDATE reviews SET published = {published};"));
+
     (upgraded, review)
 }

@@ -79,6 +79,7 @@ export class OutputLines {
 			}
 			tops.set(seam.region, top);
 		}
+
 		return tops;
 	});
 

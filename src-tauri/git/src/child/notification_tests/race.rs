@@ -38,6 +38,7 @@ pub(super) fn start_a_child_during_the_first_use() -> ExitStatus {
         });
 
         together.wait();
+
         child.status().expect("true starts")
     })
 }

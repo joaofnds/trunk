@@ -7,5 +7,6 @@ export async function reopened(
 	graph.unmount();
 
 	const again = await openReadGraph({ repoPath });
+
 	return again.container;
 }

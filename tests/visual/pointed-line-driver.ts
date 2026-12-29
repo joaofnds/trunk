@@ -46,6 +46,7 @@ export class PointedLine {
 
 				const { left, top, height } = cell.getBoundingClientRect();
 				const code = pane.getBoundingClientRect();
+
 				return {
 					x: left + 8,
 					y: top + height / 2,
@@ -61,6 +62,7 @@ export class PointedLine {
 		await this.page.mouse.move(x, exit);
 
 		const line = await this.creditedLine().textContent(options);
+
 		return line?.trimEnd() ?? "";
 	}
 

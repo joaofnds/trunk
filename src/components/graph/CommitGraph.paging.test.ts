@@ -187,6 +187,7 @@ describe(CommitGraph, () => {
 				if (wanted >= TOTAL) return null;
 
 				const end = Math.min(TOTAL, wanted + PAGE);
+
 				return graphOf(
 					Array.from({ length: end - offset }, (_, i) =>
 						commitAt(offset + i, { in_head_chain: offset + i === 0 }),
@@ -219,6 +220,7 @@ describe(CommitGraph, () => {
 			host.answers("get_commit_graph", ({ offset }) => {
 				const page = pageFrom(offset);
 				served.push(...page);
+
 				return graphOf(page);
 			});
 			const graph = openGraph();

@@ -66,6 +66,7 @@ fn writes_nothing_to_the_object_database() {
                 true
             })
             .unwrap();
+
         count
     };
     let before = objects();

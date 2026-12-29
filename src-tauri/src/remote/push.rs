@@ -62,6 +62,7 @@ pub async fn publish_branch<R: Runtime>(
     args.extend(["--", &push.remote.0, &push.refspec]);
 
     command.run(&args).await?;
+
     Ok(())
 }
 

@@ -257,6 +257,7 @@ export class MergePanes {
 		if (offset === this.#top) return null;
 
 		this.#reading = pane;
+
 		return offset;
 	}
 

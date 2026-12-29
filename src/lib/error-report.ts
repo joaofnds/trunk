@@ -39,6 +39,7 @@ export function reasonOf(e: unknown, unsaid = "unknown error"): string {
 	if (typeof message !== "string") return unsaid;
 
 	const reason = isInGitsWords(e) ? reasonInGitsWords(message) : message;
+
 	return reason.trim() ? reason : unsaid;
 }
 

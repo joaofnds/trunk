@@ -22,6 +22,7 @@ export function startOfWords(item: Locator): Promise<number> {
 	return item.evaluate((element) => {
 		const range = document.createRange();
 		range.selectNodeContents(element);
+
 		return range.getBoundingClientRect().left;
 	});
 }
@@ -103,6 +104,7 @@ export function overrunOf(item: Locator): Promise<number> {
 	return item.evaluate((element) => {
 		const range = document.createRange();
 		range.selectNodeContents(element);
+
 		return (
 			range.getBoundingClientRect().right -
 			element.getBoundingClientRect().right
@@ -122,6 +124,7 @@ export function wholenessOf(items: Locator) {
 				[across, top + 2],
 				[across, bottom - 2],
 			];
+
 			return {
 				name: element.ariaLabel ?? element.textContent?.trim(),
 				whole: edges.every(([x, y]) =>

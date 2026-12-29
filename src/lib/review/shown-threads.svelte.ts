@@ -46,6 +46,7 @@ export class ShownThreads {
 	readonly #found: readonly Thread[] = $derived.by(() => {
 		const query = this.#query;
 		const threads = this.view.threads();
+
 		return query
 			? threads.filter((thread) => mentions(thread, query))
 			: threads;
@@ -172,5 +173,6 @@ function fileKey(group: ReviewGroup, file: ReviewFile): string {
 function mentions(thread: Thread, query: string): boolean {
 	const path = threadLocation(thread)?.path ?? "";
 	const texts = [thread.text, path, ...thread.replies.map(({ text }) => text)];
+
 	return texts.some((text) => text.toLowerCase().includes(query));
 }

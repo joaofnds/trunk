@@ -13,6 +13,7 @@ export function trailingWhitespaceStart(text: string): number {
 	while (i > 0 && (text[i - 1] === " " || text[i - 1] === "\t")) {
 		i--;
 	}
+
 	return i;
 }
 

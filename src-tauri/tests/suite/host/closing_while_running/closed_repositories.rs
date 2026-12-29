@@ -51,6 +51,7 @@ pub(super) fn closed_while_running(
         hook.wait_until_started();
         invoke(caller, close, json!({ "path": ctx.path() })).expect("close it");
         hook.let_go_if_still_running();
+
         running.join().unwrap()
     })
 }

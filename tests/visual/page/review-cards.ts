@@ -47,6 +47,7 @@ export function edgeMeetsCard(card: Element, lines: number): boolean {
 		viewport.querySelectorAll(`[data-range-edge="${CSS.escape(threadId)}"]`),
 	);
 	const last = segments.at(-1);
+
 	return (
 		segments.length === lines &&
 		last !== undefined &&
@@ -109,6 +110,7 @@ function railOf(card: Element): Element | null {
 function isDrawn(element: Element): boolean {
 	const { width, height } = element.getBoundingClientRect();
 	const { visibility, opacity } = getComputedStyle(element);
+
 	return width > 0 && height > 0 && visibility === "visible" && opacity !== "0";
 }
 
@@ -137,6 +139,7 @@ function isUnbroken(segments: readonly Element[], rail: Element): boolean {
 function railSpansCard(rail: Element, card: Element): boolean {
 	const stroke = rail.getBoundingClientRect();
 	const frame = card.getBoundingClientRect();
+
 	return (
 		isNear(stroke.top, frame.top) &&
 		isNear(stroke.bottom, frame.bottom) &&
@@ -160,6 +163,7 @@ function staysOnAfterSide(edge: Element, rail: Element, card: Element) {
 function isWithin(target: Element, frame: Element): boolean {
 	const box = target.getBoundingClientRect();
 	const bounds = frame.getBoundingClientRect();
+
 	return (
 		box.top >= bounds.top &&
 		box.bottom <= bounds.bottom &&

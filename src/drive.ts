@@ -130,6 +130,7 @@ Menu.new = async (options) => {
 	const items = recorded(options?.items ?? []);
 	const made = await newMenu(options);
 	offered.set(made, items);
+
 	return made;
 };
 

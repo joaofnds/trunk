@@ -18,6 +18,7 @@ export function installParagraphSelection(document: Document) {
 	}
 
 	document.addEventListener("mousedown", press, true);
+
 	return () => document.removeEventListener("mousedown", press, true);
 }
 
@@ -30,6 +31,7 @@ function paragraphOf(element: Element): Element {
 	) {
 		paragraph = paragraph.parentElement;
 	}
+
 	return paragraph;
 }
 

@@ -130,6 +130,7 @@ impl ServeHarness {
     pub(super) fn trunk_command(&self) -> Command {
         let mut command = Command::new(&self.trunk);
         self.on_this_machine(&mut command);
+
         command
     }
 
@@ -150,6 +151,7 @@ impl ServeHarness {
         ] {
             command.env_remove(unset);
         }
+
         match &self.data_dir {
             Some(data_dir) => command.env("TRUNK_DATA_DIR", data_dir.path()),
             None => command.env_remove("TRUNK_DATA_DIR"),

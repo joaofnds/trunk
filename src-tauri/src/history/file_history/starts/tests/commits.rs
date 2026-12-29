@@ -6,5 +6,6 @@ pub(super) fn next(repo: &Repository, files: &[(&str, Option<&str>)]) -> Oid {
         head.peel_to_commit().unwrap().time().seconds() + 1
     });
     commit_files_as(repo, files, &by("Mia", after), "Next");
+
     head_commit(repo)
 }

@@ -6,12 +6,12 @@ use crowded::{crowded_in, crowded_in_the_workspace};
 use cases::finds;
 
 #[test]
-fn an_empty_line_follows_every_early_return() {
+fn an_empty_line_follows_every_early_return_and_stands_over_every_result() {
     let crowded = crowded_in_the_workspace();
 
     assert!(
         crowded.is_empty(),
-        "put an empty line after each of these, which end by leaving: {crowded:#?}"
+        "put an empty line after each of these, which leave early or stand over a result: {crowded:#?}"
     );
 }
 
@@ -38,4 +38,24 @@ finds! {
         "if shut {\nclose();\n}\nwrite();" gives NONE;
     nothing_where_an_else_follows:
         "if shut {\nreturn;\n} else {\nwrite();\n}\nclose();" gives NONE;
+    a_statement_right_over_the_result:
+        "open();\nwrite();\na" gives [3];
+    a_statement_right_over_a_returned_result:
+        "open();\nwrite();\nreturn a;" gives [3];
+    a_statement_right_over_the_remark_on_the_result:
+        "open();\nwrite();\n// Saved above.\na" gives [3];
+    a_statement_right_over_the_result_of_a_closure:
+        "save(|| {\nopen();\nwrite();\na\n});" gives [4];
+    nothing_where_an_empty_line_stands_over_the_result:
+        "open();\nwrite();\n\na" gives NONE;
+    nothing_where_one_statement_stands_over_the_result:
+        "write();\na" gives NONE;
+    nothing_where_the_body_has_no_result:
+        "open();\nwrite();\nclose();" gives NONE;
+    nothing_in_a_function_that_declares_no_result:
+        "fn close() {\nopen();\nwrite();\nif a {\nb();\n}\n}" gives NONE;
+    nothing_where_a_closure_ends_in_a_branch:
+        "save(|| {\nopen();\nwrite();\nif a {\nb();\n}\n});" gives NONE;
+    nothing_where_the_result_is_that_of_a_block_inside:
+        "if a {\nopen();\nwrite();\na\n} else {\nb\n}" gives NONE;
 }

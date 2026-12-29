@@ -19,6 +19,7 @@ pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
         .find(|entry| entry.message.ends_with("Trunk: changes before pull"))?;
     let repo = ctx.repo();
     let commit = repo.find_commit(entry.oid.oid()).unwrap();
+
     Some(commit.tree_id())
 }
 
@@ -32,6 +33,7 @@ pub(crate) fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String 
         .unwrap()
         .peel_to_blob()
         .unwrap();
+
     String::from_utf8(blob.content().to_vec()).unwrap()
 }
 

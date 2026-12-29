@@ -35,6 +35,7 @@ export async function showUndoOnHead() {
 	showUndoButtons({ shownHeadOid: "head-commit" });
 	const undo = screen.getByRole("button", { name: "Undo" });
 	await waitFor(() => expect(undo).toBeEnabled());
+
 	return { undo, redo: screen.getByRole("button", { name: "Redo" }) };
 }
 
@@ -45,5 +46,6 @@ export async function undoThenRedo(host: RepositoryReadHost) {
 	await fireEvent.click(undo);
 	await waitFor(() => expect(redo).toBeEnabled());
 	await fireEvent.click(redo);
+
 	return { undo, redo };
 }

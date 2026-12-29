@@ -18,6 +18,7 @@ export function showBody(body: string | null) {
 export function bodyShown() {
 	const body = screen.queryByTestId("commit-body");
 	const button = screen.queryByRole("button", { name: /^Show (more|less)$/ });
+
 	return {
 		clamped: body?.dataset.clamped,
 		offers: button?.textContent?.trim(),
@@ -37,5 +38,6 @@ export async function findNull(): Promise<readonly Element[]> {
 	await showBody(bodyMatchPastTheLimit);
 	await press("Find in commit message");
 	await writeIn(FIND, "null");
+
 	return revealed;
 }

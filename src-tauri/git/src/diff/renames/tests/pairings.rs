@@ -32,6 +32,7 @@ pub(super) fn listed(diff: &git2::Diff<'_>) -> Vec<(Delta, String, String)> {
         })
         .collect();
     changes.sort_by(|a, b| a.2.cmp(&b.2));
+
     changes
 }
 

@@ -29,6 +29,7 @@ pub(crate) fn keep_drawing_when_covered(webview: &WKWebView) -> Result<()> {
     // SAFETY: WKWebView answered that it responds to this selector, which takes
     // one BOOL and returns nothing.
     let () = unsafe { msg_send![webview, _setWindowOcclusionDetectionEnabled: false] };
+
     Ok(())
 }
 
@@ -92,6 +93,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
         .recv_timeout(MAIN_DEADLINE)
         .map_err(|_| "WebKit did not finish the snapshot")??;
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+
     Ok(json!({ "path": path, "width": width, "height": height }))
 }
 
@@ -130,6 +132,7 @@ pub(crate) fn capture(webview: WebViewAddress, path: &Path) -> Result<Value> {
         );
         let image = CGImage::with_image_in_rect(Some(&image), shown)
             .ok_or("the page is outside its window")?;
+
         png(&NSBitmapImageRep::initWithCGImage(
             NSBitmapImageRep::alloc(),
             &image,
@@ -137,6 +140,7 @@ pub(crate) fn capture(webview: WebViewAddress, path: &Path) -> Result<Value> {
     })??;
 
     std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+
     Ok(json!({ "path": path, "width": width, "height": height }))
 }
 

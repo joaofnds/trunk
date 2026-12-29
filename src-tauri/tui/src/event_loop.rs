@@ -179,6 +179,7 @@ where
         }
 
         let size = self.terminal.size().map_err(Fault::Screen)?;
+
         self.terminal
             .resize(Rect::new(0, 0, size.width, size.height))
             .map_err(Fault::Screen)

@@ -112,6 +112,7 @@ describe("copying code", () => {
 					async (diff) => {
 						await diff.selectAllFrom("const start = 1;");
 						await diff.selection.scrollToEnd("const line239");
+
 						return diff.selection.copy();
 					},
 				);

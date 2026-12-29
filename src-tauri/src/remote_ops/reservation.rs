@@ -36,6 +36,7 @@ impl<'a> RemoteReservation<'a> {
 
         let id = registry.reserve_background(target)?;
         drop(registry);
+
         Ok(Self { running, id })
     }
 

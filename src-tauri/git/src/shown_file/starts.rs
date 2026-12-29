@@ -22,6 +22,7 @@ pub fn file_history_starts(version: &Version) -> Result<Vec<HistoryStart>, Trunk
 
     let mut below = Vec::new();
     starts_below(version, &mut below);
+
     Ok(below)
 }
 

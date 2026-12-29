@@ -67,5 +67,6 @@ fn side_position(runs: &[LineRun], at: usize) -> (usize, usize) {
     }
 
     let position = offset_side + (at - offset_resolved);
+
     (position, position)
 }

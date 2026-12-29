@@ -44,6 +44,7 @@ impl IndexedDiff {
     pub(super) fn old_of(&self, new: u32) -> u32 {
         let before = self.runs.partition_point(|run| run.new_lines.end <= new);
         let (removed, added) = self.before[before];
+
         new - added + removed
     }
 }

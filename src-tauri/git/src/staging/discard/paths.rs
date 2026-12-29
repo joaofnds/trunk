@@ -131,6 +131,7 @@ fn report_what_stayed(submodules: &[PathBuf]) -> Result<(), TrunkError> {
     }
 
     let refusal = submodules_stay(submodules);
+
     Err(TrunkError::new(
         refusal.code,
         format!("Every other change was discarded. {}", refusal.message),
@@ -176,6 +177,7 @@ fn changed_paths<'a>(
             ));
         }
     }
+
     Ok(changed)
 }
 

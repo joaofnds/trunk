@@ -36,6 +36,7 @@ pub(super) fn tokenize(fragment: &str) -> Vec<Token> {
             rest = tail;
         }
     }
+
     tokens
 }
 

@@ -117,6 +117,7 @@ impl<'a> Words<'a> {
         }
 
         let proportion = 1_000 * shared / (self.bytes + other.bytes);
+
         u32::try_from(1_000 * shared + proportion).expect("a refined line fits in 500 bytes")
     }
 }

@@ -118,6 +118,7 @@ impl RemoteOps {
                 cancelled: false,
             },
         );
+
         Ok(self.sequence)
     }
 
@@ -193,6 +194,7 @@ impl RemoteOps {
             },
         );
         self.changed.notify_waiters();
+
         self.sequence
     }
 

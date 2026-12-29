@@ -36,5 +36,6 @@ export function installCodeSelection(document: Document) {
 	}
 
 	document.addEventListener("pointerdown", press, true);
+
 	return () => document.removeEventListener("pointerdown", press, true);
 }

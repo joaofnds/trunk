@@ -29,6 +29,7 @@ function historyPerRepository<T>() {
 		take(repoPath: string): T | null {
 			const stack = stacks.get(repoPath) ?? [];
 			stacks.set(repoPath, stack.slice(0, -1));
+
 			return stack.at(-1) ?? null;
 		},
 		forget(repoPath: string): void {

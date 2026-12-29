@@ -14,6 +14,7 @@ pub(super) fn head_chain(input: &PlacementInput) -> OidSet {
 
     let mut current = head_tip;
     let mut steps = 0usize;
+
     loop {
         chain.insert(current);
 
@@ -75,6 +76,7 @@ pub(super) fn head_lane_extension(input: &PlacementInput) -> (Vec<Oid>, bool) {
         current = next;
     }
     path.reverse();
+
     (path, false)
 }
 
@@ -92,6 +94,7 @@ fn path_from_upstream(input: &PlacementInput, head_tip: Oid) -> Option<Vec<Oid>>
     let mut path = Vec::new();
     let mut current = input.tracked_upstream?;
     let mut steps = 0usize;
+
     loop {
         if current == head_tip {
             return Some(path);

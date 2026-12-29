@@ -36,6 +36,7 @@ impl GraphRebuild<'_> {
         }
 
         let mut cache = self.cache.graphs.lock().unwrap();
+
         cache.retain_current(path, ticket)
     }
 
@@ -69,6 +70,7 @@ impl GraphRebuild<'_> {
         if publication.replaced_history {
             self.cache.announce_publication(path, &publication.graph);
         }
+
         publication.graph
     }
 }

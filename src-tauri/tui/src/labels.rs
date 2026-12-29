@@ -18,6 +18,7 @@ pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
     }
 
     let minutes_ago = now.since(timestamp);
+
     if minutes_ago <= 0 {
         "just now".to_owned()
     } else if minutes_ago < HOUR {

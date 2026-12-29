@@ -252,6 +252,7 @@ function printable(text: string): string {
 		const control =
 			(code < 0x20 && c !== "\n" && c !== "\t") ||
 			(code >= 0x7f && code <= 0x9f);
+
 		return control ? `\\u${code.toString(16).padStart(4, "0")}` : c;
 	}).join("");
 }

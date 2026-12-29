@@ -17,6 +17,7 @@ pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), Tru
         f.sync_all()?;
     }
     fs::rename(&tmp_path, final_path)?;
+
     Ok(())
 }
 
@@ -29,6 +30,7 @@ pub(crate) fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
         corrupt = final_path.with_extension(format!("json.corrupt-{n}"));
         n += 1;
     }
+
     Ok(fs::rename(final_path, corrupt)?)
 }
 

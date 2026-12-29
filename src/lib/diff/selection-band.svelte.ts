@@ -16,6 +16,7 @@ export function installSelectionBand(document: Document) {
 	}
 
 	document.addEventListener("selectionchange", follow);
+
 	return () => {
 		document.removeEventListener("selectionchange", follow);
 		selected = undefined;
@@ -49,6 +50,7 @@ export function selectionBand(row: number, side = ""): Attachment<HTMLElement> {
 		draw();
 		const resized = new ResizeObserver(draw);
 		resized.observe(cell);
+
 		return () => resized.disconnect();
 	};
 }
@@ -136,6 +138,7 @@ class CellText {
 	columnsOf(element: HTMLElement): Columns {
 		const inside = this.#pieces.filter(({ node }) => element.contains(node));
 		const last = inside.at(-1);
+
 		return {
 			from: inside[0]?.from ?? 0,
 			to: last ? last.from + last.node.length : 0,
@@ -151,6 +154,7 @@ class CellText {
 			const range = this.cell.ownerDocument.createRange();
 			range.setStart(piece.node, start);
 			range.setEnd(piece.node, end);
+
 			return Array.from(range.getClientRects()).filter(({ width }) => width);
 		});
 	}

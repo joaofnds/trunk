@@ -168,6 +168,7 @@ class InlineReviewDriver {
 				);
 			}
 		}
+
 		return false;
 	}
 
@@ -217,6 +218,7 @@ class InlineReviewDriver {
 							"button, a, [role=button], [tabindex]:not([tabindex='-1'])",
 						);
 						const card = element.closest("article, [role=article]");
+
 						return control === null || card === null || !card.contains(control);
 					},
 					undefined,
@@ -229,6 +231,7 @@ class InlineReviewDriver {
 				exact: true,
 			})
 			.isVisible();
+
 		return { staticScope, returnControl };
 	}
 

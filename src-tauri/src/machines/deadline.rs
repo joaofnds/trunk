@@ -69,6 +69,7 @@ impl Quiet {
         }
 
         self.0 += 1;
+
         self.0 >= SILENT_BEATS
     }
 }

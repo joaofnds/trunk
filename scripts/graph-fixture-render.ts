@@ -43,6 +43,7 @@ function labelOf(row: GraphRow): string {
 	if (row instanceof WipRow) return "Uncommitted changes";
 
 	const refs = row.refs.map((ref) => ref.name).join(" ");
+
 	return refs ? `${refs}: ${row.summary}` : row.summary;
 }
 

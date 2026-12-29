@@ -85,6 +85,7 @@ impl Types {
             shared_name(&name)
         );
         self.imported.insert(name);
+
         true
     }
 }

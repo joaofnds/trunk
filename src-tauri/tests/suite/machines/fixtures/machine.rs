@@ -390,5 +390,6 @@ pub(crate) fn said(sent: &Value) -> String {
     };
 
     let hidden: Vec<&str> = hidden.iter().filter_map(Value::as_str).collect();
+
     format!("{command} hiding {}", hidden.join(" "))
 }

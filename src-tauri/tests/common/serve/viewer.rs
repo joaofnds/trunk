@@ -40,12 +40,14 @@ impl Viewer {
     pub(crate) fn send(&mut self, command: &str, arguments: Value) -> u64 {
         let id = self.take_id();
         self.write_line(&json!({ "id": id, "cmd": command, "args": arguments }).to_string());
+
         id
     }
 
     pub(crate) fn send_asset(&mut self, url: &str) -> u64 {
         let id = self.take_id();
         self.write_line(&json!({ "id": id, "asset": url }).to_string());
+
         id
     }
 
@@ -59,6 +61,7 @@ impl Viewer {
         let written = before_the_deadline("the server takes what the viewer wrote", move || {
             input.write_all(&bytes).expect("write to the server");
             input.flush().expect("flush to the server");
+
             input
         });
 
@@ -129,6 +132,7 @@ impl Viewer {
     const fn take_id(&mut self) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
+
         id
     }
 

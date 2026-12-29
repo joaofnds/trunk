@@ -51,6 +51,7 @@ fn a_line_whose_bytes_changed_and_still_looks_the_same_does_not_match() {
     let ending_in = |byte: u8| {
         let mut rewrite = rewrite_at(20);
         rewrite.lines[2].content = vec![b'c', b'a', b'f', byte, b'\n'];
+
         rewrite
     };
 

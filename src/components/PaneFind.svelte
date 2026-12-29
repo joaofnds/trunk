@@ -43,6 +43,7 @@ export function closeFind(): boolean {
 	const current = currentMatch();
 	open = false;
 	onclose(current);
+
 	return true;
 }
 </script>

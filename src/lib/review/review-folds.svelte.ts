@@ -32,6 +32,7 @@ export class ReviewFolds {
 		if (press?.settled === settled) return press.folded;
 
 		const settledFromTheStart = this.#wasSettledAtFirstSight(place, settled);
+
 		return settled && settledFromTheStart;
 	}
 
@@ -56,6 +57,7 @@ export class ReviewFolds {
 		if (known !== undefined) return known;
 
 		this.#settledAtFirstSight.set(place, settled);
+
 		return settled;
 	}
 }

@@ -18,6 +18,7 @@ const {
 function endsLine(end: number): boolean {
 	const rest = /[ \t]*(?:\n|$)/y;
 	rest.lastIndex = end;
+
 	return rest.test(text);
 }
 </script>

@@ -7,5 +7,6 @@ pub(super) fn repo_with_an_ignored_artifact() -> TestContext {
         .build();
     context.write(".gitignore", "artifacts/\n");
     context.write("artifacts/probe.txt", "ignored");
+
     context
 }

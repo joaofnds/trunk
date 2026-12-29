@@ -23,6 +23,7 @@ function mountCode({ markup, rows }: CodeSurfaceFixture): HTMLElement {
 	if (!surface) throw new Error("Missing code surface fixture");
 
 	codeText((side) => rows.map((row) => row[side]))(surface);
+
 	return surface;
 }
 
@@ -41,6 +42,7 @@ function selectMarked({
 	pressText(backward ? focus : anchor);
 	if (backward) selection.setBaseAndExtent(focus, end, anchor, start);
 	else selection.setBaseAndExtent(anchor, start, focus, end);
+
 	return selection;
 }
 

@@ -37,6 +37,7 @@ impl<R: Read> Reader<R> {
             let headless = boot()?;
             push_repository_events(&headless, &output);
             start(&headless);
+
             Ok(headless)
         }));
         let _ends_the_session_before_the_application_goes = Ending {
@@ -90,6 +91,7 @@ impl<R: Read> Reader<R> {
                 self.refuse(malformed.id, &RequestRefusal::Malformed(malformed.reason));
             }
         }
+
         ControlFlow::Continue(())
     }
 
@@ -114,6 +116,7 @@ impl<R: Read> Reader<R> {
         };
 
         work(headless, pending);
+
         ControlFlow::Continue(())
     }
 

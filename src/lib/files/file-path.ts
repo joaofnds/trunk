@@ -2,6 +2,7 @@
 export function splitFilePath(path: string) {
 	const end = path.endsWith("/") ? path.length - 1 : path.length;
 	const slash = path.lastIndexOf("/", end - 1);
+
 	return {
 		directory: path.slice(0, Math.max(0, slash)),
 		name: path.slice(slash + 1),
@@ -28,6 +29,7 @@ export function filePathText(path: string, bytes?: readonly number[]): string {
 	if (!bytes) return path;
 
 	let start = 0;
+
 	return path
 		.split("/")
 		.map((escaped) => {
@@ -35,6 +37,7 @@ export function filePathText(path: string, bytes?: readonly number[]): string {
 			const end = slash < 0 ? bytes.length : slash;
 			const label = decodeGitName(bytes.slice(start, end)) ?? escaped;
 			start = end + 1;
+
 			return label;
 		})
 		.join("/");

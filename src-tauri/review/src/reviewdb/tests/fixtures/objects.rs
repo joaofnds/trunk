@@ -48,6 +48,7 @@ pub(crate) fn a_commit_off_every_branch(ctx: &TestContext) -> CommitId {
     let files = [("a.txt", Some("what the rebase dropped\n"))];
 
     let head = head_commit(&repo);
+
     commit_beside(&repo, &[head], &files, &by("Ada", 1), "rebased away").into()
 }
 

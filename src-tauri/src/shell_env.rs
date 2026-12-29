@@ -132,6 +132,7 @@ fn ask_login_shell(
     }
     drop(asking);
     reap(child);
+
     path
 }
 
@@ -140,6 +141,7 @@ fn ask_login_shell(
 fn read_marked_path(mut stdout: impl Read) -> Option<String> {
     let mut printed = Vec::new();
     let mut chunk = [0; 4096];
+
     loop {
         match stdout.read(&mut chunk) {
             Ok(0) => return None,
@@ -167,6 +169,7 @@ fn parse_marked_path(stdout: &str) -> Option<String> {
     let start = stdout.find(PATH_BEGIN)? + PATH_BEGIN.len();
     let end = start + stdout[start..].find(PATH_END)?;
     let path = &stdout[start..end];
+
     if path.is_empty() {
         None
     } else {
@@ -193,6 +196,7 @@ fn parse_path_helper_output(stdout: &str) -> Option<String> {
     // Output format: PATH="<paths>"; export PATH;\n
     let start = stdout.find('"')? + 1;
     let end = start + stdout[start..].find('"')?;
+
     Some(stdout[start..end].to_owned())
 }
 

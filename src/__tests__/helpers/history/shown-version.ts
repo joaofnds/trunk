@@ -33,6 +33,7 @@ export async function readingTheImplementation() {
 	const visit = new FileHistoryVisit({ histories, diff: () => "diff" });
 	await visit.press(pressTo(histories, RETRY));
 	await visit.show(aFileChange(TIP));
+
 	return { visit, versions };
 }
 

@@ -58,6 +58,7 @@ class WritingBoxesDriver {
 				area.scrollLeft = area.scrollWidth;
 				const by = area.scrollLeft;
 				area.scrollLeft = 0;
+
 				return { name: area.ariaLabel, by };
 			}),
 		);
@@ -145,6 +146,7 @@ class WritingBoxesDriver {
 				if (!card) throw new Error("the row holds no comment card");
 
 				const { left, right } = row.getBoundingClientRect();
+
 				return { left: card.left - left, right: right - card.right };
 			},
 			undefined,

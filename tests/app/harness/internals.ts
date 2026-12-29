@@ -216,6 +216,7 @@ export class TauriInternals {
 			(value) => answered(`answered ${cmd}${graphContent(value)}`),
 			(error) => answered(`refused ${cmd} ${refusal(error)}`),
 		);
+
 		return answer;
 	}
 
@@ -229,6 +230,7 @@ export class TauriInternals {
 	): number {
 		const id = this.nextCallbackId++;
 		this.callbacks.set(id, { handler, once });
+
 		return id;
 	}
 

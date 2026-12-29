@@ -43,6 +43,7 @@ class InView<Id extends string> {
 			};
 		};
 		this.#watches.set(id, watch);
+
 		return watch;
 	}
 
@@ -85,6 +86,7 @@ class InView<Id extends string> {
 			},
 		);
 		this.#observers.set(topInset, observer);
+
 		return observer;
 	}
 

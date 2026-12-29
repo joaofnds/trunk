@@ -26,6 +26,7 @@ impl GeneratedFiles {
                 _ => lines.insert(at, format!("{}x", self.line())),
             }
         }
+
         lines
     }
 
@@ -37,6 +38,7 @@ impl GeneratedFiles {
     pub(in crate::conflicted_file) fn text(&mut self, lines: &[String]) -> String {
         let text = lines.join("\n");
         let ends_in_newline = self.0.below(4) != 0;
+
         if ends_in_newline && !text.is_empty() {
             text + "\n"
         } else {

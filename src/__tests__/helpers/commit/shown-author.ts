@@ -15,5 +15,6 @@ export function showAuthor(lineage: {
 			...lineage,
 		},
 	});
+
 	return visited;
 }

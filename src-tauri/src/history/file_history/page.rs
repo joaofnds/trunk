@@ -18,6 +18,7 @@ impl Page {
 
         let more = changes.len() > limit;
         changes.truncate(limit);
+
         (changes, more)
     }
 }
