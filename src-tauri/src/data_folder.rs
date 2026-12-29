@@ -45,7 +45,6 @@ pub(crate) fn of_reviews<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Trun
     Ok(resolved)
 }
 
-/// The folder of the Trunk the user runs, whichever build asks.
 pub(crate) fn of_released(environment: &Environment) -> Result<PathBuf, TrunkError> {
     named_or_derived(app_identity::RELEASED, environment)
 }

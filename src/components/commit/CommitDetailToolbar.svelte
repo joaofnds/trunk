@@ -14,7 +14,6 @@ interface Props {
 	oid: string;
 	shortOid: string;
 	onclose: () => void;
-	/** Null where the commit is shown apart from the history. */
 	steps: CommitSteps | null;
 	children?: Snippet;
 }

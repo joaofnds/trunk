@@ -24,7 +24,6 @@ interface WorkingTreeView {
 
 const NO_FILES: readonly FileStatus[] = [];
 
-/** Construct during component initialisation. */
 export class WorkingTree {
 	#status = $state.raw<WorkingTreeStatus | null>(null);
 	#operation = $state.raw<Operation | null>(null);

@@ -45,7 +45,6 @@ interface BudgetRequest {
 	readonly rowWidth: number;
 	/** What the longest summary takes, or 0 while Message is hidden. */
 	readonly message: number;
-	/** `MESSAGE_KEPT`, or 0 while Message is hidden. */
 	readonly messageKept: number;
 	readonly floors: ColumnWidths;
 	/** The narrowest Diff whose header still shows its word. */

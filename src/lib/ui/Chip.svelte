@@ -19,7 +19,6 @@ const LANE_FONT: TextFont = {
 	step: "small",
 };
 
-/** What a chip sets its name in, for a caller that measures one. */
 export const CHIP_FONTS: Record<ChipTone, TextFont> = {
 	accent: NAME_FONT,
 	neutral: NAME_FONT,

@@ -40,8 +40,6 @@ const EMBEDDED_REPOSITORY: Words = {
 	text: "This folder has a Git history of its own, so its files are not shown.",
 };
 
-/** What a diff says in place of lines, for a file that has none or that the
- *  commit does not hold. */
 export function fileNotice(file: FileDiff | null): FileNotice {
 	return {
 		...wordsFor(file),
@@ -120,7 +118,6 @@ function modeOf(file: FileDiff): string | null {
 	return note === null ? null : `${note.words}.`;
 }
 
-/** What a file's mode says that its lines do not. */
 export function modeNote(file: FileDiff): ModeNote | null {
 	const link = linkWords(file);
 	if (link !== null) return { about: "link", words: link };

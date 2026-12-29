@@ -42,8 +42,7 @@ pub enum Origin {
     Context,
     Add,
     Delete,
-    /// Git's "\ No newline at end of file" marker annotates the line above it, so it
-    /// carries no line numbers.
+    /// Git's "\ No newline at end of file" marker annotates the line above it.
     NoNewline,
 }
 

@@ -7,8 +7,6 @@ use similar::{ChangeTag, DiffOp, InlineChangeOptions, TextDiff};
 /// rewrite: plain add/delete coloring says that better than near-total marks. One
 /// verdict per edit, since judging lines one by one left the most-changed lines as
 /// the only unmarked ones.
-///
-/// A fraction rather than a float so the comparison is exact integer arithmetic.
 const COVERAGE_MAX: (usize, usize) = (7, 10);
 
 pub(super) struct Edit<'a> {

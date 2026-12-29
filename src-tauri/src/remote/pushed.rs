@@ -3,7 +3,6 @@ use std::process::Output;
 use serde::Serialize;
 use ts_rs::TS;
 
-/// What a push that git carried out sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Pushed {

@@ -1,6 +1,5 @@
 /**
- * The measurement bridge's request handling, apart from the socket that carries
- * it. The host it dispatches to is the real Trunk command set, including the
+ * The host it dispatches to is the real Trunk command set, including the
  * destructive ones, so every route is behind a per-run token: a page that cannot
  * read the token cannot reach the host, whatever origin it is served from.
  */

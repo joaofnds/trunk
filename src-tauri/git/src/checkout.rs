@@ -19,7 +19,6 @@ pub struct Checkout {
     pub edits_in_the_way: EditsInTheWay,
 }
 
-/// Edits the checkout does not touch ride along either way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum EditsInTheWay {

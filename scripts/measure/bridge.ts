@@ -64,8 +64,6 @@ const token = randomBytes(32).toString("hex");
 rmSync(TOKEN_FILE, { force: true });
 writeFileSync(TOKEN_FILE, token, { mode: 0o600 });
 
-/* The token grants the full command set, including the destructive ones. It has
-   no use once this process is gone, so it does not outlive it. */
 process.on("exit", () => rmSync(TOKEN_FILE, { force: true }));
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
 	process.once(signal, async () => {

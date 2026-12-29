@@ -143,7 +143,6 @@ export function macsNotice(macs: Macs): string | null {
 	}
 }
 
-/** `null` when the Mac listed `folder` or has not answered. */
 export function folderFailure(folder: FolderThere | undefined): string | null {
 	switch (folder?.kind) {
 		case undefined:

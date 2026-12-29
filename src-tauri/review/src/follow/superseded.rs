@@ -100,7 +100,6 @@ fn landing(
     Ok((is_changed || !was_changed).then_some(landed))
 }
 
-/// One file's uncommitted change, as a snapshot holds it.
 #[derive(PartialEq, Eq)]
 struct FileChange {
     base: Option<Oid>,

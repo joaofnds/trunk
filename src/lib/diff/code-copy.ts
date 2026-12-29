@@ -1,6 +1,5 @@
 import { SelectedCode } from "./selected-code.js";
 
-/** Undefined where copy is the page's own, for a selection of anything else. */
 export function copiedCode(selection: Selection): string | undefined {
 	return SelectedCode.in(selection)?.text;
 }

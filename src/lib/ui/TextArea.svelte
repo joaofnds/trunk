@@ -2,7 +2,6 @@
 type TextAreaVariant = "field" | "bare" | "code";
 type TextAreaInset = "field" | "card";
 
-/** The room a prose area keeps around its text: a field's, or a card's. */
 export const AREA_INSETS: Record<TextAreaInset, string> = {
 	field: "px-2 py-1",
 	card: "px-3 py-2",

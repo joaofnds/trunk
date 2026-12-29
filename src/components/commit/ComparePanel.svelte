@@ -17,13 +17,12 @@ import Avatar from "../Avatar.svelte";
 import ChangedFileList from "../files/ChangedFileList.svelte";
 
 interface Props {
-	/** Left/old side of the compare; null is the empty tree (root-based range). */
+	/** Null is the empty tree, as in a range that includes the root commit. */
 	base: CommitDetail | null;
 	repoPath: string;
 	onfilehistory: (file: FileStatus) => void;
 	target: CommitDetail;
 	files: readonly FileStatus[];
-	/** Whole-compare totals; null while they load (the bar shows counts only). */
 	stat: DiffStat | null;
 	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;

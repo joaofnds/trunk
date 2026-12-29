@@ -9,8 +9,7 @@ interface RememberedScrollView {
 	readonly places: () => ScrollPlaces;
 }
 
-/** A thing shown for the first time starts at its top. Construct during
- *  component initialisation. */
+/** A thing shown for the first time starts at its top. */
 export class RememberedScroll {
 	#placed: string | null = null;
 

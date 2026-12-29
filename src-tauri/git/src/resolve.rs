@@ -40,7 +40,6 @@ pub fn commit_hashes(
             continue;
         };
 
-        // Inspect the type without loading the contents of a matching blob or commit.
         let object = odb
             .exists_prefix(prefix, hash.len())
             .and_then(|oid| odb.read_header(oid).map(|(_, kind)| (oid, kind)));

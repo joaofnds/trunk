@@ -24,8 +24,6 @@ pub enum LineOrigin {
     Written(UncommittedChange),
 }
 
-/// Each history start's commit and path are kept once and lines point at them, so a line
-/// costs two numbers whatever its path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineOrigins {
     starts: Vec<HistoryStart>,

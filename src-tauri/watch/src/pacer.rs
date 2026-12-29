@@ -70,9 +70,7 @@ impl Pacer {
         })
     }
 
-    /// Hands the held batch to `deliver` once it is due, unless the app is writing
-    /// the repository, or the index is locked and has not been for [`LOCK_PATIENCE`]
-    /// yet. A batch `deliver` answers reached a view starts the pacing interval.
+    /// A batch `deliver` answers reached a view starts the pacing interval.
     pub(crate) fn release(
         &mut self,
         now: Duration,

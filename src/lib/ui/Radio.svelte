@@ -37,10 +37,8 @@ const BUTTON =
 </script>
 
 <!--
-	The round mark that says which one of a set is chosen: the active review,
-	where new comments land. Pressing it chooses its own; it is a toggle button
-	rather than a radio input, since choosing is the only thing it does and the
-	set has no arrow-key travel of its own.
+	A toggle button rather than a radio input, since choosing is the only thing it
+	does and the set has no arrow-key travel of its own.
 -->
 {#if variant === "mark"}
 	<span

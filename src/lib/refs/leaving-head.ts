@@ -13,7 +13,6 @@ const DETACHING =
 	"Checkout this commit in detached HEAD mode? You won't be on any branch.";
 const SAVING_LATER = "Create a branch afterward to save your work.";
 
-/** Asks only when the checkout may leave commits on no branch or tag. */
 export async function agreesToLeave(
 	path: string,
 	to: Destination,

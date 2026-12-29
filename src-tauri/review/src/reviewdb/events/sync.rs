@@ -48,7 +48,6 @@ impl StoreEvents {
                 return Some(stream);
             }
 
-            // Yield rather than spin: the listener needs the CPU to drain.
             std::thread::yield_now();
         }
 

@@ -13,8 +13,6 @@ interface DiffSource {
 }
 
 interface ComparedSource {
-	/** Null where a comparison starts from nothing, as a range that includes
-	 *  the root commit does. */
 	readonly baseOid: string | null;
 	readonly targetOid: string;
 }

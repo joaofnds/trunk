@@ -163,7 +163,6 @@ impl Drop for Ending {
     }
 }
 
-/// Nothing subscribes to an app event, so none can leave the server.
 fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
     for name in PUSHED_EVENTS {
         let output = Arc::clone(output);

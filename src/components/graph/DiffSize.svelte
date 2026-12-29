@@ -5,7 +5,6 @@ import { COLUMN_PADDING_X } from "../../lib/graph/graph-constants.js";
 import { plural } from "../../lib/plural.js";
 
 interface Props {
-	/** Undefined until it is worked out. */
 	stat: DiffStat | undefined;
 }
 

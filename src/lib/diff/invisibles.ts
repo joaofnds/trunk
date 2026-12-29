@@ -7,7 +7,6 @@ interface InvisibleSegment {
 	readonly isTrailing: boolean;
 }
 
-/** Returns the string length if there is no trailing whitespace. */
 export function trailingWhitespaceStart(text: string): number {
 	let i = text.length;
 	while (i > 0 && (text[i - 1] === " " || text[i - 1] === "\t")) {
@@ -17,9 +16,6 @@ export function trailingWhitespaceStart(text: string): number {
 	return i;
 }
 
-/** `trailingStart` counts from the start of `text`, so it is before 0 or past
- *  the end where `text` is a slice of its line. Slice first and split after,
- *  since span offsets count the line's own characters. */
 export function invisibleKind(
 	segment: InvisibleSegment,
 ): "inline" | "trailing" | undefined {
@@ -28,6 +24,9 @@ export function invisibleKind(
 	return segment.isInvisible ? "inline" : undefined;
 }
 
+/** `trailingStart` counts from the start of `text`, so it is before 0 or past
+ *  the end where `text` is a slice of its line. Slice first and split after,
+ *  since span offsets count the line's own characters. */
 export function splitInvisibles(
 	text: string,
 	trailingStart: number,

@@ -73,7 +73,6 @@ export function shortcutModifier(e: KeyboardEvent): boolean {
 	return e.ctrlKey || e.metaKey;
 }
 
-/** What the keyboard prints on a key: a Mac's Shift reads ⇧. */
 export function keyName(key: string): string {
 	return key === "⇧" && !onMac() ? "Shift" : key;
 }
@@ -84,7 +83,6 @@ export interface NamedShortcut {
 	readonly action: string;
 }
 
-/** The modifier comes first. */
 export function shortcutKeys(...keys: string[]): string[] {
 	return [onMac() ? "⌘" : "Ctrl", ...keys.map(keyName)];
 }

@@ -11,7 +11,7 @@ interface ReadingHandoffView {
 
 /** A view that replaces another of the same subject opens where the reader was,
  *  and another subject where it is asked to open, or at its top, since its rows
- *  can reuse the same viewport. Construct during component initialisation. */
+ *  can reuse the same viewport. */
 export class ReadingHandoff {
 	#anchor = $state.raw<ReadingAnchor | null>(null);
 	#sourceView: string | null = null;

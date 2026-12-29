@@ -16,7 +16,7 @@ interface Props {
 	standing: SearchStanding | null;
 	mark?: "in-review" | "range-start" | undefined;
 	columnVisibility: ColumnVisibility;
-	/** Undefined until it is counted. Zeros are a real empty or binary commit. */
+	/** Zeros are a real empty or binary commit. */
 	diffStat: DiffStat | undefined;
 	message: Snippet;
 	author?: Snippet;

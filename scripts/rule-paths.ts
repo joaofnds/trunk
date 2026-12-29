@@ -4,8 +4,8 @@ import { itemAt } from "../src/lib/item-at.js";
 const FRONTMATTER = /^---\n(.*?)\n---\n/s;
 const LISTED_PATH = /^ {2}- "(.+)"$/gm;
 
-/** The paths a rule is loaded for that hold no file, so a move that leaves one
- *  behind stops the rule from loading for the file that moved. */
+/** A move that leaves a path behind stops the rule from loading for the file that
+ *  moved. */
 export function pathsWithoutFiles(
 	rule: string,
 	files: readonly string[],

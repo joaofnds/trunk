@@ -8,8 +8,6 @@ use comrak::nodes::{AstNode, ListType, NodeValue};
 pub(super) struct Block {
     pub(super) kind: String,
     pub(super) html: Markup,
-    /// The block's own markdown lines, which name it whatever revision rendered
-    /// it. HTML cannot, since each side's revision is in its image URLs.
     pub(super) source: String,
     pub(super) content: Content,
     /// 1-based and inclusive, as the leaves' lines are.
@@ -37,7 +35,6 @@ pub(super) struct Leaf {
     /// diff.
     pub(super) signature: String,
     pub(super) sourcepos: String,
-    /// `li`, `tr`, or nothing for any other node.
     pub(super) tag: &'static str,
     /// The number an item of an ordered list shows.
     pub(super) number: Option<usize>,

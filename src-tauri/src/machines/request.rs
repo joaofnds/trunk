@@ -19,7 +19,6 @@ pub struct Request {
 }
 
 impl Request {
-    /// `None` when the path names a repository on this machine.
     #[must_use]
     pub fn of(command: &str, payload: &InvokeBody) -> Option<Self> {
         let InvokeBody::Json(Value::Object(arguments)) = payload else {

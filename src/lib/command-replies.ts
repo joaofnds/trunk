@@ -252,8 +252,7 @@ export type MarkdownRow = { readonly "kind": "unchanged", readonly html: Markup,
 /**
  * The block's node kind (`heading`, `paragraph`, `list`, …), so the
  * frontend's heading exception can tell an unchanged heading from an
- * unchanged paragraph without re-parsing the html. Named `block_kind`,
- * never `kind`, because `kind` is `MarkdownRow`'s own serde tag.
+ * unchanged paragraph without re-parsing the html.
  */
 readonly blockKind: string, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "added", readonly html: Markup, readonly afterStart: number, readonly afterEnd: number, } | { readonly "kind": "removed", readonly html: Markup, readonly beforeStart: number, readonly beforeEnd: number, readonly afterAnchor: number, } | { readonly "kind": "changed", readonly beforeHtml: Markup, readonly afterHtml: Markup, readonly beforeSpan: [number, number], 
 /**

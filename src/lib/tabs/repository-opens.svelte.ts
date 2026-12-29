@@ -62,8 +62,7 @@ class PendingOpen {
 }
 
 /** One repository opens at a time in each tab, where the latest choice is the
- *  only one that shows a repository or an error. Construct during component
- *  initialisation. */
+ *  only one that shows a repository or an error. */
 export class RepositoryOpens {
 	readonly #pending = new SvelteMap<string, PendingOpen>();
 	#picker = $state.raw<RepositoryPicker | null>(null);

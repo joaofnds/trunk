@@ -7,7 +7,6 @@ export function hiddenWhitespace(changes: number): string {
 	return `${plural(changes, "whitespace change")} ${verb} hidden`;
 }
 
-/** Ends the name of an action on whole files, which takes the hidden changes along. */
 export function includingHidden(changes: number): string {
 	return changes === 0
 		? ""

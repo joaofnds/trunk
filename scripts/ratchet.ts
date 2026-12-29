@@ -154,8 +154,7 @@ export function helpersIn(source: string): number {
 	return named + arrows.length;
 }
 
-/** Whether the block that a line `depth` tabs deep stands in, after the text
- *  `before` it, is a describe's. Biome indents each block by one tab. */
+/** Biome indents each block by one tab. */
 function opensDescribe(before: string, depth: number): boolean {
 	const opening = before
 		.split("\n")

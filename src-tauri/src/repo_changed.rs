@@ -119,7 +119,6 @@ pub(crate) fn announce_reconciled<R: Runtime>(
     }
 }
 
-/// Does nothing once the opening `session` is over.
 pub(crate) fn announce_unreconciled<R: Runtime>(app: &AppHandle<R>, session: RepoSession<'_>) {
     if app.state::<PublishedGraphs>().is_open(session) {
         REPO_CHANGED.emit(app, &RepoChanged::whole_repo(session.path.clone()));

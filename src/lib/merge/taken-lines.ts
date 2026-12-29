@@ -3,7 +3,6 @@ import { itemAt } from "../item-at.js";
 
 export type MergeSide = "ours" | "theirs";
 
-/** One line of one side of a region, counted from the first of them. */
 export interface SourceLine {
 	readonly side: MergeSide;
 	readonly region: number;

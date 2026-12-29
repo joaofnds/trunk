@@ -16,7 +16,6 @@ interface RepoDraftsView {
 	readonly onrecovered: (error: string | null) => void;
 }
 
-/** Construct during component initialisation. */
 export class RepoDrafts {
 	readonly form = new CommitFormSession();
 	readonly commit: SavedCommitDraft;

@@ -60,8 +60,6 @@ pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, T
     )
 }
 
-/// A concurrent external writer may have changed or removed the row while this pass
-/// inspected the repository; that newer state must not be overwritten.
 pub(super) fn apply(conn: &Connection, changes: &[Change]) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in changes {

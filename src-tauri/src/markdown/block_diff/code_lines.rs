@@ -92,7 +92,6 @@ pub(super) fn whole(lines: &[CodeLine]) -> Markup {
     code_block(&code)
 }
 
-/// `None` when every line is near a change, or none is.
 pub(super) fn folded(lines: &[CodeLine]) -> Option<Markup> {
     let is_near = |line: &CodeLine| line.is_near_a_change;
     if lines.iter().all(is_near) || !lines.iter().any(is_near) {

@@ -69,7 +69,6 @@ export class MergePicksStore {
 		return this.#saving.has(keyOf(place));
 	}
 
-	/** Returns nothing when a save already holds the file. */
 	startSave(place: FilePlace): (() => void) | undefined {
 		const key = keyOf(place);
 		if (this.#saving.has(key)) return undefined;

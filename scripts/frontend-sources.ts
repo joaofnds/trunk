@@ -31,7 +31,6 @@ export function codeOf(
 		.join("\n");
 }
 
-/** The styles a file holds, without their comments and on the lines they stand on. */
 export function cssOf(
 	path: string,
 	{ source }: { readonly source: string },

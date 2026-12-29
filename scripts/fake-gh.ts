@@ -9,9 +9,6 @@ interface Release {
 	readonly assets: readonly object[];
 }
 
-/** A `gh` first on the PATH of what it runs. `answering` prints the next of its answers
- *  each time it is called, and the last one from then on. `releasing` prints the release
- *  whose tag it is given, and the latest one without a tag. */
 export class FakeGh {
 	private constructor(private readonly bin: string) {}
 

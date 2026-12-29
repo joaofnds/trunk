@@ -15,8 +15,6 @@ pub struct CommitMemo(pub(super) GraftMemo<WalkedCommits>);
 
 pub(super) type WalkedCommits = OidMap<Arc<WalkedCommit>>;
 
-/// A commit never changes, so what one capture read answers every later one, for as long
-/// as the graft files it was read under stay as they were.
 pub(super) struct WalkedCommit {
     pub(super) parents: Vec<Oid>,
     pub(super) committer_time: i64,

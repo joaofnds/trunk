@@ -15,7 +15,6 @@ interface Props {
 	folds: ThreadFolds;
 	searchQuery: string;
 	unread: boolean;
-	/** Why its code cannot be opened, or null while it can. */
 	orphanReason: string | null;
 	focused: boolean;
 	cursorShown: boolean;

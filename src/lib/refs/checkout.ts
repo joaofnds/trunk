@@ -13,7 +13,6 @@ import { agreesToDetach, agreesToLeave } from "./leaving-head.js";
 import { refusedName } from "./refused-name.js";
 import type { BranchRef, RemoteBranchRef } from "./shown-ref.js";
 
-/** A declined checkout never started. */
 type CheckoutOutcome = "checked-out" | "declined" | "failed";
 
 export function checkOutRef(

@@ -61,8 +61,7 @@ impl<'a> EditedLine<'a> {
         self.spans.push(WordSpan { start, end });
     }
 
-    /// Whether it keeps as many letters of its words as `partner` does, which it does not
-    /// where the diff carried a word to another line.
+    /// The counts differ where the diff carried a word to another line.
     pub(super) fn keeps_its_words(&self, partner: Option<&Self>) -> bool {
         self.retained.in_words == partner.map_or(0, |line| line.retained.in_words)
     }
@@ -89,7 +88,6 @@ impl<'a> EditedLine<'a> {
         self.spans.iter().map(|span| span.bytes().len()).sum()
     }
 
-    /// Takes the marks off what both lines start and end with.
     pub(super) fn unmark_shared_ends(&mut self, other: &mut Self) {
         let ends = SharedEnds::of(self.text.trim(), other.text.trim());
 

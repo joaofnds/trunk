@@ -90,8 +90,8 @@ async function start(
 	return new Instance(dir, deadlineMs);
 }
 
-/** Resolves once no process has `pid`. It asks rather than waits for an exit
- *  event, since the instance may be another command's child. */
+/** It asks rather than waits for an exit event, since the instance may be another
+ *  command's child. */
 async function gone(pid: number, deadlineMs: number): Promise<void> {
 	const deadline = Date.now() + deadlineMs;
 	while (isRunning(pid)) {

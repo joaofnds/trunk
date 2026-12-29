@@ -3,7 +3,6 @@ import { safeInvoke } from "../invoke.js";
 
 interface BlameSettingsView {
 	repoPath(): string;
-	/** False while nothing shows who changed a line. */
 	wanted(): boolean;
 	/** Reads what moves with every write to the repository. */
 	readWrites(): void;
@@ -11,13 +10,11 @@ interface BlameSettingsView {
 
 interface SettingsRead {
 	readonly repo: string;
-	/** Null where git could not read them. */
 	readonly version: BlameSettingsVersion | null;
 }
 
 /** The ignore lists, the mailmap and the configuration Git blames by, which can
- *  move under a diff that stays the same. Construct during component
- *  initialisation. */
+ *  move under a diff that stays the same. */
 export class BlameSettings {
 	#last: SettingsRead | null = null;
 	#moves = $state(0);
@@ -39,7 +36,6 @@ export class BlameSettings {
 		});
 	}
 
-	/** Counts the times they moved since the first read. */
 	get moves(): number {
 		return this.#moves;
 	}

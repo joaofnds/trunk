@@ -59,7 +59,6 @@ impl History {
         })
     }
 
-    /// A commit that will not read fails the walk, as it fails libgit2's.
     fn read_reachable(
         &mut self,
         mut read: impl FnMut(Oid) -> Result<(Vec<Oid>, i64), TrunkError>,

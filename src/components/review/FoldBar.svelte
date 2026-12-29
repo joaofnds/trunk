@@ -3,8 +3,7 @@ type FoldInset = "thread" | "range" | "group" | "file";
 </script>
 
 <script lang="ts">
-// The bar over something that folds: its whole background is the target that
-// folds it, and the chevron is the keyboard's way to the same toggle, so the
+// The chevron is the keyboard's way to what a press on the background does, so the
 // background is hidden from assistive tech. What the bar holds lets a press
 // through to the background unless it is a control itself, which takes
 // `pointer-events-auto`.

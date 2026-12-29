@@ -28,7 +28,7 @@ class WatchedLine {
 
 /** A font's glyph widths or a break between two syntax spans can make a wrapped
  *  line's height differ from the estimate. Only the lines on screen are
- *  measured. Construct during component initialisation. */
+ *  measured. */
 export class WrappedLines {
 	readonly #heights = $derived.by(() => {
 		this.view.readLayout();

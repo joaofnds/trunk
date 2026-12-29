@@ -41,9 +41,7 @@ pub(crate) struct Job<'a> {
 
 impl Job<'_> {
     /// launchd starts it each time it is loaded, at login among them, and again when it
-    /// exits with a failure, such as a crash, no more often than every ten seconds. A
-    /// listener that stops on purpose, told to or because the Mac may not share, exits 0,
-    /// and launchd leaves it stopped, so a reason that holds cannot loop.
+    /// exits with a failure, such as a crash, no more often than every ten seconds.
     #[must_use]
     pub(crate) fn plist(&self) -> Vec<u8> {
         let mut agent = plist::Dictionary::new();

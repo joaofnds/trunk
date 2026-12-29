@@ -5,7 +5,6 @@ import { keepRecent } from "./recent-entries.js";
 export class RememberedLineAuthors implements LineAuthors {
 	readonly #authors: LineAuthors;
 	readonly #capacity: number;
-	/** The least recent first. */
 	readonly #reads = new Map<string, Promise<Credits>>();
 
 	constructor(authors: LineAuthors, capacity: number) {

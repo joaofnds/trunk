@@ -4,8 +4,7 @@ import { isChange } from "./diff-line.js";
 
 type LineEnding = "LF" | "CRLF";
 
-/** What the end of a line says of its line break, by the line's index in its
- *  hunk. */
+/** By the line's index in its hunk. */
 type EndingNotes = Map<number, string>;
 
 export function endingNotes(

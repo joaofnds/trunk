@@ -24,7 +24,6 @@ const ACTIONS: Partial<Record<string, RebaseAction>> = {
 	d: "drop",
 };
 
-/** Call during component initialisation: the keys stop with the component. */
 export function onRebaseKeys(view: RebaseKeysView): void {
 	function press(event: KeyboardEvent) {
 		const target = event.target;

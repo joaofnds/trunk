@@ -99,14 +99,12 @@ impl IgnoreView<'_> {
         is_ignored_whole
     }
 
-    /// Whether the index holds `relative`, something under it, or the submodule it is in.
     fn reaches_the_index(&self, relative: &Path) -> bool {
         self.tracks(relative)
             || self.tracks_something_under(relative)
             || self.is_inside_a_submodule(relative)
     }
 
-    /// At any stage, a conflict's included.
     fn tracks(&self, relative: &Path) -> bool {
         (0..=3).any(|stage| self.index.get_path(relative, stage).is_some())
     }

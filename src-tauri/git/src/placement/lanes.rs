@@ -20,8 +20,6 @@ pub(super) struct Preference {
 pub(super) struct Lanes {
     slots: Vec<Option<Awaited>>,
     colors: HashMap<usize, usize>,
-    /// Written wherever `colors` takes a new colour, so a column one branch freed and
-    /// another took names the branch that holds it.
     claims: HashMap<usize, Oid>,
     next_color: usize,
 }

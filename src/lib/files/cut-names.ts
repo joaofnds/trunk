@@ -10,8 +10,8 @@ interface DrawnName {
 	readonly font: TextFont;
 }
 
-/** Cuts names in their middle where they do not fit side by side in `room`. Each has
- *  the same share of it, and what a short name leaves of its share goes to the others. */
+/** Each name has the same share of `room`, and what a short one leaves of its share goes
+ *  to the others. */
 export function cutNames<Name extends DrawnName>(
 	names: readonly Name[],
 	room: number,

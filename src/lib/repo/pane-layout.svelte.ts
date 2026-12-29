@@ -18,7 +18,6 @@ interface PaneLayoutView {
 	reviewing(): boolean;
 }
 
-/** Construct during component initialisation. */
 export class PaneLayout implements WindowPanes {
 	readonly sidebar: SidePane;
 	readonly detailPane: SidePane;

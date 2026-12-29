@@ -133,7 +133,6 @@ fn offer_to_install(held: Offer, newer: Option<Update>) -> (Offer, Option<String
     newer.map_or_else(up_to_date, |update| (Offer::Installable(update), None))
 }
 
-/// A check that failed keeps the offer it started with.
 fn finish<R: Runtime, T>(
     app: &AppHandle<R>,
     found: Result<T, TrunkError>,

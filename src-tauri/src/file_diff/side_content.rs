@@ -90,7 +90,6 @@ fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
     Some(repo.find_blob(oid).ok()?.content().to_vec())
 }
 
-/// Keyed by the same index as the `FileDiff` it enriches.
 #[derive(Debug, Default, Clone)]
 pub struct SideContent {
     pub old: Option<Vec<u8>>,

@@ -10,7 +10,6 @@ interface UnfoldedDiffView {
 	onshift(hunk: HunkPlace, by: number): void;
 }
 
-/** Construct during component initialisation. */
 export class UnfoldedDiff {
 	readonly context: HunkContext | undefined = $derived.by(() => {
 		const file = this.view.unfolds() ? this.view.file() : null;

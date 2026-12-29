@@ -9,8 +9,6 @@ const REFUSES_THE_NAME: ReadonlySet<TrunkError["code"]> = new Set<ErrorCode>([
 	"tag_exists",
 ]);
 
-/** What a form that asked for a name says under it, or null where the failure is
- *  about something else. */
 export function refusedName(error: unknown): FieldRefusal | null {
 	return error instanceof TrunkError && REFUSES_THE_NAME.has(error.code)
 		? { field: "name", reason: error.message }

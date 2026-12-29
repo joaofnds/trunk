@@ -25,10 +25,8 @@ const FOCUS =
 </script>
 
 <!--
-	The line numbers of a diff line that can be selected, as the control a press
-	or a drag starts the selection from. Its children are the numbers, which the
-	view sizes and paints. `data-gutter-grip` is what the view's row selects to
-	tint itself under a hovered grip.
+	`data-gutter-grip` is what the view's row selects to tint itself under a
+	hovered grip.
 -->
 <button
 	{type}

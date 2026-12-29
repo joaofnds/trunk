@@ -28,7 +28,6 @@ const STATES: Partial<Record<string, ThreadState>> = {
 	[REVIEW_KEYS.open]: "open",
 };
 
-/** Call during component initialisation: the keys stop with the component. */
 export function onReviewKeys(view: ReviewKeysView): void {
 	function listens({ target }: KeyboardEvent): boolean {
 		// A key typed into a field is the field's, wherever the focus went since.

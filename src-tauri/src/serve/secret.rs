@@ -25,7 +25,6 @@ pub(crate) fn within(data: &Path) -> PathBuf {
     data.join(NAME)
 }
 
-/// Nothing prints a secret: its `Debug` says only that it is one.
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Secret(String);
 

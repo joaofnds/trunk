@@ -203,10 +203,8 @@ impl Connections {
     }
 
     /// From this hold of the lock on, a request for the machine waits for the try to be
-    /// over and is sent on the new connection.
-    ///
-    /// So a command the window makes when it hears a server was replaced is not rejected,
-    /// and a repository closed after this is closed there.
+    /// over and is sent on the new connection, so a repository closed after this is closed
+    /// there.
     ///
     /// The try is out of grace too late to say anything from here on.
     fn open_where_a_server_answered(&self, machine: &str) -> (BTreeMap<String, Hidden>, bool) {

@@ -51,14 +51,11 @@ interface Props {
 	onclose: () => void;
 	backLabel: string | null;
 	repoPath: string;
-	/** Null where the diff only ever shows commits. */
 	workingTree: DiffWorkingTree | null;
 	diffPreferences: DiffPreferences;
 	contentMode: ContentMode;
 	oncontentmodechange: (mode: ContentMode) => void;
 	review: DiffReview;
-	/** Visited tabs stay mounted, so a hidden panel's window keys would act on
-	 *  a diff the user cannot see. */
 	keysActive: boolean;
 	/** Null where the diff leads to no history, which then credits no line. */
 	history: DiffHistory | null;

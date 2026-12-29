@@ -25,7 +25,6 @@ type Pane = MergeSide | "output";
 const PANES: readonly Pane[] = ["ours", "theirs", "output"];
 const OVERSCAN = 20 * MERGE_LINE_HEIGHT;
 
-/** Construct during component initialisation. */
 export class MergePanes {
 	readonly #elements = $state<Record<Pane, HTMLElement | undefined>>({
 		ours: undefined,
@@ -59,7 +58,6 @@ export class MergePanes {
 		),
 	);
 
-	/** Null once the output is typed and matches neither side. */
 	readonly #outputMap = $derived.by(() => {
 		return this.view.resolution.typed
 			? null

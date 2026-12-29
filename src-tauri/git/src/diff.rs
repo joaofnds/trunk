@@ -49,8 +49,6 @@ pub fn new_diff_options() -> git2::DiffOptions {
     opts
 }
 
-/// Display and staging both build from here, since the two must see the same deltas and
-/// the same hunk boundaries.
 #[must_use]
 pub fn workdir_diff_opts(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
     let mut opts = new_diff_options();

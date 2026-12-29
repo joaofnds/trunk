@@ -5,7 +5,6 @@ export class ReviewSession {
 
 	constructor(private readonly open: () => boolean) {}
 
-	/** Null outside review mode. */
 	get shows(): Shown | null {
 		return this.open() ? this.#shown : null;
 	}

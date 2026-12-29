@@ -28,7 +28,6 @@ enum Command {
     },
 }
 
-/// Usage mistakes exit 2, store and repo failures exit 1, help and version exit 0.
 #[must_use]
 pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
     // The release binary is `windows_subsystem = "windows"` and gets no console, so

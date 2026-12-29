@@ -1,6 +1,4 @@
-/// Naming every arm keeps "start the GUI" from being the absence of a value: a word
-/// outside the CLI set is a bundled app's own file argument or a bare `trunk`, not a
-/// mistyped verb.
+/// A word outside the CLI set is a bundled app's own file argument, not a mistyped verb.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Launch<'a> {
     Cli(&'a [String]),

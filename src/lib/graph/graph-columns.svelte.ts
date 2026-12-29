@@ -129,7 +129,6 @@ export class GraphColumns {
 		});
 	}
 
-	/** Whether the widths are the ones to draw at, the saved ones included. */
 	get settled(): boolean {
 		return this.#chosen.settled;
 	}

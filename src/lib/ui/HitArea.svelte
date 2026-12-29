@@ -34,9 +34,7 @@ const SHAPES: Record<HitAreaShape, string> = {
 </script>
 
 <!--
-	The pointer's target over something drawn elsewhere, such as a shape in an
-	svg: it fills the box it is placed in and paints nothing. It stays out of the
-	Tab order, so what it does must be reachable another way.
+	It stays out of the Tab order, so what it does must be reachable another way.
 -->
 <button
 	{type}

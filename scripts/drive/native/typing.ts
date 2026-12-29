@@ -38,7 +38,6 @@ export async function editTheSummary(app: Instance): Promise<void> {
 	});
 }
 
-/** The marks macOS rewrites in text as it is typed. */
 const LEFT_AS_TYPED = `"x" 'y' -- --force end... `;
 
 export async function keepTheSummaryAsTyped(app: Instance): Promise<void> {

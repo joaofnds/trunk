@@ -13,7 +13,6 @@ const STEP = 0.1;
 const SMALLEST = 0.5;
 const LARGEST = 3;
 
-/** Construct during component initialisation. */
 export class WindowZoom {
 	readonly #level = new LoadedPreference(zoomPreference, "the zoom level");
 

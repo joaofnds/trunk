@@ -9,7 +9,6 @@ interface RepoCommitLinksView {
 	readonly navigate: (oid: string) => void;
 }
 
-/** Call during component initialisation. */
 export function linkRepoCommits({
 	repoPath: path,
 	changes,

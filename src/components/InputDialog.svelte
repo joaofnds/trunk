@@ -14,7 +14,6 @@ import TextField from "../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../lib/updates/updates-context.js";
 
 interface Props extends FormRequest {
-	/** On a cancel, and once what the form asked for is done. */
 	readonly onclose: () => void;
 }
 

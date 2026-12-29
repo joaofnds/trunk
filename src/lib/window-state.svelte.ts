@@ -2,7 +2,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onMount } from "svelte";
 import { listenWhileMounted } from "./app-event.js";
 
-/** Construct during component initialisation. */
 export class WindowState {
 	#focused = $state(false);
 	#fullscreen = $state(false);

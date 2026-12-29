@@ -5,9 +5,7 @@ interface DiffKeysView {
 	/** Visited tabs stay mounted, so a hidden one would act on a diff the user
 	 *  cannot see. */
 	active(): boolean;
-	/** False when there is nothing to let go of. */
 	letGo(): boolean;
-	/** False when the selected lines take no comment. */
 	comment(): boolean;
 	step(direction: 1 | -1): void;
 }

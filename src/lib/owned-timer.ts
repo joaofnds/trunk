@@ -6,11 +6,6 @@ export interface OwnedTimer {
 	cancel(): void;
 }
 
-/**
- * Call during component initialisation: the timer reads the scheduler from
- * context and is cancelled when the component is destroyed, so a callback can
- * never fire against a component that no longer exists.
- */
 export function createOwnedTimer(options?: TimerOptions): OwnedTimer {
 	const scheduler = getScheduler();
 	let handle: number | null = null;

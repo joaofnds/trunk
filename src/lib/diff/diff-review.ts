@@ -10,7 +10,6 @@ export interface DiffReview {
 	readonly filter: ReviewFilter;
 	readonly takesComments: boolean;
 	readonly composer: ReviewComposerSession;
-	/** Null where a comment has nothing to attach to. */
 	readonly composerTarget: ReviewComposerTarget | null;
 	readonly editorFor: (thread: Thread) => ThreadEditorSession;
 }

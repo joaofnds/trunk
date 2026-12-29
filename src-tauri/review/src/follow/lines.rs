@@ -66,7 +66,6 @@ pub(super) fn carry(
     })
 }
 
-/// Whether `span`, on the side of the file `lines` are on, holds a line the commit changed.
 pub(super) fn are_changed_by(
     repo: &Repository,
     commit: &Commit<'_>,
@@ -122,8 +121,8 @@ fn blob_at<'r>(
     }
 }
 
-/// How a file differs between two trees. Git gives no lines for a file it reads as binary,
-/// which says nothing about whether any line kept its place.
+/// Git gives no lines for a file it reads as binary, which says nothing about whether any
+/// line kept its place.
 enum Changes {
     Lines(Vec<ChangedRun>),
     Binary,

@@ -121,7 +121,6 @@ class SavedFields {
 		return value;
 	}
 
-	/** Counts from 1. */
 	line(name: string): number {
 		const value = this.#fields[name];
 		if (

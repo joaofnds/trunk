@@ -7,8 +7,6 @@ export type CommentOffer =
 	| { readonly kind: "refused"; readonly reason: string }
 	| { readonly kind: "open" };
 
-/** Whether a comment can start on the file, on a hunk or the lines picked in
- *  it, and on lines of the file shown whole. */
 export interface CommentOffers {
 	readonly file: CommentOffer;
 	readonly hunk: CommentOffer;

@@ -44,7 +44,6 @@ export class ViewSettings {
 		return this.#diff !== null;
 	}
 
-	/** Null until every setting is loaded. */
 	get diff(): DiffPreferences | null {
 		return this.#diff;
 	}

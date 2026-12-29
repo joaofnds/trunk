@@ -67,9 +67,6 @@ for file; do :; done
 echo "$(basename "$file") signed for $5" > "$file.sig"
 `;
 
-/** A tag's draft release after its builds, with a `gh` that keeps the release and the
- *  builds' hashes in folders, and stand-ins for the signer and for the feed tool, which
- *  prints the signatures it was given as the feed. */
 export class BuiltDraft {
 	private constructor(private readonly root: string) {}
 

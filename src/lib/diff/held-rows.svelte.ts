@@ -5,8 +5,7 @@ import { CELL, linesOf, rowOf } from "./code-surface.js";
 /** The rows holding the ends of a selection in a windowed list of code lines,
  *  which stay on the page while the window moves, since a selection whose end
  *  leaves the page loses it. Select All can reach only the lines on the page,
- *  so the code's first and last lines are there before it runs. Construct
- *  during component initialisation. */
+ *  so the code's first and last lines are there before it runs. */
 export class HeldRows {
 	#indexes = $state.raw<readonly number[]>([]);
 

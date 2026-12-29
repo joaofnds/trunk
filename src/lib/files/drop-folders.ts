@@ -15,8 +15,7 @@ export interface ShownPath {
 /** What stands in for the folders a path has dropped. */
 export const DROPPED_FOLDERS = "…/";
 
-/** Drops leading folders until the paths fit side by side in `room`, each time from
- *  the widest path that can spare one. A path keeps its last part whatever the room. */
+/** A path keeps its last part whatever the room. */
 export function dropFolders(
 	paths: readonly MarkedPath[],
 	room: number,
@@ -54,8 +53,6 @@ export function dropFolders(
 	}));
 }
 
-/** The folder that leads a path, with its slash, or nothing where the path is down to
- *  its last part. */
 function firstFolder(path: string): string {
 	const slash = path.indexOf("/");
 

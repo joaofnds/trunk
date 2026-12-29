@@ -1,4 +1,3 @@
-/// The side of a change that a word or a leaf of a copy stands for.
 #[derive(Clone, Copy)]
 pub(super) enum Mark {
     Removed,

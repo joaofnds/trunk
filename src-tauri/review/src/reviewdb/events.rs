@@ -3,8 +3,6 @@
 //!
 //! A subscriber blocks on `accept` and then checks `store_meta.revision`, so a spurious
 //! ring never produces a wrong `Changed`.
-//!
-//! Unix only.
 
 mod caller;
 mod doorbell;

@@ -10,8 +10,6 @@ use crate::graph_layout::RefLabel;
 use crate::oid_map::{OidMap, OidSet};
 use crate::placement::PlacementInput;
 
-/// A ref is hidden if and only if one of these sets names it.
-///
 /// HEAD's own branch is never hidden: column 0, the WIP row and the head-lane extension
 /// all assume `head_tip` is in the walk.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]

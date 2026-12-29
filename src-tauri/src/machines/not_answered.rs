@@ -26,7 +26,6 @@ impl From<Refused> for NotAnswered {
     }
 }
 
-/// `asked` holds nothing when the connection ended first.
 pub(super) fn answer_to<T>(
     asked: Result<Option<Answer>, Refused>,
     understood: impl FnOnce(Value) -> Option<T>,

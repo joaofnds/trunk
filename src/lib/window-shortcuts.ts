@@ -56,8 +56,6 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 
 const TAB_CHORD = /^Meta\+([1-9])$/;
 
-/** Call during component initialisation: the shortcuts stop with the
- *  component. */
 export function onWindowShortcuts(view: ShortcutsView): void {
 	onMount(() => {
 		function press(event: KeyboardEvent) {

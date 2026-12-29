@@ -26,7 +26,6 @@ export interface TypedEdit extends Pick<OutputEdit, "value" | "range"> {
 	readonly inputType: string;
 }
 
-/** Construct during component initialisation. */
 export class MergeResolution {
 	#taken = $state.raw(TakenLines.NONE);
 	#typed = $state<string | null>(null);

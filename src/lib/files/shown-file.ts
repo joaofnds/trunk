@@ -90,7 +90,6 @@ type FilePaths = Pick<
 >;
 
 export interface ChangedFile extends FilePaths {
-	/** Null for a file shown whole, which shows no change. */
 	readonly status: Change | null;
 }
 

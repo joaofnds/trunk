@@ -39,8 +39,6 @@ export class ShownDiff {
 		(): ChangedFile | null => this.file ?? this.view.diff().listed,
 	);
 
-	/** A file opened whole shows its content rather than a change, so it has
-	 *  none. */
 	readonly status = $derived.by(() =>
 		this.kind === "current_file" ? null : (this.named?.status ?? null),
 	);

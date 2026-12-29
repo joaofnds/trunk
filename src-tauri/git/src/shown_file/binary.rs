@@ -6,7 +6,6 @@ use crate::error::TrunkError;
 use crate::line_origin::Version;
 use crate::working_tree_file::is_binary;
 
-/// Decided once for every version in the chain, by the rule the diff views follow.
 pub(super) fn is_binary_in_the_views(
     repo: &Repository,
     path: &str,

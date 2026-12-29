@@ -9,7 +9,6 @@ pub(super) struct ChangedWhitespace {
 }
 
 impl ChangedWhitespace {
-    /// `None` where the lines differ in more than whitespace.
     pub(super) fn between(old: &str, new: &str) -> Option<Self> {
         if characters(old).ne(characters(new)) {
             return None;

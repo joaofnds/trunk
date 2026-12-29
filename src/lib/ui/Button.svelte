@@ -31,7 +31,7 @@ type Props = Omit<
 	readonly joined?: boolean;
 	readonly wrap?: boolean;
 	readonly tooltip?: string | undefined;
-	/** Why it cannot be pressed now, which disables it while it is given. */
+	/** Disables it while it is given. */
 	readonly disabledReason?: string | undefined;
 	readonly busy?: boolean | undefined;
 	/** Off only until other work ends, so it greys late and `disabled` at once. */

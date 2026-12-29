@@ -4,11 +4,8 @@
 use ratatui::style::Color;
 use trunk_git::widen;
 
-/// `--color-surface`, `--bg-1`.
 pub(crate) const PANEL: Color = Color::Rgb(PANEL_RGB.0, PANEL_RGB.1, PANEL_RGB.2);
-/// `--color-surface-raised`, `--bg-2`.
 pub(crate) const RAISED: Color = Color::Rgb(0x07, 0x07, 0x09);
-/// `--color-surface-chip`, `--bg-3`.
 pub(crate) const CHIP: Color = Color::Rgb(0x0c, 0x0d, 0x0f);
 pub(crate) const SELECTED: Color = Color::Rgb(0x18, 0x1b, 0x1f);
 pub(crate) const LINE: Color = Color::Rgb(0x19, 0x1b, 0x1c);
@@ -27,7 +24,6 @@ pub(crate) const INFO: Color = Color::Rgb(0x61, 0xaf, 0xda);
 pub(crate) const ADDED_LINE: Color = Color::Rgb(0x0b, 0x14, 0x10);
 pub(crate) const DELETED_LINE: Color = Color::Rgb(0x1b, 0x10, 0x11);
 pub(crate) const HUNK_HEADER: Color = Color::Rgb(0x0c, 0x0f, 0x13);
-/// `--color-chip-accent-bg`.
 pub(crate) const ACCENT_CHIP: Color = Color::Rgb(0x0c, 0x19, 0x22);
 
 const PANEL_RGB: (u8, u8, u8) = (0x03, 0x03, 0x04);
@@ -100,7 +96,6 @@ impl Channel {
     }
 }
 
-/// As in `src/lib/staging/commit-prefix.ts`.
 #[must_use]
 pub(crate) fn prefix(kind: &str) -> Color {
     match kind {

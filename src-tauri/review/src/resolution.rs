@@ -107,8 +107,6 @@ fn classify_anchor(
 ) -> Result<(), OrphanReason> {
     let commit = find_commit(repo, anchor.commit_oid)?;
 
-    // Side semantics: New reads the commit's own tree; Old
-    // reads the parent's tree, and a root commit (no parent) is FileGone on Old.
     let tree = match anchor.lines.side {
         Side::New => commit.tree(),
         Side::Old if commit.parent_count() == 0 => return Err(OrphanReason::FileGone),

@@ -20,9 +20,7 @@ use touched::touched_blocks;
 use ts_rs::TS;
 
 /// Every row carries its 1-based inclusive source-line span, so the frontend can budget
-/// hunk context by line distance as the Source view does. Spans count lines of the after
-/// side. A removed row has none there, so it carries its before span and the after-side
-/// line the deletion sits at.
+/// hunk context by line distance as the Source view does.
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "kind",
@@ -34,8 +32,7 @@ pub(crate) enum MarkdownRow {
         html: Markup,
         /// The block's node kind (`heading`, `paragraph`, `list`, …), so the
         /// frontend's heading exception can tell an unchanged heading from an
-        /// unchanged paragraph without re-parsing the html. Named `block_kind`,
-        /// never `kind`, because `kind` is `MarkdownRow`'s own serde tag.
+        /// unchanged paragraph without re-parsing the html.
         block_kind: String,
         after_start: u32,
         after_end: u32,
@@ -108,14 +105,11 @@ pub(crate) struct MarkdownDiff {
     pub(super) after_line_rewrite: Option<SourceLineRewrite>,
 }
 
-/// How the reader asked to see the two documents.
 struct View<'a> {
     window: Window<'a>,
     ignore_whitespace: bool,
 }
 
-/// Front matter is rewritten in both before the line diff, so line numbers and blocks
-/// share one coordinate system.
 #[must_use]
 pub(crate) fn diff_markdown_blocks(
     before_md: &str,

@@ -16,7 +16,6 @@ impl Drop for WaitingForeground<'_> {
     }
 }
 
-/// An identity, rather than a path, controls cleanup.
 pub struct RemoteReservation<'a> {
     running: &'a Mutex<RemoteOps>,
     id: u64,

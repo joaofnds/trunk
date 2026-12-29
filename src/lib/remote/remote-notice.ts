@@ -15,7 +15,6 @@ export type RemoteNotice =
 	  }
 	| { readonly kind: "pulled"; readonly pulled: Pulled };
 
-/** `null` for a pull that ended and has nothing to say about the user's changes. */
 export function noticeOfPull(pulled: Pulled): RemoteNotice | null {
 	if (pulled.outcome.kind !== "stopped" && pulled.safety_copy === null) {
 		return null;

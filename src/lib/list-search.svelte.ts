@@ -1,5 +1,3 @@
-/** The text in a search field and the entry marked in the list under it, which
- *  Enter takes. */
 export class ListSearch {
 	marked = $state(0);
 	#text = $state("");

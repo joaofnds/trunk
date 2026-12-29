@@ -5,9 +5,7 @@ use super::DiffLine;
 use crate::word_spans::{self, HunkWordDiff, LinePairing, Replacement, WordDiffDeadline};
 use trunk_git::diff::Origin;
 
-/// The diff that marks the words also decides the pairing. Positional pairing
-/// emphasized nearly everything on reflowed prose and seated unrelated lines side by
-/// side.
+/// The diff that marks the words also decides the pairing.
 #[must_use]
 pub(crate) fn compute_word_spans_for_hunk(
     lines: &[DiffLine],

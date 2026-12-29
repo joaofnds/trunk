@@ -12,7 +12,6 @@ export interface SectionExtent extends MeasuredSection {
 	readonly top: number;
 }
 
-/** Construct during component initialisation. */
 export class SectionHeights {
 	#heights = $state.raw<ReadonlyMap<StagingSection, number>>(new Map());
 	#pointer: number | null = null;

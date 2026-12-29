@@ -36,16 +36,12 @@ interface Props {
 	onfileselect: (path: FileKey) => void;
 	onclose: () => void;
 	repoPath: string;
-	/** Null in a view that opens no file's history. */
 	onfilehistory: ((file: FileStatus) => void) | null;
-	/** Null in a view that shows no comparison. */
 	oncompareparent: ((parentOid: string) => void) | null;
 	scrollPlaces: ScrollPlaces;
 	treeViewEnabled: boolean;
 	ontreeviewtoggle: () => void;
-	/** Null where the commit is shown apart from the history. */
 	steps: CommitSteps | null;
-	/** Null where there is no history to go to a parent or a child in. */
 	onjump: ((oid: string) => void) | null;
 	review: CommitReview;
 }

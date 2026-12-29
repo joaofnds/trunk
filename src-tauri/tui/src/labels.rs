@@ -36,7 +36,6 @@ pub(crate) fn relative(timestamp: i64, now: Minute) -> String {
 
 /// Worded as the GUI's `dateTimeLabel` words it. The GUI reads the clock in the viewer's
 /// zone, and this reads it at `offset_minutes` from UTC, the zone the author wrote it in.
-/// A zero timestamp has no label.
 #[must_use]
 pub(crate) fn date_time(timestamp: i64, offset_minutes: i32) -> String {
     const MONTHS: [&str; 12] = [

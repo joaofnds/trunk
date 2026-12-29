@@ -20,7 +20,6 @@ type Widths = Readonly<Record<Column, number>>;
 type Visibility = Readonly<Record<Column, boolean>>;
 
 const DEFAULT_WIDTHS: Widths = { sha: 80, author: 120, date: 100 };
-/** What a message calls both the widths and which columns show. */
 const SETTING = "the rebase editor's columns";
 
 const widthsPreference = preference("rebase_column_widths", (saved): Widths => {
@@ -51,7 +50,6 @@ const COLUMNS: readonly { readonly column: Column; readonly label: string }[] =
 	];
 const WIDEST: Widths = { sha: 120, author: 400, date: 400 };
 
-/** Construct during component initialisation. */
 export class RebaseColumns {
 	readonly #widths = new LoadedPreference(widthsPreference, SETTING);
 	readonly #visibility = new LoadedPreference(visibilityPreference, SETTING);

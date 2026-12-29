@@ -24,7 +24,6 @@ export class Palette {
 		);
 	}
 
-	/** `expression` is a token's name or any color the tokens are written in. */
 	color(expression: string): Oklch {
 		if (expression.startsWith("--")) {
 			return this.color(this.valueOf(expression));
@@ -46,7 +45,6 @@ export class Palette {
 		}
 	}
 
-	/** `expression` is a token's name or the `var()` that reads it. */
 	number(expression: string): number {
 		const token = READ.exec(expression)?.[1] ?? expression;
 		const value = Number(this.valueOf(token));

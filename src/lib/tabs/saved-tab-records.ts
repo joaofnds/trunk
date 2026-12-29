@@ -33,7 +33,6 @@ export function readSavedClosedGroups(
 	return distinct(closed, ({ id }) => id);
 }
 
-/** Undefined when no version with machine groups saved it. */
 export function readSavedMachines(value: unknown): MachineMemory | undefined {
 	const saved = savedRecord(value);
 	if (!("machines" in saved)) return undefined;

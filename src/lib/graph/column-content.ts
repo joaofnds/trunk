@@ -87,8 +87,6 @@ export function authorShowsName(width: number, measure: MeasureText): boolean {
 	);
 }
 
-/** 0 when the page holds nothing to measure. Callers keep the running maximum
- *  across pages. */
 export function authorContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,
@@ -107,8 +105,6 @@ export function authorContentWidth(
 	return widest;
 }
 
-/** 0 when the page holds nothing to measure. Callers keep the running maximum
- *  across pages. */
 export function messageContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,
@@ -149,7 +145,7 @@ function pillsOn(commits: readonly GraphCommit[]) {
 }
 
 /** The least that shows what every pill on the page keeps of its name, and never
- *  less than `main` needs. Callers keep the running maximum across pages. */
+ *  less than `main` needs. */
 export function refFloor(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,
@@ -162,9 +158,8 @@ export function refFloor(
 	return refRowChrome(0) + widest;
 }
 
-/** 0 when the page carries no refs. The width counts the row chrome `refPill`
- *  subtracts from the column, so a column at this width truncates nothing.
- *  Callers keep the running maximum across pages. */
+/** The width counts the row chrome `refPill` subtracts from the column, so a
+ *  column at this width truncates nothing. */
 export function refContentWidth(
 	commits: readonly GraphCommit[],
 	measure: MeasureText,

@@ -1,4 +1,3 @@
-/** Each attached column gives its `scrollLeft` to the others. */
 export function createHorizontalScrollSync(): (
 	node: HTMLElement,
 ) => () => void {

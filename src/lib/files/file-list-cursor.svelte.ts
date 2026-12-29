@@ -17,7 +17,7 @@ interface Followed {
 }
 
 /** The cursor goes to the file that opens beside the list and stays on its row
- *  as the rows around it change. Construct during component initialisation. */
+ *  as the rows around it change. */
 export class FileListCursor {
 	#index = $state(0);
 	/** Null while the cursor only counts from the top. */

@@ -109,7 +109,6 @@ export class ReviewEditorStore {
 	readonly #notes = new Map<string, ReviewNoteEditorSession>();
 	readonly #composers = new Map<string, ComposerInReview>();
 
-	/** `showSaved` resolves once the app shows what was last saved. */
 	constructor(private readonly showSaved: () => Promise<void>) {}
 
 	thread(

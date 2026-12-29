@@ -97,7 +97,6 @@ export function groupForTabDrop(
 	return inside || trailing === "join-group" ? group : undefined;
 }
 
-/** Null for the strip's start. */
 function tabLanding<T extends Identified>(
 	rest: TabStrip<T>,
 	previous: StripItem | null,
@@ -114,7 +113,6 @@ function tabLanding<T extends Identified>(
 	return itemBefore(rest, firstMember(group));
 }
 
-/** Null for the strip's start. */
 function groupLanding(
 	groups: readonly TabGroup[],
 	{ previous, next }: DropGap,

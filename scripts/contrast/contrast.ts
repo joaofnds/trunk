@@ -1,5 +1,3 @@
-/** Measures the colors in src/tokens.css as the app stacks them, against the
- *  contrast WCAG asks of text and of marks. `--all` lists every pair. */
 import { readFileSync } from "node:fs";
 import { audit } from "./audit.js";
 import { CONTROLS } from "./pairs/controls.js";

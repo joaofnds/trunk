@@ -51,7 +51,6 @@ export function aa(label: string, inked: Inked): Check {
 	return { label, target: AA, ratio: (palette) => inkRatio(inked, palette) };
 }
 
-/** A mark that is not text, such as an icon, a dot or a focus ring. */
 export function graphic(label: string, inked: Inked): Check {
 	return {
 		label,

@@ -29,8 +29,6 @@ impl Follower {
         self.pacer.record(now, Changes::Unscoped);
     }
 
-    /// `receipt` is told whether there were any changes, and answers whether the refresh
-    /// still waited to hear. They stay when it did not.
     pub(crate) fn cover_pending(&mut self, receipt: impl FnOnce(bool) -> bool) {
         if receipt(self.pacer.holds()) {
             self.pacer.discard();

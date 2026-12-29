@@ -7,7 +7,6 @@ import ImageSide from "./ImageSide.svelte";
 interface Props {
 	repoPath: string;
 	file: FileDiff;
-	/** Null for a file opened on its own, which has no other side. */
 	before: RevSpec | null;
 	after: RevSpec;
 	/** Changes on each refresh. It versions a side whose content has no id. */

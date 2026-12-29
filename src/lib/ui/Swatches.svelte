@@ -2,7 +2,6 @@
 interface Choice<Value> {
 	readonly value: Value;
 	readonly name: string;
-	/** Any CSS color, a lane's token among them. */
 	readonly color: string;
 }
 
@@ -46,11 +45,6 @@ function travel(event: KeyboardEvent, from: number) {
 }
 </script>
 
-<!--
-	A set of colors to choose one from, the lane colors a tab group can take. It
-	is one Tab stop, the chosen color, and the arrow keys go round the rest,
-	choosing as they go.
--->
 <div role="radiogroup" aria-label={label} class="flex gap-2">
 	{#each choices as choice, i (choice.value)}
 		<input

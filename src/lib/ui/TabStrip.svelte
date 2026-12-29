@@ -11,10 +11,9 @@ const BASE =
 </script>
 
 <!--
-	The sunken track a set of Tabs sits on, a control tall. Its transparent
-	border insets the tabs from its edge over its own fill, and its frame is an
-	outline drawn over that border, so the selected tab's raised fill never
-	touches it.
+	The transparent border insets the tabs from the edge over the strip's own fill,
+	and the frame is an outline drawn over that border, so the selected tab's
+	raised fill never touches it.
 -->
 <div role="tablist" class={BASE} {...rest}> {@render children?.()} </div>
 

@@ -13,7 +13,6 @@ interface OutputLinesView {
 	readonly text: string;
 	/** 0 while lines do not wrap. */
 	readonly wrapColumns: number;
-	/** Null while the output is typed. */
 	readonly sources: readonly OutputSource[] | null;
 	readonly seams: readonly OutputSeam[];
 }
@@ -35,7 +34,6 @@ export class OutputLines {
 			: this.shown.split("\n", MAX_PAINTED_LINES + 1),
 	);
 
-	/** Null where the output is too large to paint. */
 	readonly painted: readonly string[] | null = $derived.by(() => {
 		const lines = this.#counted;
 		return lines === null || lines.length > MAX_PAINTED_LINES ? null : lines;

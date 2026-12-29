@@ -22,7 +22,7 @@ interface Anchor {
 }
 
 /** The place is the part of a conversation at the top of the viewport, or the
- *  control with the focus. Construct during component initialisation. */
+ *  control with the focus. */
 export class DiffListPlace {
 	#reading: ElementAnchor | null = null;
 	#focused: ElementAnchor | null = null;
@@ -187,7 +187,6 @@ export class DiffListPlace {
 		};
 	}
 
-	/** Where the row starts, or the end of a list that no longer has it. */
 	#topOf(index: number): number {
 		const offsets = this.heights.offsets;
 		return offsets[index] ?? lastItem(offsets);

@@ -8,7 +8,6 @@ use crate::head;
 use crate::operation::conflict_stop::{ConflictStop, Outcome};
 use crate::operation::in_progress::OperationKind;
 
-/// What became of bringing another branch's commits into the one checked out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Integration {

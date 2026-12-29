@@ -5,6 +5,5 @@ import type { DiffLine, FileDiff } from "../command-replies.js";
 export interface FullFileCommands {
 	comment(lines: ReadonlySet<number>): void;
 	stretchComment(lines: ReadonlySet<number>): void;
-	/** Null where the lines have no history to open. */
 	linesHistory(file: FileDiff, lines: readonly DiffLine[]): (() => void) | null;
 }

@@ -132,8 +132,6 @@ export function bumpCargoLock(
 		);
 	}
 
-	// A replacer function, as in bumpCargoToml above, so a "$" in version is never
-	// read as replacement syntax.
 	return contents.replace(
 		TRUNK_LOCK_ENTRY,
 		(_match, prefix: string) => `${prefix}"${version}"`,

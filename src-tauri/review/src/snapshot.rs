@@ -98,8 +98,7 @@ fn snapshot_signature() -> Result<git2::Signature<'static>, TrunkError> {
     )?)
 }
 
-/// Any commit can claim this author, which is why Trunk keeps its own mint record
-/// (`reviewdb::minted`). Changing it changes every snapshot oid.
+/// Changing it changes every snapshot oid.
 const SNAPSHOT_AUTHOR_NAME: &str = "Trunk";
 const SNAPSHOT_AUTHOR_EMAIL: &str = "review@trunk.local";
 

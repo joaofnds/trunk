@@ -95,8 +95,7 @@ impl Sources<'_> {
             .collect()
     }
 
-    /// A Context line falls back to the old side only when the whole new side is
-    /// unavailable. One line that disagrees with its side's content gets no tokens.
+    /// One line that disagrees with its side's content gets no tokens.
     fn line_shown_by(&self, line: &DiffLine) -> Option<SourceLine> {
         match line.origin {
             Origin::Add => line.new_lineno.map(SourceLine::New),

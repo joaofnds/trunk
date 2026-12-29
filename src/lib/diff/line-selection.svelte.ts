@@ -21,7 +21,6 @@ interface LineSelectionView {
 	file(): FileDiff | null;
 	selects(line: DiffLine): boolean;
 	split(): boolean;
-	/** False when the comment being written follows no selection to stretch. */
 	stretchComment(place: HunkLinePlace): boolean;
 	commenting(): boolean;
 	leaveComment(): Promise<boolean>;
@@ -62,7 +61,6 @@ export function linesBetween(
 	return new Set(run.flatMap((line, i) => (takes(line) ? [first + i] : [])));
 }
 
-/** Construct during component initialisation. */
 export class LineSelection {
 	// Derived, since an effect clearing it would run only after everything
 	// derived from it had read the old places against the new lines, past the

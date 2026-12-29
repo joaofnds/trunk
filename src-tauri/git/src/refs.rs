@@ -16,7 +16,6 @@ use crate::stash::{self, Stash};
 pub enum Head {
     Branch(BranchName),
     Detached(CommitId),
-    /// Some other ref, such as one that `git symbolic-ref` names.
     #[default]
     OutsideBranches,
 }

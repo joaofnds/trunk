@@ -17,8 +17,7 @@ interface UnstagedRead {
 }
 
 /** A refresh keeps the last read until a newer one differs, so a write
- *  elsewhere in the repository changes nothing here. Construct during component
- *  initialisation. */
+ *  elsewhere in the repository changes nothing here. */
 export class UnstagedChange {
 	#last = $state.raw<UnstagedRead | null>(null);
 

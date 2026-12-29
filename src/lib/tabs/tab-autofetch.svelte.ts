@@ -15,7 +15,6 @@ interface TabAutofetchView {
 	restarting(): boolean;
 }
 
-/** Construct during component initialisation. */
 export class TabAutofetch {
 	readonly #schedule: AutofetchScheduler;
 

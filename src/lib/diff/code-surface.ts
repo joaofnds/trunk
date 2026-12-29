@@ -23,7 +23,6 @@ export function codeText(source: CodeText): Attachment<HTMLElement> {
 
 export interface CodeSide {
 	readonly surface: HTMLElement;
-	/** "" for a surface with one column. */
 	readonly side: string;
 }
 

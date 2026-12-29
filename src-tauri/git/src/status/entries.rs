@@ -8,8 +8,6 @@ use crate::intent_to_add;
 use crate::sparse_checkout;
 use crate::status::{Change, ChangedFile};
 
-/// libgit2 also reports each file a sparse checkout leaves out of the working tree, as
-/// deleted, and each one [`intent_to_add`] marks, as staged.
 pub struct Entries<'r> {
     statuses: Statuses<'r>,
     index: Index,

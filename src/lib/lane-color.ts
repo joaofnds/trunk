@@ -6,7 +6,6 @@ export function isLaneColor(color: unknown): color is LaneColor {
 	return LANE_COLORS.some((lane) => lane === color);
 }
 
-/** A lane past the declared colors takes one of them again. */
 export function laneIndex(colorIndex: number): number {
 	return colorIndex % LANE_COLORS.length;
 }

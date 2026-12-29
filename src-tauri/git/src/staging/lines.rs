@@ -145,8 +145,6 @@ fn staged_patch<'r>(
     patch_of_lines(&staged_diff(repo, options)?, file_path)
 }
 
-/// Refused where one side is a submodule or the two are files of different types, since
-/// neither is made of lines.
 fn patch_of_lines<'r>(diff: &Diff<'r>, file_path: &[u8]) -> Result<Patch<'r>, TrunkError> {
     let patch = match file_indices(diff, file_path).as_slice() {
         [] => Err(stale_hunk(file_path)),

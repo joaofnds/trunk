@@ -76,7 +76,6 @@ fn not_running(state: &str) -> NoStatus {
 
 struct Owner {
     user_id: u64,
-    /// `None` for a tagged machine, which has no login.
     login: Option<String>,
 }
 

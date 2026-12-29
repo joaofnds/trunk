@@ -79,9 +79,7 @@ const paint = $derived.by(() => {
 </script>
 
 <!--
-	An icon-only action on a row or a section header: the eye that hides a
-	ref, the plus that stages a file. It draws no frame and no fill, so the
-	glyph is the whole control, and its caller gives it an aria-label.
+	The glyph is the whole control, so its caller gives it an aria-label.
 -->
 <button
 	{type}

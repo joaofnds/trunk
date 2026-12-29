@@ -69,7 +69,6 @@ impl Reached {
         self.connection().is_none() && !self.open.is_empty()
     }
 
-    /// `None` when none was made yet and when the last one has ended.
     pub(super) fn connection(&self) -> Option<Arc<Connection>> {
         match &self.standing {
             Standing::Connected { connection, .. } if !connection.has_ended() => {

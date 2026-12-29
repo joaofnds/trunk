@@ -98,16 +98,14 @@ export class Instance {
 
 	/**
 	 * Resolves with the first truthy value `expression` takes, re-reading it after
-	 * every change to the page's DOM, so a caller waits on a condition and never on
-	 * a duration.
+	 * every change to the page's DOM.
 	 */
 	until(expression: string): Promise<unknown> {
 		return this.hook("until", expression);
 	}
 
 	/**
-	 * Calls one of the page's drive hooks (src/drive.ts) with JSON arguments. A
-	 * failure names the call, because the server's own timeout, for a page that
+	 * A failure names the call, because the server's own timeout, for a page that
 	 * never became ready, names nothing.
 	 */
 	async hook<Name extends keyof DriveHooks>(
@@ -150,8 +148,6 @@ export class Instance {
 		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
 	}
 
-	/** Holds the button down from the first point through each of the others,
-	 *  and lets it go once `onpoint` has seen the last. */
 	async dragThrough(
 		[from, ...points]: readonly [Point, ...Point[]],
 		onpoint: (point: Point) => Promise<void>,

@@ -13,7 +13,6 @@ export interface FieldPath {
 	readonly filter: string;
 }
 
-/** `null` where `value` starts from neither home nor the root. */
 export function fieldPath(value: string): FieldPath | null {
 	if (value === "~") return { folder: "~", filter: "" };
 
@@ -24,7 +23,6 @@ export function fieldPath(value: string): FieldPath | null {
 	return { folder: value.slice(0, cut) || "/", filter: value.slice(cut + 1) };
 }
 
-/** What the list says while the field holds no path. */
 export const PATH_WANTED: PickerItem = {
 	kind: "notice",
 	text: "Type a path that starts with ~/ or /",

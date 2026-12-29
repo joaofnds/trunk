@@ -29,7 +29,6 @@ export type ReviewComposerTarget =
 	| NormalWorkingComposerTarget
 	| RebaseCommitComposerTarget;
 
-/** Null for a commit that has not loaded. */
 export function diffComposerTarget({
 	kind,
 	commitOid,

@@ -14,7 +14,7 @@ interface ReviewFocusView {
 const SELECTED_TAB = '[data-tab-id] > [role="tab"][aria-selected="true"]';
 
 /** The keyboard goes back to the editor the reader typed in, or to the thread
- *  the keys act on. Construct during component initialisation. */
+ *  the keys act on. */
 export class ReviewFocus {
 	#editor: HTMLElement | null = null;
 	#wasShown = false;

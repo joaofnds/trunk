@@ -116,8 +116,7 @@ pub fn pop(repo: &mut Repository, oid: CommitId) -> Result<Outcome, TrunkError> 
     write_gate::hold(repo, |repo| {
         // Apply and drop separately rather than `stash_pop`: git2's pop drops the entry
         // even when it applied with conflicts, leaving the user's stashed work nowhere
-        // once they clear the conflict markers. Real `git stash pop` keeps it, and so
-        // does this.
+        // once they clear the conflict markers.
         let outcome = bring_back(repo, oid)?;
         if outcome == Outcome::Landed {
             // Another git may have dropped it while it was applied.

@@ -141,7 +141,6 @@ impl Coordinator {
         Ok(cancellation)
     }
 
-    /// Nothing but quitting ends a recovery.
     fn settle(&mut self, outcome: impl FnOnce(Offer) -> (Offer, Option<String>)) {
         if matches!(self.stage, Stage::Recovery { .. }) {
             return;

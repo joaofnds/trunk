@@ -9,7 +9,6 @@ interface Props {
 	submitLabel: string;
 	required?: boolean;
 	busy: boolean;
-	/** Why the name last given was refused. It shows until the name is edited. */
 	refusal?: string;
 	oncreate: (name: string) => void;
 	oncancel: () => void;

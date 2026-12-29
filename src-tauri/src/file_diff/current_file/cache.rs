@@ -9,7 +9,6 @@ use trunk_git::working_tree_file::{WorkingTreeFile, read_tracked_working_tree_fi
 
 const RETAINED_BYTES_MAX: usize = 2 * 1024 * 1024;
 
-/// A hit still requires a fresh secure read of the file.
 #[derive(Clone, Default)]
 pub(crate) struct CurrentSourceCache(Arc<Mutex<Option<Entry>>>);
 

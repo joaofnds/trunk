@@ -15,11 +15,9 @@ interface Highlighted {
 
 interface OutputSyntaxView {
 	readonly filePath: string;
-	/** Null where the output is too large to highlight. */
 	readonly lines: readonly string[] | null;
 }
 
-/** Construct during component initialisation. */
 export class OutputSyntax {
 	readonly #view: OutputSyntaxView;
 	#highlighted = $state.raw<Highlighted | null>(null);
@@ -36,8 +34,8 @@ export class OutputSyntax {
 		onDestroy(() => reads.dispose());
 	}
 
-	/** Null where the text is painted plain. The lines an edit left alone keep
-	 *  their spans until the edited text is highlighted. */
+	/** The lines an edit left alone keep their spans until the edited text is
+	 *  highlighted. */
 	readonly spans: LineSpans | null = $derived.by(() => {
 		const { filePath, lines } = this.#view;
 		const highlighted = this.#highlighted;

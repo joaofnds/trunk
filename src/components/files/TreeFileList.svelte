@@ -31,7 +31,6 @@ interface Props {
 	files: readonly FilteredFile[];
 	treeMode: boolean;
 	expansion: FileTreeExpansion;
-	/** Null where the files are a commit's. */
 	staging: ListStaging | null;
 	onfileclick: (path: FileKey) => void;
 	onfilecontextmenu: (
@@ -80,7 +79,6 @@ const cursor = new FileListCursor({
 const shown = $derived(inSight.shown);
 const shownRows = $derived(rows.all.slice(shown.start, shown.end));
 
-/** What the list has, and what its rows would take with nothing to scroll. */
 export function heights() {
 	return {
 		given: list?.getBoundingClientRect().height ?? 0,

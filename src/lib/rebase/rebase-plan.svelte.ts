@@ -29,8 +29,7 @@ interface RebasePlanView {
 	onfocus(oid: string): void;
 }
 
-/** Newest first, as the graph lists them. Construct during component
- *  initialisation. */
+/** Newest first, as the graph lists them. */
 export class RebasePlan {
 	readonly #untouched: readonly PlannedCommit[] = $derived.by(() =>
 		this.view.commits().map(picked).toReversed(),
@@ -42,7 +41,6 @@ export class RebasePlan {
 	);
 	#cursor = $state(0);
 	readonly #focused = $derived.by(() => this.#items[this.#cursor]?.oid);
-	/** Changes with the order of the commits, and with nothing else. */
 	readonly order: string = $derived.by(() =>
 		this.#items.map(({ oid }) => oid).join(),
 	);

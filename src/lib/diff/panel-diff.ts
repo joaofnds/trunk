@@ -10,7 +10,6 @@ export interface PanelDiff {
 	readonly file: FileDiff | null;
 	/** Known before the file's lines are read. */
 	readonly listed: FileStatus | null;
-	/** Null while `file` holds none. */
 	readonly mode: ContentMode | null;
 	readonly commitDetail: CommitDetail | null;
 	readonly comparison: ComparePair | null;

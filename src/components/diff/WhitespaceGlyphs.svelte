@@ -3,7 +3,6 @@ import { invisibleKind, splitInvisibles } from "../../lib/diff/invisibles.js";
 
 interface Props {
 	text: string;
-	/** Counted from the start of `text`. */
 	trailingStart: number;
 }
 

@@ -9,7 +9,6 @@ import EmptyState from "../../lib/ui/EmptyState.svelte";
 import InlineThread from "../review/InlineThread.svelte";
 
 interface Props {
-	/** The file, or null where the commit does not hold it. */
 	file: FileDiff | null;
 	onshowwhitespace: () => void;
 	path: string | null;

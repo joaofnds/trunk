@@ -30,7 +30,6 @@ export interface Press {
 	readonly state: PressState;
 }
 
-/** The change is null where the side pressed on shows no commit's. */
 export interface AnsweredPress {
 	readonly press: Press;
 	readonly change: string | null;
@@ -67,7 +66,6 @@ export class HistoryPress {
 		return press !== null && sameTarget(press.target, target);
 	}
 
-	/** Null where the reader moved on before the press was answered. */
 	async make(target: PressTarget): Promise<AnsweredPress | null> {
 		const pressing: Press = { target, state: { status: "pressing" } };
 		this.#current = pressing;

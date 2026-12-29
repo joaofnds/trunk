@@ -12,8 +12,7 @@ interface Jump {
 	readonly onsettled: (() => void) | undefined;
 }
 
-/** Waits until every row's height is known. Construct during component
- *  initialisation. */
+/** Waits until every row's height is known. */
 export class DiffListJumps {
 	#waiting = $state.raw<Jump | null>(null);
 

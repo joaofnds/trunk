@@ -2,7 +2,6 @@ use ratatui::style::Color;
 
 const TOKENS_CSS: &str = include_str!("../../../src/tokens.css");
 
-/// The colour the token paints, over the panel where it is translucent.
 pub(crate) fn token(token: &str) -> Color {
     match resolved(token) {
         Paint::Solid(shade) => shade.srgb(),

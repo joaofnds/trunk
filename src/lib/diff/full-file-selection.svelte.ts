@@ -24,8 +24,7 @@ function linesOf(run: Run | null): Set<number> {
 	return new Set(Array.from({ length }, (_, i) => start + i));
 }
 
-/** The run starts and ends on lines the new file holds. Construct during
- *  component initialisation. */
+/** The run starts and ends on lines the new file holds. */
 export class FullFileSelection {
 	#run = $derived.by((): Run | null => {
 		this.view.file();

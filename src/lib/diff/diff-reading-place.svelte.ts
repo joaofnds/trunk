@@ -34,8 +34,7 @@ interface DrawnTop {
 	readonly thread: ThreadReadingPosition | null;
 }
 
-/** Where in a diff the reader is, kept across a change of view or of wrapping.
- *  Construct during component initialisation. */
+/** Where in a diff the reader is, kept across a change of view or of wrapping. */
 export class DiffReadingPlace {
 	/** Compared by identity: the host hands over a new one each time a view
 	 *  replaces another, and a list that is ready late still opens where the

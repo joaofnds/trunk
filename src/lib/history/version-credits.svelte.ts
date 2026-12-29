@@ -45,7 +45,6 @@ export class VersionCredits {
 	readonly #authors: LineAuthors;
 	readonly #enabled: () => boolean;
 	readonly #capacity: number;
-	/** The least recent first. */
 	readonly #reads = new SvelteMap<string, LinesRead>();
 	#wanted: Wanted | null = null;
 	#ahead: readonly ShownLines[] = [];
@@ -62,7 +61,6 @@ export class VersionCredits {
 		this.#capacity = props.capacity;
 	}
 
-	/** Null while the line is unread. */
 	at(version: CreditedVersion, line: number): Found | null {
 		const read = this.#reads.get(readKey(version));
 		if (read === undefined || !covers(read, line)) return null;

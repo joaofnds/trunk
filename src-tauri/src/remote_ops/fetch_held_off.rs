@@ -19,7 +19,6 @@ impl Drop for FetchHeldOff<'_> {
     }
 }
 
-/// No fetch starts until the guard is dropped.
 pub(crate) async fn hold_fetch_off<'a>(
     running: &'a Mutex<RemoteOps>,
     common: &Path,

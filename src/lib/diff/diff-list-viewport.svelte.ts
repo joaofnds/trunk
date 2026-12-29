@@ -9,7 +9,6 @@ interface ViewportView {
 	onresize(): void;
 }
 
-/** Construct during component initialisation. */
 export class DiffListViewport {
 	element = $state<HTMLElement | null>(null);
 	rows = $state<HTMLElement | null>(null);
@@ -18,7 +17,6 @@ export class DiffListViewport {
 	#height = $state(0);
 	#revision = 0;
 	#lastExtent = $state(0);
-	/** Stays what it was while a row waits to be measured. */
 	readonly contentHeight = $derived.by(() => {
 		if (!this.heights.ready) return this.#lastExtent;
 

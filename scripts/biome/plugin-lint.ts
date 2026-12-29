@@ -21,9 +21,8 @@ export function fixture(name: string): string {
 	return join(pluginDir, "__fixtures__", name);
 }
 
-/** What the named plugins report in `file`, and nothing from the repository's
- *  own biome.json. A component's fixture is kept as `.svelte.txt`, out of reach
- *  of the repository's checks, and is linted under its real extension. */
+/** A component's fixture is kept as `.svelte.txt`, out of reach of the
+ *  repository's checks, and is linted under its real extension. */
 export function lint(plugins: readonly string[], file: string): Finding[] {
 	const dir = mkdtempSync(join(tmpdir(), "trunk-plugin-lint-"));
 	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));

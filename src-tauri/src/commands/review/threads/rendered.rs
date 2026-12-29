@@ -103,7 +103,6 @@ impl RenderedThread {
 }
 
 /// One highlighter reads every line, so a construct that spans lines keeps its colour.
-/// The card strips a diff excerpt's gutter character, so the spans start past it.
 fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
     let Some(excerpt) = t.cached_excerpt.as_deref() else {
         return Vec::new();

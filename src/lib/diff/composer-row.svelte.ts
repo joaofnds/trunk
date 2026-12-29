@@ -13,8 +13,6 @@ interface ComposerRowDeps {
 	readonly rows: () => readonly DiffRow[];
 }
 
-/** The row a comment is written in, as tall as its text makes it. Construct
- *  during component initialisation. */
 export class ComposerRow {
 	#height = $state(HEIGHT_BEFORE_IT_IS_DRAWN);
 	/** It names the place rather than holding the object, which is rebuilt

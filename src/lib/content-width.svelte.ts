@@ -1,7 +1,7 @@
 import type { Attachment } from "svelte/attachments";
 
-/** How wide the inside of an element is, without its padding. It has no bound until the
- *  browser first reports it, which is before the element is painted. */
+/** It has no bound until the browser first reports it, which is before the element is
+ *  painted. */
 export class ContentWidth {
 	#px = $state(Number.POSITIVE_INFINITY);
 

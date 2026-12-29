@@ -9,7 +9,6 @@ interface Size {
 interface TooltipPlace {
 	readonly left: number;
 	readonly top: number;
-	/** Null for a tooltip that fits the window. */
 	readonly maxHeight: number | null;
 }
 

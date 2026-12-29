@@ -59,8 +59,7 @@ const UNRESOLVABLE_HERE: ReadonlySet<string> = new Set([
 	"link_conflict",
 ]);
 
-/** The file on show stays until the next one is ready. Construct during
- *  component initialisation. */
+/** The file on show stays until the next one is ready. */
 export class MergeFile {
 	#shown = $state.raw<OpenConflict | KeptDraft | FailedLoad | null>(null);
 	#loading = $state(true);

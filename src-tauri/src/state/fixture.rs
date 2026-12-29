@@ -33,10 +33,6 @@ pub(super) fn oid(n: u8) -> git2::Oid {
     git2::Oid::from_str(&format!("{n:040x}")).expect("build a hex oid")
 }
 
-/// Two unrelated roots: `main`'s tip, always visible, and a second commit only
-/// `refs/heads/topic` reaches. Hiding `topic` leaves that second commit unreachable
-/// while `main`'s stays, so a rebuild that actually applies visibility (not just
-/// stores the value) drops exactly the one commit.
 pub(super) fn two_root_source_with_topic_tip() -> GraphSource {
     let (main_tip, topic_tip) = (oid(1), oid(2));
     GraphSource {

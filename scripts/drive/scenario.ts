@@ -87,8 +87,7 @@ export function gitLog(repo: string): string[] {
 		.filter(Boolean);
 }
 
-/** Prints the outcome and marks the run failed when `passed` is false, without
- *  exiting, so the instances are still quit. */
+/** It marks the run failed without exiting, so the instances are still quit. */
 export function check(
 	passed: boolean,
 	{ ok, failure }: { readonly ok: string; readonly failure: string },
@@ -122,8 +121,8 @@ function activationLog(
 	});
 }
 
-/** The logged activations of any of the processes `pids`, each line being the
- *  logger's time, then the pid of the application that became active. */
+/** Each line is the logger's time, then the pid of the application that became
+ *  active. */
 function activatedAmong(
 	lines: readonly string[],
 	pids: readonly string[],

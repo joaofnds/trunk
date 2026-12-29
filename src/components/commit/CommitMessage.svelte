@@ -11,7 +11,6 @@ import ShowMore from "../../lib/ui/ShowMore.svelte";
 interface Props {
 	summary: string;
 	body: string | null;
-	/** Read by the clamp below, so selecting another commit re-clamps. */
 	oid: string;
 	match: MessageMatch | undefined;
 	onfind: () => void;

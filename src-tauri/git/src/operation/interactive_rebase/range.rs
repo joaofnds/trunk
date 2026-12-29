@@ -6,8 +6,6 @@ use crate::commit::summary;
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 
-/// A todo of picks cannot replay a merge, so a range holding one is refused with
-/// `rebase_has_merge`, naming the oldest merge and counting the others.
 pub(super) fn replayable_range(
     repo: &git2::Repository,
     source: git2::Oid,

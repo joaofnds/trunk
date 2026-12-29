@@ -113,9 +113,8 @@ async function drawsWhileCovered(instance: Instance): Promise<void> {
 	});
 }
 
-/** Writes a PNG of the window and checks it shows the interface, which a
- *  black frame, the failure a capture without the Screen Recording grant
- *  gives, cannot: an interface with text draws many colours. */
+/** A capture without the Screen Recording grant gives a black frame, where an
+ *  interface with text draws many colours. */
 async function showsTheUi(instance: Instance): Promise<void> {
 	const path = join(instance.dir, "window.png");
 	await instance.request({ op: "snapshot", path });

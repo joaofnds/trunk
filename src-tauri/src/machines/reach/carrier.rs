@@ -129,7 +129,6 @@ impl Write for Departing {
     }
 }
 
-/// Stopped when this is dropped, which closes the socket.
 struct Carrying(tauri::async_runtime::JoinHandle<()>);
 
 impl Drop for Carrying {

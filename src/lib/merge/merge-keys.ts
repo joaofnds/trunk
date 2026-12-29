@@ -16,7 +16,6 @@ interface MergeKeysView {
 	step(direction: 1 | -1): void;
 }
 
-/** Call during component initialisation: the keys stop with the component. */
 export function onMergeKeys(view: MergeKeysView): void {
 	function save(event: KeyboardEvent) {
 		const active = document.activeElement;

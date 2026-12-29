@@ -10,7 +10,6 @@ type Reread = (start: StartRead) => void;
 export interface RepositoryChanges {
 	readonly listening: boolean;
 	readonly graphRevision: number | undefined;
-	/** Call during component initialisation. */
 	follow(stale: Stale, reread: Reread): void;
 	missed(): void;
 }

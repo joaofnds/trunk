@@ -47,7 +47,6 @@ export class StagingLists {
 		return !this.showsConflicted || this.unstaged.files.length > 0;
 	}
 
-	/** The sections whose files show, from the top. */
 	get open(): readonly StagingSection[] {
 		return this.#shown.filter((section) => this[section].open);
 	}

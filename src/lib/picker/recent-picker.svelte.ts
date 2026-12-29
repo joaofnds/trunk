@@ -53,7 +53,6 @@ interface Drawn {
 	readonly highlighted: PickerChoice | undefined;
 }
 
-/** Construct during component initialisation. */
 export class RecentPicker {
 	readonly search = new ListSearch(() => this.view.showFromTop());
 	readonly machines: MachineAnswers;
