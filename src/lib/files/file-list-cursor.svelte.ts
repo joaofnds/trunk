@@ -10,20 +10,16 @@ interface FileListCursorView {
 	reveal(row: number): void;
 }
 
-interface Followed {
-	readonly path: FileKey | null;
-	readonly index: number;
-	readonly treeMode: boolean;
-}
-
 /** The cursor goes to the file that opens beside the list and stays on its row
- *  as the rows around it change. */
+ *  as the rows around it change. The list scrolls to that file as it opens and
+ *  never again, so folding or switching the view moves nothing on screen. */
 export class FileListCursor {
 	#index = $state(0);
 	/** Null while the cursor only counts from the top. */
 	#path: FileKey | null = null;
-	#followed: Followed | undefined;
-	#leftInPlace: FileKey | null = null;
+	#onSelection = true;
+	#selected: FileKey | null = null;
+	#revealed: FileKey | null = null;
 
 	constructor(private readonly view: FileListCursorView) {
 		this.#restartWithMode();
@@ -42,6 +38,7 @@ export class FileListCursor {
 	place(index: number): void {
 		this.#index = index;
 		this.#path = this.row?.node.path ?? null;
+		this.#onSelection = this.#path === this.view.selectedPath();
 	}
 
 	move(by: number): void {
@@ -59,13 +56,7 @@ export class FileListCursor {
 	}
 
 	followSelectionAgain(): void {
-		this.#followed = undefined;
-	}
-
-	/** A bulk action can put the selected file below the viewport, and revealing
-	 *  it would also scroll the toolbar away in commit details. */
-	leaveSelectionInPlace(): void {
-		this.#leftInPlace = this.view.selectedPath();
+		this.#onSelection = true;
 	}
 
 	#restartWithMode(): void {
@@ -77,30 +68,28 @@ export class FileListCursor {
 			shown = treeMode;
 			this.#index = 0;
 			this.#path = null;
+			this.#onSelection = true;
 		});
 	}
 
 	#followSelection(): void {
 		$effect(() => {
 			const path = this.view.selectedPath();
-			const treeMode = this.view.treeMode();
 			const index = this.view.indexShowing(path);
-			const inPlace = path === this.#leftInPlace;
-			this.#leftInPlace = null;
-
-			// An action in a sibling tree can recalculate this list without moving
-			// the row.
-			const last = this.#followed;
-			this.#followed = { path, index, treeMode };
-			const moved =
-				last?.path !== path ||
-				last.index !== index ||
-				last.treeMode !== treeMode;
-			if (!moved || index < 0) return;
+			if (path !== this.#selected) {
+				this.#selected = path;
+				this.#revealed = null;
+				this.#onSelection = true;
+			}
+			if (index < 0 || !this.#onSelection) return;
 
 			untrack(() => {
 				this.place(index);
-				if (!inPlace) this.view.reveal(index);
+				this.#onSelection = true;
+				if (this.#revealed === path) return;
+
+				this.#revealed = path;
+				this.view.reveal(index);
 			});
 		});
 	}

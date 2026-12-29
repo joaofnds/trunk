@@ -65,7 +65,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 	class={fill ? "flex min-h-0 flex-1 flex-col" : undefined}
 	{@attach filterShortcut(() => filter.focus())}
 >
-	<PaneBar wraps={open && treeViewEnabled}>
+	<PaneBar wraps={open}>
 		<div
 			class={open
 				? "flex shrink-0"
@@ -112,7 +112,7 @@ function showContextMenu(event: MouseEvent, path: FileKey, file: FileStatus) {
 			<FileViewControls
 				treeMode={treeViewEnabled}
 				expansion={tree?.directoryExpansion() ?? "empty"}
-				onsetexpanded={(expanded) => tree?.setDirectoriesExpanded(expanded)}
+				onsetexpanded={(expanded) => expansion.setAll(expanded)}
 				onbulkkeydown={(event) => filter?.handleKeydown(event)}
 				onviewtoggle={ontreeviewtoggle}
 			/>

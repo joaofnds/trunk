@@ -28,6 +28,8 @@ class FileTreeDriver {
 	readonly #staged: Locator;
 	readonly #detail: Locator;
 	readonly #tree: Locator;
+	readonly #list: Locator;
+	readonly #scroller: Locator;
 
 	constructor(
 		private readonly app: AppPage,
@@ -53,6 +55,8 @@ class FileTreeDriver {
 		this.#staged = page.getByTestId("staging-staged-section");
 		this.#detail = page.getByTestId("commit-detail");
 		this.#tree = this.#detail.getByRole("tree");
+		this.#list = this.#detail.getByRole("listbox");
+		this.#scroller = page.getByTestId("commit-detail-content");
 	}
 
 	get #options() {
@@ -149,6 +153,54 @@ class FileTreeDriver {
 		return widthOf(this.#detail, this.signal);
 	}
 
+	/** How far down the window each control starts. */
+	async tops(...controls: readonly Control[]): Promise<(number | undefined)[]> {
+		return Promise.all(
+			controls.map((control) => topOf(this.#controls[control], this.signal)),
+		);
+	}
+
+	async directoryTop(name: string): Promise<number | undefined> {
+		return topOf(this.#directory(name), this.signal);
+	}
+
+	async closeDirectory(name: string): Promise<void> {
+		await this.#directory(name).click(this.#options);
+		await this.#directory(name)
+			.and(this.#detail.getByRole("treeitem", { expanded: false }))
+			.waitFor(this.#options);
+	}
+
+	async scrollDetail(top: number): Promise<void> {
+		await this.#scroller.evaluate(
+			(pane, to) =>
+				new Promise<void>((resolve) => {
+					pane.scrollTop = to;
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+				}),
+			top,
+			this.#options,
+		);
+	}
+
+	/** The pixels the pane can still scroll by, below what it shows and in all. */
+	async detailScroll(): Promise<{ top: number; room: number }> {
+		return this.#scroller.evaluate(
+			(pane) => ({
+				top: pane.scrollTop,
+				room: pane.scrollHeight - pane.clientHeight,
+			}),
+			undefined,
+			this.#options,
+		);
+	}
+
+	async switchTo(view: "list" | "tree"): Promise<void> {
+		await this.click("mode");
+		const files = view === "list" ? this.#list : this.#tree;
+		await files.waitFor(this.#options);
+	}
+
 	async openFile(path: string): Promise<void> {
 		await fileAt(this.#detail, path).click(this.#options);
 		await this.#diffOf(path).waitFor(this.#options);
@@ -234,6 +286,12 @@ class FileTreeDriver {
 			.filter({ has: byTooltip(this.app.page, path) });
 	}
 
+	#directory(name: string): Locator {
+		return this.#detail
+			.getByRole("treeitem", { name: new RegExp(`^${name}`) })
+			.filter({ hasNot: this.app.page.locator("[data-path]") });
+	}
+
 	#diffOf(path: string): Locator {
 		return this.app.page.locator(
 			`[data-testid="diff-path"][data-path="${path}"]`,
@@ -243,6 +301,14 @@ class FileTreeDriver {
 
 function fileAt(list: Locator, path: string): Locator {
 	return byTooltip(list, path);
+}
+
+async function topOf(
+	locator: Locator,
+	signal: AbortSignal,
+): Promise<number | undefined> {
+	const box = await locator.boundingBox({ signal });
+	return box?.y;
 }
 
 async function widthOf(

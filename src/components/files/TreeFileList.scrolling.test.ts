@@ -108,25 +108,61 @@ describe(TreeFileList, () => {
 				selectedPath,
 			].map((path) => makeFile(path));
 
-			it("keeps it in sight as the list becomes a tree", async () => {
+			it("stays where it was as the list becomes a tree and a list again", async () => {
 				const list = showFileList([], { files, selectedPath });
+				await scrollTo(flatList(), 0);
 
 				await list.given({ treeMode: true });
-
-				expect(getByTooltip(cursorRow(), selectedPath)).toBeInTheDocument();
-				expect(fileTree().scrollTop).toBe(
-					(2 * paths.length + 5) * ROW - VIEWPORT,
-				);
-			});
-
-			it("keeps it in sight as the tree becomes a list again", async () => {
-				const list = showFileList([], { files, selectedPath });
-				await list.given({ treeMode: true });
-
+				const asTree = fileTree().scrollTop;
 				await list.given({ treeMode: false });
 
-				expect(getByTooltip(cursorRow(), selectedPath)).toBeInTheDocument();
-				expect(flatList().scrollTop).toBe(files.length * ROW - VIEWPORT);
+				expect([asTree, flatList().scrollTop]).toEqual([0, 0]);
+			});
+
+			it("keeps the reader's place as the list becomes a tree", async () => {
+				const list = showFileList([], { files, selectedPath });
+				await scrollTo(flatList(), 300 * ROW);
+
+				await list.given({ treeMode: true });
+
+				expect(fileTree().scrollTop).toBe(300 * ROW);
+			});
+
+			it("stays where it was as a directory above it folds and unfolds", async () => {
+				showFileList([], { files, selectedPath, treeMode: true });
+				await scrollTo(fileTree(), 0);
+
+				await fireEvent.click(directoryNamed("file-000.ts"));
+				const folded = fileTree().scrollTop;
+				await fireEvent.click(directoryNamed("file-000.ts"));
+
+				expect([folded, fileTree().scrollTop]).toEqual([0, 0]);
+			});
+
+			it("stays where it was as every directory folds and unfolds", async () => {
+				const expansion = new FileTreeExpansion(
+					() => true,
+					() => "",
+				);
+				showFileList([], { files, selectedPath, treeMode: true, expansion });
+				await scrollTo(fileTree(), 0);
+
+				expansion.setAll(false);
+				await tick();
+				const folded = fileTree().scrollTop;
+				expansion.setAll(true);
+				await tick();
+
+				expect([folded, fileTree().scrollTop]).toEqual([0, 0]);
+			});
+
+			it("stays where it was as files join the list above it", async () => {
+				const list = showFileList([], { files, selectedPath });
+				await scrollTo(flatList(), 0);
+
+				await list.given({ files: [makeFile("another.ts"), ...files] });
+
+				expect(flatList().scrollTop).toBe(0);
 			});
 		});
 	});

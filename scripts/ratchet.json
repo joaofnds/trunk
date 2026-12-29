@@ -19,7 +19,6 @@
 		"src/components/diff/ExactVirtualList.svelte": 1,
 		"src/components/graph/CommitGraph.svelte": 5,
 		"src/components/review/ReviewPanel.svelte": 1,
-		"src/components/staging/StagingPanel.svelte": 1,
 		"src/components/tabs/TabBar.svelte": 6,
 		"src/lib/diff/line-selection.svelte.ts": 1,
 		"src/lib/graph/graph-pages.svelte.ts": 2,

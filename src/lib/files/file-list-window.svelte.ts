@@ -1,3 +1,4 @@
+import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { ROW_HEIGHT } from "../chrome-heights.js";
 import { type Band, distanceInto, rowsWithin } from "../uniform-rows.js";
@@ -11,6 +12,9 @@ export class FileListWindow {
 	#clips: readonly HTMLElement[] = [];
 	#top = $state(0);
 	#height = $state(0);
+	#scrolled = 0;
+	#shownTo = $state(0);
+	#rowsAfterFold = $state<number>();
 
 	readonly shown = $derived.by(() =>
 		rowsWithin(
@@ -29,7 +33,17 @@ export class FileListWindow {
 	}
 
 	get heightBelow(): number {
-		return (this.rowCount() - this.shown.end) * ROW_HEIGHT;
+		return this.#contentHeight - this.shown.end * ROW_HEIGHT;
+	}
+
+	/** Room for the rows, and for what the pane showed before there were fewer of
+	 *  them. Without it the browser scrolls the pane back, which moves the control
+	 *  that was pressed. */
+	get #contentHeight(): number {
+		const rows = this.rowCount();
+		const holds = this.#top === 0 || this.#rowsAfterFold === rows;
+
+		return Math.max(rows * ROW_HEIGHT, holds ? this.#shownTo : 0);
 	}
 
 	readonly hold: Attachment<HTMLElement> = (list) => {
@@ -37,7 +51,8 @@ export class FileListWindow {
 		const clips = clipsAround(list);
 		this.#list = list;
 		this.#clips = clips;
-		measure();
+		list.scrollTop = this.#scrolled;
+		untrack(measure);
 
 		const observer = new ResizeObserver(measure);
 		for (const box of clips) {
@@ -50,6 +65,11 @@ export class FileListWindow {
 			for (const box of clips) box.removeEventListener("scroll", measure);
 		};
 	};
+
+	/** Keeps a row in sight that has just folded where it is. */
+	holdFold(): void {
+		this.#rowsAfterFold = this.rowCount();
+	}
 
 	reveal(row: number): void {
 		const list = this.#list;
@@ -72,12 +92,20 @@ export class FileListWindow {
 	}
 
 	#measure(): void {
-		if (!this.#list) return;
+		const list = this.#list;
+		if (!list) return;
 
 		const band = openBand(this.#clips);
-		const listTop = this.#list.getBoundingClientRect().top;
-		this.#top = this.#list.scrollTop + Math.max(0, band.top - listTop);
+		const listTop = list.getBoundingClientRect().top;
+		this.#scrolled = list.scrollTop;
+		this.#top = this.#scrolled + Math.max(0, band.top - listTop);
 		this.#height = Math.max(0, band.bottom - band.top);
+		// A pane pulled past its end shows more than there is, and would grow for as
+		// long as it is pulled.
+		this.#shownTo = Math.min(
+			this.#scrolled + band.bottom - listTop,
+			this.#contentHeight,
+		);
 	}
 }
 

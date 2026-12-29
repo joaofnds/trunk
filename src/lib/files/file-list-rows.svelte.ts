@@ -54,12 +54,6 @@ export class FileListRows {
 
 	constructor(private readonly view: FileListRowsView) {}
 
-	changesWith(expanded: boolean): boolean {
-		if (this.expansion === "empty") return false;
-
-		return expanded ? this.expansion !== "expanded" : this.#open.size > 0;
-	}
-
 	/** The folded directory that hides the file counts as its row. */
 	indexShowing(file: FileKey | null): number {
 		if (file === null) return -1;

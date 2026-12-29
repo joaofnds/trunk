@@ -225,6 +225,21 @@ describe(TreeFileList, () => {
 			},
 		);
 
+		it("stays on the one the keys fold while another file is open", async () => {
+			showFileList(["docs/a.ts", "src/b.ts"], {
+				treeMode: true,
+				selectedPath: "src/b.ts",
+			});
+			fileTree().focus();
+			await pressKey(fileTree(), "ArrowLeft");
+			await pressKey(fileTree(), "ArrowUp");
+			await pressKey(fileTree(), "ArrowUp");
+
+			await pressKey(fileTree(), "ArrowLeft");
+
+			expect(cursorRow()).toBe(directoryNamed("docs"));
+		});
+
 		it.each(["Enter", " ", "ArrowRight"])("unfolds it on %j", async (key) => {
 			showFileList(["src/a.ts"], { treeMode: true });
 			await fireEvent.click(directoryNamed("src"));

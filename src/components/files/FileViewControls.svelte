@@ -27,24 +27,22 @@ const bulkLabel = $derived(
 </script>
 
 <div class="flex shrink-0 gap-1">
-	{#if treeMode}
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label={bulkLabel}
-			tooltip={bulkLabel}
-			disabled={expansion === "empty"}
-			onclick={() => onsetexpanded(shouldExpand)}
-			onkeydown={onbulkkeydown}
-		>
-			{#if shouldExpand}
-				<ChevronsUpDown />
-			{:else}
-				<ChevronsDownUp />
-			{/if}
-		</Button>
-	{/if}
+	<Button
+		icon
+		size="sm"
+		variant="ghost"
+		aria-label={bulkLabel}
+		tooltip={bulkLabel}
+		disabled={expansion === "empty"}
+		onclick={() => onsetexpanded(shouldExpand)}
+		onkeydown={onbulkkeydown}
+	>
+		{#if shouldExpand}
+			<ChevronsUpDown />
+		{:else}
+			<ChevronsDownUp />
+		{/if}
+	</Button>
 	<Button
 		icon
 		size="sm"

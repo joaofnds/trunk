@@ -90,15 +90,6 @@ export function directoryExpansion(): DirectoryExpansion {
 	return rows.expansion;
 }
 
-export function setDirectoriesExpanded(shouldExpand: boolean) {
-	preserveViewportForBulkChange(shouldExpand);
-	expansion.setAll(shouldExpand);
-}
-
-export function preserveViewportForBulkChange(shouldExpand: boolean) {
-	if (rows.changesWith(shouldExpand)) cursor.leaveSelectionInPlace();
-}
-
 // The cursor is drawn only while the list holds the focus, where the arrow
 // keys move it. Otherwise the row that shows the open file is drawn as
 // selected, and no row is while no file is open, so a list the user never
@@ -131,8 +122,8 @@ function takeFocus() {
 }
 
 function toggle(directory: DirectoryNode) {
-	cursor.followSelectionAgain();
 	rows.toggle(directory);
+	inSight.holdFold();
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -201,6 +192,7 @@ function press(event: KeyboardEvent, row: FlatRow) {
 				selected={isMarked(i)}
 				ontoggle={() => {
 					cursor.place(i);
+					cursor.followSelectionAgain();
 					toggle(row.node);
 				}}
 				staging={staging && {

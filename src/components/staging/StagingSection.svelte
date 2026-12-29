@@ -103,10 +103,6 @@ export function extents(): readonly SectionExtent[] {
 export function directoryExpansion(): DirectoryExpansion {
 	return tree ? tree.directoryExpansion() : foldedExpansion;
 }
-
-export function preserveViewportForBulkChange(expanded: boolean) {
-	tree?.preserveViewportForBulkChange(expanded);
-}
 </script>
 
 <div

@@ -138,13 +138,6 @@ function bulkOffer(section: Section, label: string) {
 
 	return { name: `${label}${includingHidden(hidden)}`, hides: hidden > 0 };
 }
-
-function setFoldersExpanded(expanded: boolean) {
-	for (const section of mounted) {
-		section.preserveViewportForBulkChange(expanded);
-	}
-	lists.expansion.setAll(expanded);
-}
 </script>
 
 {#snippet conflictedActions(count: number)}
@@ -231,7 +224,7 @@ function setFoldersExpanded(expanded: boolean) {
 			compact={width > 0 && width < NARROW_HEADER}
 			treeMode={treeViewEnabled}
 			{expansion}
-			onsetexpanded={setFoldersExpanded}
+			onsetexpanded={(expanded) => lists.expansion.setAll(expanded)}
 			{ontreeviewtoggle}
 		/>
 		{#if operation}

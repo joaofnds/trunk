@@ -73,7 +73,7 @@ describe(StagingPanel, () => {
 
 		expect(filesListed()).toEqual(["README.md", "src/main.ts"]);
 		expect(screen.getByRole("switch", { name: "Tree view" })).toBeVisible();
-		expect(screen.queryByRole("button", { name: UNFOLD_ALL })).toBeNull();
+		expect(screen.getByRole("button", { name: UNFOLD_ALL })).toBeDisabled();
 	});
 
 	it("keeps both controls in a narrow header", async () => {

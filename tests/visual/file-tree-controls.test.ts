@@ -227,3 +227,78 @@ describe.concurrent("a large commit tree", () => {
 		});
 	});
 });
+
+describe.concurrent("a commit's pane whose file list changes length", () => {
+	test("stays in place as the view switches with a file open far down", async (context) => {
+		await harness.open(context, fileTrees(COMMIT_REPO), async (files) => {
+			await files.openCommit("Add a large file tree");
+			await files.scrollDetail(100_000);
+			await files.openFile(ROOT_FILE);
+			await files.scrollDetail(0);
+			const before = await files.tops("bulk", "mode");
+
+			await files.switchTo("list");
+			const asList = await files.tops("bulk", "mode");
+			await files.switchTo("tree");
+
+			expect(asList).toEqual(before);
+			expect(await files.tops("bulk", "mode")).toEqual(before);
+		});
+	});
+
+	test("stays in place as every directory closes and opens after a scroll", async (context) => {
+		await harness.open(context, fileTrees(COMMIT_REPO), async (files) => {
+			await files.openCommit("Add a large file tree");
+			await files.scrollDetail(40);
+			const before = await files.tops("bulk", "mode");
+
+			await files.click("bulk");
+			await files.waitForAllClosed();
+			const closed = await files.tops("bulk", "mode");
+			await files.click("bulk");
+			await files.waitForCommitFile(FIRST_NESTED_FILE);
+
+			expect(closed).toEqual(before);
+			expect(await files.tops("bulk", "mode")).toEqual(before);
+		});
+	});
+
+	test("gives back the room it held once the reader scrolls up", async (context) => {
+		await harness.open(context, fileTrees(COMMIT_REPO), async (files) => {
+			await files.openCommit("Add a large file tree");
+			await files.scrollDetail(40);
+			await files.click("bulk");
+			await files.waitForAllClosed();
+			const held = await files.detailScroll();
+
+			await files.scrollDetail(0);
+
+			expect(held).toEqual({ top: 40, room: 40 });
+			expect(await files.detailScroll()).toEqual({ top: 0, room: 0 });
+		});
+	});
+
+	test("leaves a directory that closes at its end under the pointer", async (context) => {
+		await harness.open(context, fileTrees(COMMIT_REPO), async (files) => {
+			await files.openCommit("Add a large file tree");
+			await files.scrollDetail(100_000);
+			const before = await files.directoryTop("small");
+
+			await files.closeDirectory("small");
+
+			expect(await files.directoryTop("small")).toBe(before);
+		});
+	});
+
+	test("keeps the bar's height as the view switches with the filter open", async (context) => {
+		await harness.open(context, fileTrees(COMMIT_REPO), async (files) => {
+			await files.openCommit("Add a large file tree");
+			await files.click("filter");
+			const before = await files.tops("field", "mode");
+
+			await files.switchTo("list");
+
+			expect(await files.tops("field", "mode")).toEqual(before);
+		});
+	});
+});
