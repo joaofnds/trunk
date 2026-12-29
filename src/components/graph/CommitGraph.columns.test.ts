@@ -5,10 +5,10 @@ import { listViewport } from "../../__tests__/helpers/graph/graph-panning.js";
 import { rowCell } from "../../__tests__/helpers/graph/row-cell.js";
 import {
 	columnHeader,
-	columnsHiding,
 	columnWidth,
 	dragColumn,
 	headerCell,
+	hideColumns,
 	pressOnColumn,
 	renderedWidth,
 	resizeHandle,
@@ -29,8 +29,10 @@ import CommitGraph from "./CommitGraph.svelte";
 
 const GRAPH_FLOOR = LANE_WIDTH + 2 * COLUMN_PADDING_X;
 
+let host: GraphHost;
+
 beforeEach(() => {
-	GraphHost.untilTestEnds();
+	host = GraphHost.untilTestEnds();
 });
 
 describe(CommitGraph, () => {
@@ -49,17 +51,15 @@ describe(CommitGraph, () => {
 		});
 
 		it("stays on the column a hidden SHA leaves last", async () => {
-			const { container } = await openReadGraph({
-				columnVisibility: columnsHiding("sha"),
-			});
+			hideColumns(host, "sha");
+			const { container } = await openReadGraph();
 
 			expect(resizeHandle(container, "date")).toHaveClass("-left-1");
 		});
 
 		it("resizes its column with both neighbours hidden", async () => {
-			const { container } = await openReadGraph({
-				columnVisibility: columnsHiding("diff", "sha"),
-			});
+			hideColumns(host, "diff", "sha");
+			const { container } = await openReadGraph();
 			const before = columnWidth(container, "author");
 
 			await dragColumn(container, "author", -40);

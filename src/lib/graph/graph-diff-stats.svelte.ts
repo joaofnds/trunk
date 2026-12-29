@@ -83,7 +83,7 @@ export class GraphDiffStats {
 
 	#shown(): boolean {
 		const { columns, tabActive } = this.view;
-		return tabActive() && columns.visible.diff;
+		return tabActive() && columns.visibilitySettled && columns.visible.diff;
 	}
 
 	#follow(shown: boolean): void {

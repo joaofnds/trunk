@@ -11,7 +11,7 @@ import {
 	scrollToRow,
 	statsOf,
 } from "../../__tests__/helpers/graph/graph-stats.js";
-import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
+import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
 import { layOutWindow } from "../../__tests__/helpers/graph-window.js";
 import { openGraph } from "../../__tests__/helpers/open-graph.js";
@@ -43,7 +43,8 @@ describe(CommitGraph, () => {
 		});
 
 		it("are read once a hidden column is shown, and not before", async () => {
-			openGraph({ columnVisibility: columnsHiding("diff") });
+			hideColumns(host, "diff");
+			openGraph();
 			await screen.findByText("commit 0");
 			await repliesShown();
 			const readWhileHidden = host.count("get_commit_stats");

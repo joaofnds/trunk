@@ -8,10 +8,10 @@ import {
 import { GraphHost } from "../../__tests__/helpers/graph/graph-host.js";
 import { StoredColumnWidths } from "../../__tests__/helpers/graph/stored-column-widths.js";
 import {
-	columnsHiding,
 	columnWidth,
 	doubleClickColumn,
 	dragColumn,
+	hideColumns,
 	observeListAt,
 	pressOnColumn,
 	resizeHandle,
@@ -216,9 +216,8 @@ describe(CommitGraph, () => {
 			wide.unmount();
 			observeListAt(608);
 
-			const { container } = await openReadGraph({
-				columnVisibility: columnsHiding("ref"),
-			});
+			hideColumns(host, "ref");
+			const { container } = await openReadGraph();
 
 			expect(columnWidth(container, "sha")).toBe(fit);
 		});

@@ -1,4 +1,7 @@
-import { preference } from "../settings/preferences.js";
+import {
+	type Preference,
+	repositoryPreference,
+} from "../settings/preferences.js";
 import { savedBoolean, savedRecord } from "../settings/saved-values.js";
 
 export interface ColumnVisibility {
@@ -21,10 +24,14 @@ export const EVERY_COLUMN_SHOWN: ColumnVisibility = {
 	sha: true,
 };
 
-export const columnVisibilityPreference = preference(
-	"column_visibility",
-	savedColumnVisibility,
-);
+export function columnVisibilityPreference(
+	repoPath: string,
+): Preference<ColumnVisibility> {
+	return repositoryPreference(
+		{ key: "column_visibility", repoPath },
+		savedColumnVisibility,
+	);
+}
 
 /** A column added since the user last chose shows. The message always does,
  *  since no control could show it again. */

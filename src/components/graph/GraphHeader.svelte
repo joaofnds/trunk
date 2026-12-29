@@ -142,7 +142,7 @@ function refit(column: SizedColumn) {
 		{@attach syncScroll}
 	>
 		{#each HEADERS as col (col.key)}
-			{#if columns.visible[col.key]}
+			{#if columns.visibilitySettled && columns.visible[col.key]}
 				{#if col.sized}
 					{@const width = columns.widths[col.key]}
 					{@const named = width >= columns.headerMins[col.key]}

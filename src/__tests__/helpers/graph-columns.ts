@@ -3,10 +3,9 @@ import {
 	type ColumnVisibility,
 	EVERY_COLUMN_SHOWN,
 } from "../../lib/graph/column-visibility.js";
-import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
-import { ViewSettings } from "../../lib/view-settings.svelte.js";
 import { reportWidthOf } from "./fake-resize-observer.js";
 import { repliesShown } from "./replies-shown.js";
+import type { RepositoryReadHost } from "./repository-read-host.js";
 
 export const SIZED_COLUMNS = [
 	"ref",
@@ -17,16 +16,30 @@ export const SIZED_COLUMNS = [
 	"sha",
 ] as const;
 
-export function columnsHiding(
+const COLUMNS_IN_ORDER = [
+	"ref",
+	"graph",
+	"message",
+	"diff",
+	"author",
+	"date",
+	"sha",
+] as const;
+
+export function allColumnsBut(
 	...hidden: readonly (keyof ColumnVisibility)[]
-): LoadedPreference<ColumnVisibility> {
-	const { columnVisibility } = new ViewSettings();
-	columnVisibility.changeWithoutSaving(() => ({
+): readonly string[] {
+	return COLUMNS_IN_ORDER.filter((column) => !hidden.includes(column));
+}
+
+export function hideColumns(
+	host: RepositoryReadHost,
+	...hidden: readonly (keyof ColumnVisibility)[]
+): void {
+	host.preferences.set("column_visibility:/test/repo", {
 		...EVERY_COLUMN_SHOWN,
 		...Object.fromEntries(hidden.map((column) => [column, false])),
-	}));
-
-	return columnVisibility;
+	});
 }
 
 export function observeListAt(width: number) {

@@ -17,21 +17,15 @@ beforeEach(() => {
 
 describe(App, () => {
 	describe("view settings", () => {
-		it.each([
-			{ setting: "file view", key: "tree_view_enabled" },
-			{ setting: "column choice", key: "column_visibility" },
-		])(
-			"shows no repository before the saved $setting is read",
-			async ({ key }) => {
-				const read = app.holdPreferenceRead(key);
+		it("shows no repository before the saved file view is read", async () => {
+			const read = app.holdPreferenceRead("tree_view_enabled");
 
-				app.start();
-				await read.entered;
-				await repliesShown();
+			app.start();
+			await read.entered;
+			await repliesShown();
 
-				expect(screen.queryByTestId("commit-row")).toBeNull();
-			},
-		);
+			expect(screen.queryByTestId("commit-row")).toBeNull();
+		});
 
 		it("shows a commit's files in the saved view when they arrive late", async () => {
 			app.savePreferences({ tree_view_enabled: true });
@@ -52,7 +46,9 @@ describe(App, () => {
 		});
 
 		it("counts no changed lines for a Diff column the user hid", async () => {
-			app.savePreferences({ column_visibility: { diff: false } });
+			app.savePreferences({
+				[`column_visibility:${REPO_A}`]: { diff: false },
+			});
 
 			app.start();
 			await screen.findByTestId("commit-row");

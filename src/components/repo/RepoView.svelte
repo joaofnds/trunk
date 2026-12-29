@@ -2,7 +2,6 @@
 import { untrack } from "svelte";
 import type { ContentMode } from "../../lib/files/diff-modes.js";
 import { openFocusedFind } from "../../lib/find-scope.js";
-import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import { onMenuCommand } from "../../lib/menu-command.js";
 import { mergeDraftBlocker } from "../../lib/merge/merge-picks.js";
 import { inertWhile } from "../../lib/repo/inert-while.js";
@@ -13,7 +12,6 @@ import {
 import { SidePanes } from "../../lib/repo/side-panes.svelte.js";
 import { badgeFor } from "../../lib/review/review-filter.js";
 import { ScrollPlaces } from "../../lib/scroll/scroll-places.js";
-import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import { clearErrorsSaying } from "../../lib/toast.svelte.js";
 import FileFinder from "../files/FileFinder.svelte";
 import MachineBand from "../tabs/MachineBand.svelte";
@@ -28,7 +26,6 @@ import type { CommitDetailPanel, repoPanels } from "./repo-panels.js";
 
 interface Props extends RepoWorkspaceView {
 	panels: typeof repoPanels;
-	columnVisibility: LoadedPreference<ColumnVisibility>;
 	onready: () => void;
 	oncontentmodechange: (mode: ContentMode) => void;
 }
@@ -161,7 +158,6 @@ async function loadDetailPanel() {
 				mergePicks={tab.mergePicks}
 				{diffContext}
 				{panels}
-				columnVisibility={props.columnVisibility}
 				{tabActive}
 				windowFocused={props.windowFocused}
 				windowReview={props.windowReview}

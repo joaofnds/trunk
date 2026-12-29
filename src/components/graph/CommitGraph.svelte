@@ -4,7 +4,6 @@ import type { RebasePreviewTarget } from "../../lib/command-arguments.js";
 import { inOneMessage } from "../../lib/error-report.js";
 import { authorShowsName } from "../../lib/graph/column-content.js";
 import { ColumnPans } from "../../lib/graph/column-pans.svelte.js";
-import type { ColumnVisibility } from "../../lib/graph/column-visibility.js";
 import type { RowClick } from "../../lib/graph/compare-select.js";
 import { GraphColumns } from "../../lib/graph/graph-columns.svelte.js";
 import { TABLE_INSET_X } from "../../lib/graph/graph-constants.js";
@@ -35,7 +34,6 @@ import type { CommentTallies } from "../../lib/review/comment-tallies.js";
 import type { ReviewComments } from "../../lib/review/review-comments.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll/scroll-sync.js";
-import type { LoadedPreference } from "../../lib/settings/loaded-preference.svelte.js";
 import { measureTextWidth } from "../../lib/text-measure.js";
 import Button from "../../lib/ui/Button.svelte";
 import PaneMessage from "../../lib/ui/PaneMessage.svelte";
@@ -62,7 +60,6 @@ interface Props {
 	onopenrebaseeditor: (target: RebasePreviewTarget) => void;
 	onopenmessageeditor: OpenMessageEditor;
 	tabActive: boolean;
-	columnVisibility: LoadedPreference<ColumnVisibility>;
 	commentTallies: Pick<CommentTallies, "byCommit" | "uncommitted">;
 	reviewComments: Pick<ReviewComments, "oids" | "activeReviewId">;
 }
@@ -80,7 +77,6 @@ const {
 	onopenrebaseeditor,
 	onopenmessageeditor,
 	tabActive,
-	columnVisibility,
 	commentTallies,
 	reviewComments,
 }: Props = $props();
@@ -129,7 +125,6 @@ const columns = new GraphColumns({
 	commits: () => pages.commits,
 	laneCount: () => pages.laneCount,
 	rowWidth: () => rowWidth,
-	visibility: untrack(() => columnVisibility),
 });
 const pans = new ColumnPans({
 	columns,

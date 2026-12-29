@@ -25,6 +25,34 @@ export function preference<T>(
 	};
 }
 
+interface RepositorySetting {
+	readonly key: string;
+	readonly repoPath: string;
+}
+
+/** A repository the user never set this for shows what every repository shared
+ *  before each kept its own, which stays saved under the bare key. */
+export function repositoryPreference<T>(
+	{ key, repoPath }: RepositorySetting,
+	parse: (saved: unknown) => T,
+): Preference<T> {
+	const ownKey = `${key}:${repoPath}`;
+
+	return {
+		defaultValue: parse(null),
+		async read() {
+			// A view opened right after a save would otherwise miss it.
+			const own = await queues.run(ownKey, () => readPreference(ownKey));
+			if (own !== null) return parse(own);
+
+			const shared = await readPreference(key);
+
+			return parse(shared);
+		},
+		save: (value) => savePreference(ownKey, value),
+	};
+}
+
 export function readPreference(key: string): Promise<unknown> {
 	return safeInvoke("prefs_get", { key });
 }

@@ -14,7 +14,7 @@ const ignore = () => {};
 export function repoViewProps(
 	changed: Partial<RepoViewProps> = {},
 ): RepoViewProps {
-	const { treeView, columnVisibility } = new ViewSettings();
+	const { treeView } = new ViewSettings();
 
 	return {
 		panels: repoPanels,
@@ -27,7 +27,6 @@ export function repoViewProps(
 		contentMode: "hunk",
 		diffPreferences: new DiffPreferences(),
 		treeView,
-		columnVisibility,
 		onready: ignore,
 		oncontentmodechange: ignore,
 		...changed,

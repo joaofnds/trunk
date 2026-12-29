@@ -191,7 +191,6 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 										viewSettings.contentMode.choose(mode)}
 									diffPreferences={viewSettings.diff}
 									treeView={viewSettings.treeView}
-									columnVisibility={viewSettings.columnVisibility}
 									onready={() => {
 										if (tab.repoPath) tabs.repositories.viewReady(tab);
 									}}

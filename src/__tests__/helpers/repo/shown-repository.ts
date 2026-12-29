@@ -11,11 +11,11 @@ export class ShownRepository {
 
 	constructor(
 		private readonly host: RepositoryReadHost,
-		{ treeView, columnVisibility }: ViewSettings,
+		{ treeView }: ViewSettings,
 		repoPath = "/repo",
 	) {
 		this.#view = render(RepoView, {
-			props: repoViewProps({ repoPath, treeView, columnVisibility }),
+			props: repoViewProps({ repoPath, treeView }),
 			context: clockContext(),
 		});
 	}

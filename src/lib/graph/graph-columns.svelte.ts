@@ -16,7 +16,10 @@ import {
 	refFloor,
 	shaContentWidth,
 } from "./column-content.js";
-import type { ColumnVisibility } from "./column-visibility.js";
+import {
+	type ColumnVisibility,
+	columnVisibilityPreference,
+} from "./column-visibility.js";
 import {
 	type ColumnWidths,
 	DEFAULT_WIDTHS,
@@ -74,7 +77,6 @@ interface GraphColumnsView {
 	readonly laneCount: () => number;
 	/** 0 until the list is measured. */
 	readonly rowWidth: () => number;
-	readonly visibility: LoadedPreference<ColumnVisibility>;
 }
 
 export class GraphColumns {
@@ -86,6 +88,7 @@ export class GraphColumns {
 
 		return { ...floors, ref: Math.max(floors.ref, this.#content.refFloor) };
 	});
+	readonly #visibility: LoadedPreference<ColumnVisibility>;
 	readonly #chosen: LoadedPreference<WidthsByColumn>;
 	readonly #userWidths: WidthsByColumn = $derived.by(() => {
 		const widths: WidthsByColumn = {};
@@ -113,6 +116,11 @@ export class GraphColumns {
 
 	constructor(private readonly view: GraphColumnsView) {
 		const repository = view.repository();
+		this.#visibility = new LoadedPreference(
+			columnVisibilityPreference(repository),
+			"column visibility",
+		);
+		void this.#visibility.load();
 		this.#chosen = new LoadedPreference(
 			{
 				defaultValue: {},
@@ -130,20 +138,25 @@ export class GraphColumns {
 	}
 
 	get settled(): boolean {
-		return this.#chosen.settled;
+		return this.visibilitySettled && this.#chosen.settled;
+	}
+
+	/** Until then a column the user hid would show, and Diff would be counted. */
+	get visibilitySettled(): boolean {
+		return this.#visibility.settled;
 	}
 
 	get visible(): ColumnVisibility {
-		return this.view.visibility.value;
+		return this.#visibility.value;
 	}
 
 	toggle(column: SizedColumn) {
 		const shown = !this.visible[column];
-		this.view.visibility.changeWithoutSaving((columns) => ({
+		this.#visibility.changeWithoutSaving((columns) => ({
 			...columns,
 			[column]: shown,
 		}));
-		void this.view.visibility.save();
+		void this.#visibility.save();
 	}
 
 	get widths(): Readonly<ColumnWidths> {

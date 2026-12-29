@@ -233,6 +233,15 @@ repository, as a search engine summarized it, unconfirmed verbatim in doc-130). 
 save replaces only its own repository's key in one `prefs_set`, so two open
 repositories cannot overwrite each other's widths, and fits are never written.
 
+Which columns are shown is a choice of the same kind, kept per repository under
+`column_visibility:<repoPath>`. Until 2026-12-29 every repository shared one choice
+under the bare `column_visibility`. A repository without a choice of its own starts
+from that one, and nothing writes it any more. GitKraken's help page says it "saves
+column selections, widths, and order for each repository"
+(https://help.gitkraken.com/start-here/interface/), and Git Graph for VS Code keeps
+both per repository and starts a new one from a default
+(https://github.com/mhutchie/vscode-git-graph/blob/develop/web/main.ts).
+
 An older pref file may still hold `column_widths`, every column's number for every
 repository at once with fits included, and `resized_columns`, which of them the user
 chose. Nothing reads or writes those two keys, so each repository's columns fit until

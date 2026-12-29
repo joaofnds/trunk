@@ -26,7 +26,7 @@ import {
 	showOneLaneBeforeMessage,
 } from "../../__tests__/helpers/graph/opened-messages.js";
 import {
-	columnsHiding,
+	hideColumns,
 	observeListAt,
 } from "../../__tests__/helpers/graph-columns.js";
 import { graphOf } from "../../__tests__/helpers/graph-commits.js";
@@ -41,18 +41,17 @@ const LONG = "a".repeat(50);
 const SHORT = "b".repeat(20);
 
 let host: GraphHost;
-let columnVisibility: ReturnType<typeof columnsHiding>;
 
 beforeEach(() => {
 	host = GraphHost.untilTestEnds();
-	columnVisibility = columnsHiding("ref", "graph");
+	hideColumns(host, "ref", "graph");
 });
 
 describe(CommitGraph, () => {
 	describe("a sideways wheel over Message", () => {
 		it("moves every summary by the swipe, a stash's too", async () => {
 			host.seedCommits(commitsSaying([LONG, SHORT], { stashes: [SHORT] }));
-			const { container } = openGraph({ columnVisibility });
+			const { container } = openGraph();
 			await repliesShown();
 			layOutSummaries(container);
 
@@ -63,7 +62,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("stops where the longest cut summary on screen ends", async () => {
-			const graph = await openMessages(host, columnVisibility, SHORT, LONG);
+			const graph = await openMessages(host, SHORT, LONG);
 
 			wheelAt(graph, 50, { deltaX: 1000 });
 			await tick();
@@ -72,7 +71,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("stops where the summaries on screen end, whatever the rows off it hold", async () => {
-			const graph = await openMessages(host, columnVisibility, SHORT, LONG);
+			const graph = await openMessages(host, SHORT, LONG);
 			layOutSummaries(graph, { bottom: SUMMARY_ROW });
 
 			wheelAt(graph, 50, { deltaX: 1000 });
@@ -82,7 +81,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("pans from anywhere across a Message column wider than its floor", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			layOutSummaries(graph, { width: 400 });
 
 			wheelAt(graph, 350, { deltaX: 30 });
@@ -92,7 +91,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("pans from the first point of Message, which a hidden Graph does not claim", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, 0, { deltaX: 30 });
 			await tick();
@@ -101,8 +100,8 @@ describe(CommitGraph, () => {
 		});
 
 		it("pans with the Graph column shown before it", async () => {
-			columnVisibility = showOneLaneBeforeMessage(host);
-			const graph = await openMessages(host, columnVisibility, LONG);
+			showOneLaneBeforeMessage(host);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, ONE_LANE + 10, { deltaX: 30 });
 			await tick();
@@ -111,7 +110,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("leaves the summaries still under a swipe over the next column", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, MESSAGE_FLOOR + 5, { deltaX: 30 });
 			await tick();
@@ -120,7 +119,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("leaves the summaries still under a swipe more vertical than sideways", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, 50, { deltaX: 2, deltaY: 30 });
 			await tick();
@@ -132,7 +131,7 @@ describe(CommitGraph, () => {
 		// WebKit, whether or not a rule read it (docs/performance-patterns.md), so a pan
 		// writes to each summary's own text and nowhere else.
 		it("writes to nothing but the summaries' text as it pans", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG, SHORT);
+			const graph = await openMessages(host, LONG, SHORT);
 			const written = watchWrites(screen.getByRole("listbox"));
 
 			wheelAt(graph, 50, { deltaX: 30 });
@@ -145,7 +144,6 @@ describe(CommitGraph, () => {
 		it("leaves the row of uncommitted changes where it is", async () => {
 			host.seedCommits(commitsSaying([LONG]));
 			const { container } = openGraph({
-				columnVisibility,
 				wipCount: 1,
 				wip: new FakeWipRow({ summary: LONG }),
 			});
@@ -164,7 +162,7 @@ describe(CommitGraph, () => {
 
 	describe("once the pan has gone further than the summaries now run", () => {
 		it("pulls the summaries back as the list scrolls", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG, SHORT);
+			const graph = await openMessages(host, LONG, SHORT);
 			wheelAt(graph, 50, { deltaX: 1000 });
 			await tick();
 
@@ -177,7 +175,7 @@ describe(CommitGraph, () => {
 
 		it("pulls the summaries back as their rows widen", async () => {
 			const list = observeListAt(600);
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			wheelAt(graph, 50, { deltaX: 1000 });
 			await tick();
 
@@ -193,7 +191,7 @@ describe(CommitGraph, () => {
 				"refresh_commit_graph",
 				graphOf(commitsSaying([SHORT]), { revision: 2 }),
 			);
-			const { container, changes } = openGraph({ columnVisibility });
+			const { container, changes } = openGraph();
 			await repliesShown();
 			layOutSummaries(container);
 			wheelAt(container, 50, { deltaX: 1000 });
@@ -210,7 +208,7 @@ describe(CommitGraph, () => {
 
 	describe("when the table scrolls sideways too", () => {
 		it("takes the gesture while the summaries pan", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			scrollTableSideways(graph);
 
 			const event = wheelAt(graph, 50, { deltaX: 30 });
@@ -219,7 +217,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("hands the gesture on to the table once the summaries reach their end", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			scrollTableSideways(graph);
 			wheelAt(graph, 50, { deltaX: 1000 });
 			await tick();
@@ -230,7 +228,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("hands a swipe back toward the start on to the table while the summaries are at their start", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			scrollTableSideways(graph);
 
 			const event = wheelAt(graph, 50, { deltaX: -10 });
@@ -239,7 +237,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("leaves the gesture to the table when every summary on screen fits", async () => {
-			const graph = await openMessages(host, columnVisibility, SHORT);
+			const graph = await openMessages(host, SHORT);
 			layOutSummaries(graph, { shown: 200 });
 			scrollTableSideways(graph);
 
@@ -259,7 +257,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("appears as the summaries pan", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, 50, { deltaX: 30 });
 
@@ -267,7 +265,7 @@ describe(CommitGraph, () => {
 		});
 
 		it("moves the summaries to their end when it is dragged past its own", async () => {
-			const graph = await openMessages(host, columnVisibility, LONG);
+			const graph = await openMessages(host, LONG);
 			wheelAt(graph, 50, { deltaX: 30 });
 
 			dragThumbPastItsEnd();
@@ -277,8 +275,8 @@ describe(CommitGraph, () => {
 		});
 
 		it("lies under the Message column", async () => {
-			columnVisibility = showOneLaneBeforeMessage(host);
-			const graph = await openMessages(host, columnVisibility, LONG);
+			showOneLaneBeforeMessage(host);
+			const graph = await openMessages(host, LONG);
 
 			wheelAt(graph, ONE_LANE + 10, { deltaX: 1000 });
 

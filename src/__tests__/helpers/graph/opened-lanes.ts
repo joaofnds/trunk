@@ -2,7 +2,7 @@ import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
 } from "../../../lib/graph/graph-constants.js";
-import { columnsHiding } from "../graph-columns.js";
+import { hideColumns } from "../graph-columns.js";
 import { graphOf, TWO_COMMITS } from "../graph-commits.js";
 import { GRAPH_LANES } from "../graph-layers.js";
 import { openGraph } from "../open-graph.js";
@@ -22,10 +22,8 @@ export async function openLanes(
 		graphOf(TWO_COMMITS, { max_columns: lanes }),
 	);
 	new StoredColumnWidths(host).set({ graph: ONE_LANE, ...widths });
-	const { container } = openGraph({
-		columnVisibility:
-			widths.ref === undefined ? columnsHiding("ref") : columnsHiding(),
-	});
+	if (widths.ref === undefined) hideColumns(host, "ref");
+	const { container } = openGraph();
 	await repliesShown();
 
 	return container;

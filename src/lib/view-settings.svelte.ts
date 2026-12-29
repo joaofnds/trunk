@@ -1,6 +1,5 @@
 import { contentModePreference } from "./diff/diff-mode-preferences.js";
 import { DiffPreferences } from "./diff/diff-preferences.svelte.js";
-import { columnVisibilityPreference } from "./graph/column-visibility.js";
 import { loadFonts } from "./settings/font-settings.js";
 import { LoadedPreference } from "./settings/loaded-preference.svelte.js";
 import { preference } from "./settings/preferences.js";
@@ -25,10 +24,6 @@ export class ViewSettings {
 	readonly treeView = new LoadedPreference(
 		treeViewPreference,
 		"the file view setting",
-	);
-	readonly columnVisibility = new LoadedPreference(
-		columnVisibilityPreference,
-		"column visibility",
 	);
 	readonly hiddenFolders = new LoadedPreference(
 		hiddenFoldersPreference,
@@ -55,7 +50,6 @@ export class ViewSettings {
 			loadFonts(),
 			this.contentMode.load(),
 			this.treeView.load(),
-			this.columnVisibility.load(),
 			this.hiddenFolders.load(),
 			this.machineGrouping.load(),
 		]);

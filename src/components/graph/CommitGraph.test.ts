@@ -11,7 +11,7 @@ import {
 	openUncommittedRow,
 	pressOnList,
 } from "../../__tests__/helpers/graph/opened-rows.js";
-import { columnsHiding } from "../../__tests__/helpers/graph-columns.js";
+import { hideColumns } from "../../__tests__/helpers/graph-columns.js";
 import {
 	MAIN_TIP,
 	TWO_COMMITS,
@@ -226,9 +226,8 @@ describe(CommitGraph, () => {
 		});
 
 		it("are not drawn while the Graph column is hidden", async () => {
-			const { container } = openGraph({
-				columnVisibility: columnsHiding("graph"),
-			});
+			hideColumns(host, "graph");
+			const { container } = openGraph();
 			await screen.findByText("first commit");
 			await repliesShown();
 
