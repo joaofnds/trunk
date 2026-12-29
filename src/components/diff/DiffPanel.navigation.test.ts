@@ -401,6 +401,27 @@ describe(DiffPanel, () => {
 				).toHaveTextContent("1 / 1");
 			});
 
+			it("offers no step back at the top of a file whose second line changed", async () => {
+				await showWholeFile(
+					host,
+					"inline",
+					changedFile([
+						hunkWith("@@ -1,2 +1,3 @@", [
+							unchanged("one", 1),
+							added("two", 2),
+							unchanged("three", 2, 3),
+						]),
+					]),
+				);
+
+				expect(
+					screen.getByRole("status", { name: "Change" }),
+				).toHaveTextContent("1 / 1");
+				expect(
+					screen.getByRole("button", { name: "Previous change" }),
+				).toBeDisabled();
+			});
+
 			it("steps to a change with fewer than three lines since the last one", async () => {
 				const { container } = await showWholeFile(
 					host,

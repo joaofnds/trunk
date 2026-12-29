@@ -1,4 +1,5 @@
 import type { ThreadId } from "../command-replies.js";
+import { itemAt } from "../item-at.js";
 import { partitionPoint } from "../partition-point.js";
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 import type { HunkLine, ReadingLine, ThreadStart } from "./diff-row-lookup.js";
@@ -43,17 +44,23 @@ export function adjacentStop(
 	direction: 1 | -1,
 	last: StopJump | null,
 ): number {
-	const position = stopPosition(stops, top, last);
+	const position = stopPosition(stops, { from: top, to: top }, last);
 	return direction === 1 ? position.next : position.previous;
+}
+
+/** A jump to any stop within it leaves the view where it is. */
+interface Here {
+	readonly from: number;
+	readonly to: number;
 }
 
 export function stopPosition(
 	stops: readonly number[],
-	top: number,
+	here: Here,
 	last: StopJump | null,
 ): StopPosition {
 	const total = stops.length;
-	if (last !== null && last.top === top && last.ordinal < total) {
+	if (last !== null && last.top === here.to && last.ordinal < total) {
 		const current = last.ordinal + 1;
 		return {
 			current,
@@ -64,10 +71,10 @@ export function stopPosition(
 	}
 
 	// Scrolling updates the toolbar every frame, even on a file with thousands of stops.
-	const current = partitionPoint(stops, (stop) => stop <= top);
+	const current = partitionPoint(stops, (stop) => stop <= here.to);
 
 	let previous = current - 1;
-	while (previous >= 0 && stops[previous] === top) previous--;
+	while (previous >= 0 && itemAt(stops, previous) >= here.from) previous--;
 
 	return { current, total, previous, next: current < total ? current : -1 };
 }

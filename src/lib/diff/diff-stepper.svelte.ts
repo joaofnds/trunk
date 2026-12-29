@@ -103,10 +103,9 @@ export class DiffStepper {
 			jump.list === list &&
 			jump.scrollRevision === list.verticalScrollRevision();
 
-		return stopPosition(
-			this.#steps,
-			list.indexBelowTop(this.#above),
-			stillThere ? jump : null,
-		);
+		const to = list.indexBelowTop(this.#above);
+		const from = list.topIndex() === 0 ? 0 : to;
+
+		return stopPosition(this.#steps, { from, to }, stillThere ? jump : null);
 	}
 }
