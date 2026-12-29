@@ -19,7 +19,7 @@ fn the_sidebar_lists_branches_under_a_counted_heading_with_head_marked() {
 fn a_branch_of_no_remote_is_listed_under_unknown() {
     let refs = Refs {
         remote: vec![RemoteTrackingBranch {
-            name: "standalone".to_owned(),
+            short_name: "standalone".to_owned(),
             remote: None,
             tip: None,
         }],

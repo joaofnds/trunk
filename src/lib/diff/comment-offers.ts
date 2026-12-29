@@ -14,8 +14,7 @@ export interface CommentOffers {
 }
 
 interface CommentedDiff {
-	/** False where the review keeps no comment on this diff. */
-	readonly taken: boolean;
+	readonly reviewTakesComments: boolean;
 	readonly merge: boolean;
 	readonly shown: Pick<ShownDiff, "kind" | "path" | "byteEscaped">;
 }
@@ -36,11 +35,11 @@ const NONE: CommentOffer = { kind: "none" };
 const OPEN: CommentOffer = { kind: "open" };
 
 export function commentOffers({
-	taken,
+	reviewTakesComments,
 	merge,
 	shown,
 }: CommentedDiff): CommentOffers {
-	if (!taken || shown.path === null) {
+	if (!reviewTakesComments || shown.path === null) {
 		return { file: NONE, hunk: NONE, fullFile: NONE };
 	}
 

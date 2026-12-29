@@ -20,8 +20,7 @@ enum Progress {
 }
 
 impl RefReconciliations {
-    /// False while another caller reconciles `repo`.
-    pub(super) fn begin(&self, repo: &RepoPath) -> bool {
+    pub(super) fn begin_unless_running(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if let Some(progress) = running.get_mut(repo) {
             *progress = Progress::Outdated;
@@ -41,8 +40,7 @@ impl RefReconciliations {
             .insert(repo.clone(), Progress::Running);
     }
 
-    /// False when another ref change came meanwhile.
-    fn finish(&self, repo: &RepoPath) -> bool {
+    fn finish_unless_outdated(&self, repo: &RepoPath) -> bool {
         let mut running = self.0.lock().unwrap();
         if running.get(repo) == Some(&Progress::Outdated) {
             return false;
@@ -70,7 +68,7 @@ impl<R: Runtime> RefReconciliation<R> {
             self.reconciliations.read_refs_now(&self.repo);
             self.reconcile().await;
 
-            if self.reconciliations.finish(&self.repo) {
+            if self.reconciliations.finish_unless_outdated(&self.repo) {
                 break;
             }
         }

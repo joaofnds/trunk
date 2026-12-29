@@ -43,8 +43,8 @@ pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &s
 fn repositories_of(root: &Path, side: &str) -> Vec<String> {
     let remotes = match std::fs::read_dir(root.join(format!("{side}.remotes"))) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![side.to_owned()],
-        Err(e) => panic!("list {side}.remotes: {e}"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return vec![side.to_owned()],
+        Err(error) => panic!("list {side}.remotes: {error}"),
     };
 
     let mut bare: Vec<String> = remotes

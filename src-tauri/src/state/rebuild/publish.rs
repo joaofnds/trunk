@@ -51,7 +51,7 @@ impl GraphRebuild<'_> {
         let mut cache = self.cache.graphs.lock().unwrap();
         cache.require_latest(path, ticket)?;
         let shown = cache.published(path);
-        let refs = refs.or_else(|| shown?.checked_refs().cloned());
+        let refs = refs.or_else(|| shown?.current_refs().cloned());
         let publication = cache.publish(path, ticket, snapshot, refs)?;
         drop(cache);
         visibility.insert(path.to_owned(), publication.graph.visibility().clone());

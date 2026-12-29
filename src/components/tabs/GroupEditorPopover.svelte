@@ -11,7 +11,7 @@ interface Props {
 	group: TabGroup;
 	elements: StripElements;
 	/** Changes whenever the group's chip may stand elsewhere than it did. */
-	layout: string;
+	chipPlaceKey: string;
 	onrename: (name: string) => void;
 	onrecolor: (color: LaneColor) => void;
 	canMove: (step: TabStep) => boolean;
@@ -24,7 +24,7 @@ interface Props {
 const {
 	group,
 	elements,
-	layout,
+	chipPlaceKey,
 	onrename,
 	onrecolor,
 	canMove,
@@ -41,7 +41,7 @@ function holdsFocus(): boolean {
 }
 
 function chip(): HTMLElement | null {
-	void layout;
+	void chipPlaceKey;
 
 	return elements.chip(group.id);
 }

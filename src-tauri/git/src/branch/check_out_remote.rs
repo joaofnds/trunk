@@ -41,7 +41,7 @@ pub fn check_out_remote(
         };
         let upstream = vec![
             ("remote".to_owned(), tracking.remote.0),
-            ("merge".to_owned(), tracking.merge),
+            ("merge".to_owned(), tracking.ref_on_remote),
         ];
         // The upstream goes first: once the branch exists, trying again checks it out as
         // it is, and nothing would ever set its upstream.
@@ -58,8 +58,7 @@ pub fn check_out_remote(
 struct Tracking {
     remote: RemoteName,
     name: BranchName,
-    /// The branch on the remote, which a renaming refspec makes differ from `name`.
-    merge: String,
+    ref_on_remote: String,
 }
 
 impl Tracking {
@@ -75,7 +74,7 @@ impl Tracking {
                     format!("No fetch refspec of '{remote}' writes '{remote_ref}'"),
                 )
             })?;
-        let merge = spec.rtransform(spelled)?.as_str()?.to_owned();
+        let ref_on_remote = spec.rtransform(spelled)?.as_str()?.to_owned();
         let name = spec
             .dst()?
             .split_once('*')
@@ -92,7 +91,7 @@ impl Tracking {
         Ok(Self {
             remote,
             name,
-            merge,
+            ref_on_remote,
         })
     }
 }

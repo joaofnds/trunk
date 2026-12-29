@@ -27,7 +27,7 @@ const fillsHow = $derived.by(() => {
 });
 </script>
 
-{#snippet message()}
+{#snippet messageIcon()}
 	<MessageSquare size={16} />
 {/snippet}
 
@@ -70,7 +70,7 @@ const fillsHow = $derived.by(() => {
 		{/snippet}
 	</EmptyState>
 {:else if !review}
-	<EmptyState title="No review is active" icon={message}>
+	<EmptyState title="No review is active" icon={messageIcon}>
 		<p>
 			Your next comment starts a new review. Pick one from the list to read it.
 		</p>
@@ -81,7 +81,7 @@ const fillsHow = $derived.by(() => {
 		title={active
 			? "This review is active and empty"
 			: "No comments in this review"}
-		icon={message}
+		icon={messageIcon}
 	>
 		<p>
 			{fillsHow}

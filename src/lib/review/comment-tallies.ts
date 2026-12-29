@@ -19,8 +19,8 @@ export interface CommentTallies {
 	readonly byCurrentFile: TallyMap;
 }
 
-export function commitOidForComment(c: Thread): string | null {
-	return c.anchor === null ? c.commit_oid : c.anchor.commit_oid;
+export function commitOidOf(thread: Thread): string | null {
+	return thread.anchor === null ? thread.commit_oid : thread.anchor.commit_oid;
 }
 
 export function fileTallyKey({
@@ -34,7 +34,7 @@ export function fileTallyKey({
 }
 
 export function buildCommentTallies(
-	comments: readonly Thread[],
+	threads: readonly Thread[],
 	snapshots: ReviewSnapshots,
 	filter: ReviewFilter,
 ): CommentTallies {
@@ -43,14 +43,14 @@ export function buildCommentTallies(
 	const byFile = new Map<string, ReviewTally>();
 	const byCurrentFile = new Map<string, ReviewTally>();
 
-	for (const comment of comments) {
-		const tone = badgeToneForThread(comment, filter);
+	for (const thread of threads) {
+		const tone = badgeToneForThread(thread, filter);
 		if (tone === null) continue;
 
-		const { anchor, content_pin } = comment;
+		const { anchor, content_pin } = thread;
 		if (content_pin) count(byCurrentFile, content_pin.file_path, tone);
 
-		const oid = commitOidForComment(comment);
+		const oid = commitOidOf(thread);
 		if (oid === null) continue;
 
 		count(byCommit, oid, tone);

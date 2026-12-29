@@ -25,11 +25,11 @@ impl<'a> WorkingTreeEdit<'a> {
         let mut file = open_regular_file(&directory, &path).map_err(changed_when_gone)?;
         let permissions = file
             .metadata()
-            .map_err(|e| io_error(input, e))?
+            .map_err(|error| io_error(input, error))?
             .permissions();
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes)
-            .map_err(|e| io_error(input, e))?;
+            .map_err(|error| io_error(input, error))?;
 
         Ok(Self {
             directory,
@@ -60,22 +60,26 @@ impl<'a> WorkingTreeEdit<'a> {
         let mut file = self.open_to_write()?;
         let mut current = Vec::new();
         file.read_to_end(&mut current)
-            .map_err(|e| io_error(self.path.input, e))?;
+            .map_err(|error| io_error(self.path.input, error))?;
         if current != self.bytes {
-            return Err(Self::changed());
+            return Err(Self::conflict_changed());
         }
 
-        write_over(&mut file, bytes).map_err(|refused| {
-            let message = match write_over(&mut file, &self.bytes) {
-                Ok(()) => refused.to_string(),
-                Err(_) => format!(
-                    "{} may now be incomplete, because writing it stopped partway: {refused}",
-                    self.path.input
-                ),
-            };
+        let Err(refused) = write_over(&mut file, bytes) else {
+            return Ok(());
+        };
 
-            TrunkError::new(Code::WriteError, message)
-        })
+        let restored = write_over(&mut file, &self.bytes);
+        let message = if restored.is_ok() {
+            refused.to_string()
+        } else {
+            format!(
+                "{} may now be incomplete, because writing it stopped partway: {refused}",
+                self.path.input
+            )
+        };
+
+        Err(TrunkError::new(Code::WriteError, message))
     }
 
     fn open_to_write(&self) -> Result<File, TrunkError> {
@@ -86,7 +90,7 @@ impl<'a> WorkingTreeEdit<'a> {
     }
 
     #[must_use]
-    pub fn changed() -> TrunkError {
+    pub fn conflict_changed() -> TrunkError {
         TrunkError::new(
             Code::ConflictChanged,
             "The conflict changed after it was read",
@@ -96,7 +100,7 @@ impl<'a> WorkingTreeEdit<'a> {
 
 fn changed_when_gone(error: TrunkError) -> TrunkError {
     if error.code == Code::NotFound {
-        WorkingTreeEdit::changed()
+        WorkingTreeEdit::conflict_changed()
     } else {
         error
     }

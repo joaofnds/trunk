@@ -89,11 +89,11 @@ class KeptPane implements SidePane {
 	}
 
 	resize(width: number): void {
-		this.settings.width.change(() => width);
+		this.settings.width.changeWithoutSaving(() => width);
 	}
 
 	keepWidth(): void {
-		void this.settings.width.keep();
+		void this.settings.width.save();
 	}
 
 	collapse(collapsed: boolean): void {

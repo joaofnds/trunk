@@ -86,7 +86,7 @@ fn remote_branch_info(branch: &RemoteTrackingBranch) -> RemoteBranchInfo {
     let (remote, name_in_remote) = branch.remote_and_name();
 
     RemoteBranchInfo {
-        name: branch.name.clone(),
+        name: branch.short_name.clone(),
         remote: remote.map(str::to_owned),
         name_in_remote: name_in_remote.to_owned(),
     }
@@ -94,7 +94,7 @@ fn remote_branch_info(branch: &RemoteTrackingBranch) -> RemoteBranchInfo {
 
 fn tag_label(tag: Tag) -> RefLabel {
     RefLabel {
-        name: tag.name,
+        name: tag.ref_name,
         short_name: tag.short_name,
         ref_type: RefType::Tag,
         is_head: false,

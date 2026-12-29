@@ -24,8 +24,7 @@ interface Props extends HTMLAttributes<HTMLElement> {
 	searchQuery: string;
 	virtualized: boolean;
 	keysActOn: KeysActOn;
-	/** Its heading names the range of lines the card is joined to. */
-	ranged: boolean;
+	headingNamesRange: boolean;
 	heading: Snippet;
 	excerpt?: Snippet;
 }
@@ -38,7 +37,7 @@ const {
 	searchQuery,
 	virtualized,
 	keysActOn,
-	ranged,
+	headingNamesRange,
 	heading,
 	excerpt,
 	class: className,
@@ -72,7 +71,7 @@ export function focusReply() {
 		className,
 	]}
 	data-thread-id={thread.id}
-	data-range-card={ranged ? "" : undefined}
+	data-range-card={headingNamesRange ? "" : undefined}
 	tabindex="-1"
 	class:comment-card-resolved={isSettled(thread.state)}
 	class:comment-card-open={!collapsed}
@@ -80,11 +79,11 @@ export function focusReply() {
 >
 	<header
 		class="comment-card-header flex min-h-control min-w-0 bg-comment-card-header-bg"
-		data-thread-heading={ranged ? "" : undefined}
+		data-thread-heading={headingNamesRange ? "" : undefined}
 	>
 		<FoldBar
 			noun="thread"
-			inset={ranged ? "range" : "thread"}
+			inset={headingNamesRange ? "range" : "thread"}
 			{collapsed}
 			ontoggle={toggleFold}
 		>

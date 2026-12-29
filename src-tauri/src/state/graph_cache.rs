@@ -18,8 +18,7 @@ pub struct GraphCache {
 #[derive(Clone, Debug)]
 struct RepositoryGraph {
     session: SessionId,
-    /// The newest write begun, which an older one gives way to.
-    generation: u64,
+    newest_write: u64,
     input_epoch: u64,
     published: Option<PublishedGraph>,
 }
@@ -30,13 +29,12 @@ pub(super) struct PublishedGraph {
     pub(super) revision: GraphRevision,
     /// The refs the graph was captured from, when they held still for the capture.
     refs: Option<RefState>,
-    /// Whether the watcher has reported nothing since `refs` were read.
-    pub(super) checked: bool,
+    pub(super) is_current: bool,
 }
 
 impl PublishedGraph {
-    pub(super) fn checked_refs(&self) -> Option<&RefState> {
-        self.refs.as_ref().filter(|_| self.checked)
+    pub(super) fn current_refs(&self) -> Option<&RefState> {
+        self.refs.as_ref().filter(|_| self.is_current)
     }
 
     pub(super) const fn captured_refs(&self) -> Option<&RefState> {
@@ -103,7 +101,7 @@ impl GraphCache {
         ticket: GraphTicket,
     ) -> Result<(), TrunkError> {
         self.require_session(path, ticket.session)?;
-        if self.repositories[path].generation == ticket.generation {
+        if self.repositories[path].newest_write == ticket.generation {
             Ok(())
         } else {
             Err(superseded())
@@ -131,7 +129,7 @@ impl GraphCache {
         self.sequence += 1;
         let generation = self.sequence;
         let open = self.opening(path);
-        open.generation = generation;
+        open.newest_write = generation;
 
         Ok(GraphTicket {
             session: open.session,
@@ -149,7 +147,7 @@ impl GraphCache {
         self.sequence += 1;
         open.input_epoch = self.sequence;
         if let Some(published) = &mut open.published {
-            published.checked = false;
+            published.is_current = false;
         }
     }
 
@@ -193,7 +191,7 @@ impl GraphCache {
         };
         let published = published.expect("an unchanged graph is one already published");
         published.refs = refs;
-        published.checked |= checked;
+        published.is_current |= checked;
 
         Ok(Publication {
             graph: published.graph.clone(),
@@ -208,7 +206,7 @@ impl GraphCache {
     ) -> Result<GraphSnapshot, TrunkError> {
         self.require_session(path, ticket.session)?;
         if let Some(published) = &mut self.opening(path).published {
-            published.checked = false;
+            published.is_current = false;
         }
         if ticket.require_fresh {
             return Err(TrunkError::new(
@@ -229,13 +227,13 @@ impl GraphCache {
         self.sequence += 1;
         let generation = self.sequence;
         let open = self.opening(path);
-        open.generation = generation;
+        open.newest_write = generation;
 
         open.published.insert(PublishedGraph {
             graph,
             revision: GraphRevision(generation),
             refs: None,
-            checked: false,
+            is_current: false,
         })
     }
 
@@ -253,7 +251,7 @@ impl GraphCache {
             *sequence += 1;
             RepositoryGraph {
                 session: SessionId(*sequence),
-                generation: *sequence,
+                newest_write: *sequence,
                 input_epoch: 0,
                 published: None,
             }

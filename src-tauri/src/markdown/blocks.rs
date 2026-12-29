@@ -16,10 +16,7 @@ pub(super) struct Block {
 }
 
 pub(super) enum Content {
-    /// The HTML is unsanitized, for the word merge to read.
-    Whole {
-        raw_html: String,
-    },
+    Whole { unsanitized_html: String },
     Leaves(Container),
     Code(Code),
 }
@@ -36,11 +33,9 @@ pub(super) struct Leaf {
     pub(super) signature: String,
     pub(super) sourcepos: String,
     pub(super) tag: &'static str,
-    /// The number an item of an ordered list shows.
-    pub(super) number: Option<usize>,
+    pub(super) list_number: Option<usize>,
     pub(super) is_table_header: bool,
-    /// Unsanitized, for the word merge to read.
-    pub(super) raw_html: String,
+    pub(super) unsanitized_html: String,
     pub(super) start_line: u32,
     pub(super) end_line: u32,
 }
@@ -81,8 +76,8 @@ impl Source<'_> {
         let span = node.data.borrow().sourcepos;
         let last = span.end.line.min(self.lines.len());
         let source = self.lines[span.start.line - 1..last].join("\n");
-        let raw_html = format_node(node, &self.plain);
-        let rendered = Markup::sanitized(&raw_html);
+        let unsanitized_html = format_node(node, &self.plain);
+        let rendered = Markup::sanitized(&unsanitized_html);
         let (html, content) = if shows_nothing(&rendered) && !source.trim().is_empty() {
             let code = Code {
                 language: is_html(node).then(|| "html".to_owned()),
@@ -90,7 +85,7 @@ impl Source<'_> {
             };
             (render_code(&code), Content::Code(code))
         } else {
-            (rendered, self.content(node, raw_html))
+            (rendered, self.content(node, unsanitized_html))
         };
 
         Block {
@@ -103,7 +98,7 @@ impl Source<'_> {
         }
     }
 
-    fn content<'n>(&self, node: &'n AstNode<'n>, raw_html: String) -> Content {
+    fn content<'n>(&self, node: &'n AstNode<'n>, unsanitized_html: String) -> Content {
         if let NodeValue::CodeBlock(code) = &node.data.borrow().value {
             return Content::Code(Code {
                 language: code.info.split_whitespace().next().map(str::to_owned),
@@ -112,7 +107,7 @@ impl Source<'_> {
         }
 
         let Some(parent) = leaf_parent(node) else {
-            return Content::Whole { raw_html };
+            return Content::Whole { unsanitized_html };
         };
 
         let first = first_number(parent);
@@ -122,7 +117,7 @@ impl Source<'_> {
                 .children()
                 .enumerate()
                 .map(|(index, child)| Leaf {
-                    number: first.map(|first| first + index),
+                    list_number: first.map(|first| first + index),
                     ..self.leaf(child)
                 })
                 .collect(),
@@ -137,9 +132,9 @@ impl Source<'_> {
             signature: signature(node),
             sourcepos: span.to_string(),
             tag: leaf_tag(node),
-            number: None,
+            list_number: None,
             is_table_header: matches!(node.data.borrow().value, NodeValue::TableRow(true)),
-            raw_html: without_table_section(&format_node(node, &self.plain)).to_owned(),
+            unsanitized_html: without_table_section(&format_node(node, &self.plain)).to_owned(),
             start_line: line_number(span.start.line),
             end_line: line_number(span.end.line),
         }

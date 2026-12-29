@@ -128,7 +128,7 @@ function transitionDuration(slot: Slot): number {
 	}
 
 	// Opening a group can also retire the selected member of another folded group.
-	if (folds.requested !== null) return folds.requested;
+	if (folds.requestedDuration !== null) return folds.requestedDuration;
 
 	if (slot.tab.fallback || strip.tabs.length < 2) return 0;
 
@@ -359,7 +359,7 @@ function isRestingTab(slot: Slot | undefined): boolean {
 		<GroupEditorPopover
 			group={edited}
 			{elements}
-			{layout}
+			chipPlaceKey={layout}
 			onrename={(name) =>
 				tabs.arrange(renameGroup(strip, { groupId: id, name }))}
 			onrecolor={(color) => tabs.arrange(recolorGroup(strip, id, color))}

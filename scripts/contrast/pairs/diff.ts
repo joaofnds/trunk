@@ -201,7 +201,9 @@ const BLAME: Section = {
 				aa(`${part} while another author is pointed at`, {
 					ink,
 					on: [SURFACE],
-					opacity: blame.rule(".passed-by .blame-label").valueOf("opacity"),
+					opacityToken: blame
+						.rule(".passed-by .blame-label")
+						.valueOf("opacity"),
 				}),
 			),
 		),

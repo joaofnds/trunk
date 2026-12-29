@@ -157,8 +157,8 @@ impl SettingsEdit {
                         .try_for_each(|value| self.config.set_multivar(key, "^$", value))
                 }),
             };
-            if let Err(e) = undone {
-                stuck.get_or_insert(e);
+            if let Err(error) = undone {
+                stuck.get_or_insert(error);
             }
         }
 

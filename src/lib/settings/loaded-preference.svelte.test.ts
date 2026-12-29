@@ -60,11 +60,11 @@ describe(LoadedPreference, () => {
 	it("saves a change only once it is kept", async () => {
 		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
 		await zoom.load();
-		zoom.change((level) => level + 1);
+		zoom.changeWithoutSaving((level) => level + 1);
 		await nextTurn();
 		const savedBefore = preferences.saved.get("zoom_level");
 
-		await zoom.keep();
+		await zoom.save();
 
 		expect([savedBefore, preferences.saved.get("zoom_level")]).toEqual([
 			undefined,
@@ -77,7 +77,7 @@ describe(LoadedPreference, () => {
 		const widths = new LoadedPreference(columnWidths, "the columns");
 		const loaded = widths.load();
 
-		widths.change((current) => ({ ...current, author: 140 }));
+		widths.changeWithoutSaving((current) => ({ ...current, author: 140 }));
 		await loaded;
 
 		expect(widths.value).toEqual({ sha: 100, author: 140 });
@@ -87,7 +87,7 @@ describe(LoadedPreference, () => {
 		const zoom = new LoadedPreference(zoomLevel, "the zoom level");
 		await zoom.load();
 
-		await zoom.keep();
+		await zoom.save();
 
 		expect(preferences.calls.map(({ command }) => command)).toEqual([
 			"prefs_get",
@@ -100,7 +100,7 @@ describe(LoadedPreference, () => {
 		await zoom.load();
 		preferences.failNextWriteTo("zoom_level");
 
-		await zoom.keep();
+		await zoom.save();
 
 		expect(errorsShown()).toEqual(["Could not save the zoom level: disk full"]);
 	});
@@ -140,9 +140,9 @@ describe(LoadedPreference, () => {
 			preferences.failNextRead();
 			const widths = new LoadedPreference(columnWidths, "the columns");
 			await widths.load();
-			widths.change((current) => ({ ...current, author: 140 }));
+			widths.changeWithoutSaving((current) => ({ ...current, author: 140 }));
 
-			await widths.keep();
+			await widths.save();
 
 			expect(preferences.saved.get("column_widths")).toEqual({
 				sha: 100,
@@ -155,10 +155,10 @@ describe(LoadedPreference, () => {
 			preferences.failNextRead();
 			const widths = new LoadedPreference(columnWidths, "the columns");
 			await widths.load();
-			widths.change((current) => ({ ...current, author: 140 }));
+			widths.changeWithoutSaving((current) => ({ ...current, author: 140 }));
 			preferences.failNextRead();
 
-			await widths.keep();
+			await widths.save();
 
 			expect(preferences.written).toEqual([]);
 			expect(errorsShown()).toContain("Could not save the columns");

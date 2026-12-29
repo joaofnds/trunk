@@ -12,7 +12,7 @@ pub(crate) async fn perf_reset(activity: crate::activity::Activity) -> Result<St
         .run_blocking(|| {
             let path = perf_samples::path();
             perf_samples::start_over(&path)
-                .map_err(|e| TrunkError::new(Code::Samples, e.to_string()))?;
+                .map_err(|error| TrunkError::new(Code::Samples, error.to_string()))?;
 
             Ok(path.to_string_lossy().into_owned())
         })

@@ -51,7 +51,7 @@ export async function popStash(
 		showToast(
 			"Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.",
 			"error",
-			{ repository: repoPath },
+			{ repositoryPath: repoPath },
 		);
 		return;
 	}
@@ -75,7 +75,7 @@ export async function popLatestStash(repoPath: string): Promise<void> {
 		const stashes = await safeInvoke("list_stashes", { path: repoPath });
 		const latest = stashes.at(0);
 		if (latest) await popStash(repoPath, { oid: latest.oid });
-		else showToast("No stash to pop", "error", { repository: repoPath });
+		else showToast("No stash to pop", "error", { repositoryPath: repoPath });
 	} catch (error) {
 		reportErrorToast(error, "Could not read the stashes");
 	} finally {
@@ -99,7 +99,7 @@ export async function applyStash(
 		showToast(
 			"Stash applied with conflicts. Resolve conflicts before continuing",
 			"error",
-			{ repository: repoPath },
+			{ repositoryPath: repoPath },
 		);
 		return;
 	}

@@ -106,7 +106,7 @@ export class RebaseColumns {
 	step(column: Column, delta: number): void {
 		const before = this.width(column);
 		this.#resize(column, before - delta);
-		if (this.width(column) !== before) void this.#widths.keep();
+		if (this.width(column) !== before) void this.#widths.save();
 	}
 
 	drag(column: Column, press: MouseEvent): void {
@@ -114,7 +114,7 @@ export class RebaseColumns {
 		followDrag(
 			press,
 			({ clientX }) => this.#resize(column, from + press.clientX - clientX),
-			() => void this.#widths.keep(),
+			() => void this.#widths.save(),
 		);
 	}
 
@@ -132,16 +132,19 @@ export class RebaseColumns {
 	}
 
 	#toggle(column: Column): void {
-		this.#visibility.change((visibility) => ({
+		this.#visibility.changeWithoutSaving((visibility) => ({
 			...visibility,
 			[column]: !visibility[column],
 		}));
-		void this.#visibility.keep();
+		void this.#visibility.save();
 	}
 
 	#resize(column: Column, to: number): void {
 		const width = Math.max(this.floor(column), Math.min(WIDEST[column], to));
-		this.#widths.change((widths) => ({ ...widths, [column]: width }));
+		this.#widths.changeWithoutSaving((widths) => ({
+			...widths,
+			[column]: width,
+		}));
 	}
 }
 

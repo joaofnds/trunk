@@ -1,7 +1,6 @@
 export interface MarkedPath {
 	readonly text: string;
-	/** The letters a filter matched. */
-	readonly positions: readonly number[];
+	readonly matchedPositions: readonly number[];
 }
 
 export interface ShownPath {
@@ -9,11 +8,10 @@ export interface ShownPath {
 	readonly dropped: string;
 	readonly kept: string;
 	/** Counted from the start of the whole path, its dropped folders included. */
-	readonly positions: readonly number[];
+	readonly matchedPositions: readonly number[];
 }
 
-/** What stands in for the folders a path has dropped. */
-export const DROPPED_FOLDERS = "…/";
+export const DROPPED_FOLDERS_MARK = "…/";
 
 /** A path keeps its last part whatever the room. */
 export function dropFolders(
@@ -21,10 +19,10 @@ export function dropFolders(
 	room: number,
 	widthOf: (text: string) => number,
 ): readonly ShownPath[] {
-	let shown = paths.map(({ text, positions }) => ({
+	let shown = paths.map(({ text, matchedPositions }) => ({
 		dropped: "",
 		kept: text,
-		positions,
+		matchedPositions,
 		width: widthOf(text),
 	}));
 
@@ -40,16 +38,16 @@ export function dropFolders(
 		const shorter = {
 			dropped: widest.dropped + folder,
 			kept,
-			positions: widest.positions,
-			width: widthOf(DROPPED_FOLDERS + kept),
+			matchedPositions: widest.matchedPositions,
+			width: widthOf(DROPPED_FOLDERS_MARK + kept),
 		};
 		shown = shown.map((path) => (path === widest ? shorter : path));
 	}
 
-	return shown.map(({ dropped, kept, positions }) => ({
+	return shown.map(({ dropped, kept, matchedPositions }) => ({
 		dropped,
 		kept,
-		positions,
+		matchedPositions,
 	}));
 }
 

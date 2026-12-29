@@ -206,5 +206,5 @@ function sameRun(previous: RowCredit, next: RowCredit): boolean {
 function creditKey(credit: RowCredit): string {
 	if (credit.kind === "refused") return `refused:${credit.reason}`;
 
-	return credit.change.commit ?? credit.change.change;
+	return credit.change.commit ?? credit.change.kind;
 }

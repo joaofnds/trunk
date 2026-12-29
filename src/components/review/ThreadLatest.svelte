@@ -21,7 +21,7 @@ const replies = $derived(thread.replies.length);
 	<span
 		class="min-w-0 flex-1 truncate text-callout text-text-subtle"
 		class:line-through={thread.state === "dismissed"}
-		>{thread.text_line}</span
+		>{thread.folded_text}</span
 	>
 {:else}
 	<span class="flex-1"></span>

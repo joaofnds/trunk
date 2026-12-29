@@ -9,7 +9,7 @@ use downloads::{download_answering, refusal_of};
 fn download_progress_reaches_the_panel_once_for_each_percent_it_shows() {
     const CHUNK: u64 = 16 * 1024;
     let total = 40 * 1024 * 1024;
-    let gate = ProgressGate::default();
+    let gate = OncePerPercent::default();
 
     let shown: Vec<u64> = (0..=total / CHUNK)
         .filter_map(|chunks| {
@@ -25,7 +25,7 @@ fn download_progress_reaches_the_panel_once_for_each_percent_it_shows() {
 
 #[test]
 fn download_progress_rounds_half_a_percent_up_as_the_panel_does() {
-    let gate = ProgressGate::default();
+    let gate = OncePerPercent::default();
     let shown = |downloaded| {
         gate.admit(Progress {
             downloaded,
@@ -88,7 +88,7 @@ fn a_running_download_shows_how_far_it_has_come() {
             downloaded: 2,
             total: Some(4),
         };
-        report(&panel, &ProgressGate::default(), so_far);
+        report(&panel, &OncePerPercent::default(), so_far);
         shown = Some(status(&panel));
 
         Err(offline())

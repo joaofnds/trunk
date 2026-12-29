@@ -51,7 +51,7 @@ function nameStart({
 			offset={nameStart({ name, path })}
 		/></span
 	>
-	<FolderPath {path} positions={marks} />
+	<FolderPath {path} matchedPositions={marks} />
 {/snippet}
 
 {#snippet machine(name: string, standing: MacStanding)}

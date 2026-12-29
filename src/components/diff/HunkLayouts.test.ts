@@ -143,7 +143,7 @@ describe.each(HUNK_LAYOUTS)("hunks shown $layout", ({ show }) => {
 
 		it("offers no comment where the selection takes none", () => {
 			show({
-				hunks: selecting([3], { commentCount: null, history: () => {} }),
+				hunks: selecting([3], { commentLineCount: null, history: () => {} }),
 			});
 
 			expect(screen.queryByRole("button", { name: /^Comment on/ })).toBeNull();

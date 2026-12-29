@@ -155,7 +155,7 @@ export class OpenFiles {
 	async #showAlone(selection: SelectionState): Promise<boolean> {
 		this.closeAll();
 		const shown = this.navigation.show(selection);
-		const isCurrent = this.navigation.intent();
+		const isCurrent = this.navigation.watchForRequests();
 		await shown;
 
 		return isCurrent();
@@ -178,10 +178,10 @@ export class OpenFiles {
 		const working = this.#working;
 
 		return {
-			get changes() {
+			get diskChangeCount() {
 				return working.renderedReads;
 			},
-			get writes() {
+			get repositoryWriteCount() {
 				return working.writes;
 			},
 			get headCommit() {
@@ -239,7 +239,7 @@ export class OpenFiles {
 			},
 			onreload: () => this.#working.readRenderedAgain(),
 			inFront: () => {
-				const unmoved = this.navigation.intent();
+				const unmoved = this.navigation.watchForRequests();
 
 				return () => unmoved() && this.view.showsFiles();
 			},

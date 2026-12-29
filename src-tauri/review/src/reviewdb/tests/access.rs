@@ -45,7 +45,7 @@ mod when_a_newer_trunk_upgraded_an_open_store {
         let still_running = driver.run_cycle();
 
         assert!(!still_running);
-        assert!(poll.ran_and_stopped());
+        assert!(poll.wait_for_clean_stop());
     }
 }
 

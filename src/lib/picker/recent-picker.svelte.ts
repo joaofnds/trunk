@@ -118,7 +118,7 @@ export class RecentPicker {
 	}
 
 	get failure(): string | null {
-		return folderFailure(this.#listed);
+		return folderFailure(this.#folderAnswer);
 	}
 
 	get completes(): boolean {
@@ -212,8 +212,7 @@ export class RecentPicker {
 		this.view.focusField();
 	}
 
-	/** What the folder the field names answered. */
-	get #listed(): FolderThere | undefined {
+	get #folderAnswer(): FolderThere | undefined {
 		return this.listing ? undefined : this.#answer?.folder;
 	}
 
@@ -247,8 +246,8 @@ export class RecentPicker {
 		if (view.kind !== "folder") return "";
 
 		const path =
-			this.#listed?.kind === "listed"
-				? this.#listed.path
+			this.#folderAnswer?.kind === "listed"
+				? this.#folderAnswer.path
 				: (this.#typedFolder ?? "~");
 
 		return shownPath({ path, home: this.machines.homeOf(view.machine) });

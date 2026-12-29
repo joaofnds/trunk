@@ -149,7 +149,7 @@ describe(HunkActions, () => {
 		showHunkActions({
 			hunks: hunksWith({
 				selection: new FakeSelectedLines({ lines: [0, 1] }),
-				commentCount: 1,
+				commentLineCount: 1,
 			}),
 		});
 

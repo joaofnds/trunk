@@ -35,7 +35,8 @@ const {
 
 const connections = machineConnections();
 
-const SEVERITY: Record<ConnectionStanding["tone"], number> = {
+/** The lowest is shown first. */
+const TONE_ORDER: Record<ConnectionStanding["tone"], number> = {
 	busy: 0,
 	fault: 1,
 	attention: 2,
@@ -54,9 +55,9 @@ const shown = $derived(
 	standings
 		.filter(({ name }) => group.folded || name === machine)
 		.map(({ standing }) => standing)
-		.sort((a, b) => SEVERITY[a.tone] - SEVERITY[b.tone]),
+		.sort((one, other) => TONE_ORDER[one.tone] - TONE_ORDER[other.tone]),
 );
-const worst = $derived(shown.at(0));
+const leading = $derived(shown.at(0));
 
 function machinesOf({ members }: TabGroup): Set<string> {
 	const names = tabs
@@ -70,7 +71,7 @@ function machinesOf({ members }: TabGroup): Set<string> {
 <Chip
 	tone="lane"
 	{tabindex}
-	aria-label={worst
+	aria-label={leading
 		? `${label}, ${shown.map(({ says }) => says).join(" ")}`
 		: label}
 	aria-expanded={!group.folded}
@@ -92,8 +93,8 @@ function machinesOf({ members }: TabGroup): Set<string> {
 		{#if machine !== undefined || standings.length > 0}
 			<!-- Kept while the glyph is not, so folding leaves the name in place. -->
 			<span class="inline-flex w-4 shrink-0 pr-1">
-				{#if worst || machine !== undefined}
-					<MachineGlyph standing={worst ?? null} />
+				{#if leading || machine !== undefined}
+					<MachineGlyph standing={leading ?? null} />
 				{/if}
 			</span>
 		{/if}

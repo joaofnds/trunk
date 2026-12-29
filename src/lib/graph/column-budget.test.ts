@@ -18,7 +18,7 @@ const LONG_SUMMARY = MESSAGE_WHOLE + 200;
 
 describe(shareBudget, () => {
 	const floors = columnFloors(measureGlyphs);
-	const diffWord = headerMinWidths(measureGlyphs).diff;
+	const diffHeaderWordWidth = headerMinWidths(measureGlyphs).diff;
 	const wanted = {
 		ref: 100,
 		graph: graphTargetWidth(6),
@@ -32,11 +32,11 @@ describe(shareBudget, () => {
 	const every = {
 		wanted,
 		shown: SIZED_COLUMNS,
-		chosen: {},
-		message: 0,
+		userWidths: {},
+		longestSummaryWidth: 0,
 		messageKept: MESSAGE_KEPT,
 		floors,
-		diffWord,
+		diffHeaderWordWidth,
 	};
 
 	it("gives each column its fit when the row has room for them all", () => {
@@ -85,7 +85,7 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...long,
 				rowWidth: capped + MESSAGE_WHOLE,
-				message: LONG_SUMMARY,
+				longestSummaryWidth: LONG_SUMMARY,
 			});
 
 			expect(widths[column]).toBe(cap);
@@ -95,7 +95,7 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...long,
 				rowWidth: capped + MESSAGE_WHOLE + 25,
-				message: LONG_SUMMARY,
+				longestSummaryWidth: LONG_SUMMARY,
 			});
 
 			expect(widths[column]).toBe(cap + 25);
@@ -105,7 +105,7 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...long,
 				rowWidth: capped + 200 + 25,
-				message: 200,
+				longestSummaryWidth: 200,
 			});
 
 			expect(widths[column]).toBe(cap + 25);
@@ -115,7 +115,7 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...long,
 				rowWidth: 5000,
-				message: LONG_SUMMARY,
+				longestSummaryWidth: LONG_SUMMARY,
 			});
 
 			expect(widths[column]).toBe(500);
@@ -174,13 +174,13 @@ describe(shareBudget, () => {
 	});
 
 	describe("when the fits leave Message less than its summaries need", () => {
-		const diffGives = wanted.diff - diffWord;
+		const diffGives = wanted.diff - diffHeaderWordWidth;
 
 		it("narrows Diff first", () => {
 			const widths = shareBudget({
 				...every,
 				rowWidth: wantedTotal + 290,
-				message: 300,
+				longestSummaryWidth: 300,
 			});
 
 			expect(widths).toEqual({ ...wanted, diff: wanted.diff - 10 });
@@ -190,12 +190,12 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...every,
 				rowWidth: wantedTotal + 300 - diffGives - 10,
-				message: 300,
+				longestSummaryWidth: 300,
 			});
 
 			expect(widths).toEqual({
 				...wanted,
-				diff: diffWord,
+				diff: diffHeaderWordWidth,
 				author: wanted.author - 10,
 			});
 		});
@@ -204,12 +204,12 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...every,
 				rowWidth: wantedTotal + 200 - diffGives,
-				message: 300,
+				longestSummaryWidth: 300,
 			});
 
 			expect(widths).toEqual({
 				...wanted,
-				diff: diffWord,
+				diff: diffHeaderWordWidth,
 				author: floors.author,
 			});
 		});
@@ -218,7 +218,7 @@ describe(shareBudget, () => {
 			const widths = shareBudget({
 				...every,
 				rowWidth: wantedTotal + MESSAGE_FIT,
-				message: LONG_SUMMARY,
+				longestSummaryWidth: LONG_SUMMARY,
 			});
 
 			expect(widths).toEqual(wanted);
@@ -229,7 +229,7 @@ describe(shareBudget, () => {
 		it("leaves that column to the user", () => {
 			const widths = shareBudget({
 				...every,
-				chosen: { diff: 300 },
+				userWidths: { diff: 300 },
 				rowWidth: 1600,
 			});
 
@@ -252,18 +252,22 @@ describe(shareBudget, () => {
 					...every,
 					wanted: { ...wanted, ref: 500 },
 					rowWidth: wantedTotal + 700,
-					message: LONG_SUMMARY,
+					longestSummaryWidth: LONG_SUMMARY,
 				};
 				const { diff: _fit, ...others } = shareBudget(crowded);
 
-				expect(shareBudget({ ...crowded, chosen: { diff } })).toEqual(others);
+				expect(shareBudget({ ...crowded, userWidths: { diff } })).toEqual(
+					others,
+				);
 			},
 		);
 
 		it("narrows the other fits once it leaves them too little", () => {
 			const widths = shareBudget({
 				...every,
-				chosen: { diff: 1600 - MESSAGE_KEPT - wantedTotal + wanted.diff + 10 },
+				userWidths: {
+					diff: 1600 - MESSAGE_KEPT - wantedTotal + wanted.diff + 10,
+				},
 				rowWidth: 1600,
 			});
 
@@ -277,7 +281,7 @@ describe(shareBudget, () => {
 				...every,
 				wanted: { ...wanted, ref: 500, graph: 900 },
 				rowWidth: 0,
-				message: LONG_SUMMARY,
+				longestSummaryWidth: LONG_SUMMARY,
 			});
 
 			expect(widths).toEqual({ ...wanted, ref: FIT_CAPS.ref, graph: 900 });

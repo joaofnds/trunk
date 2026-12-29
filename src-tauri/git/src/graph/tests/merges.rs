@@ -32,7 +32,7 @@ fn merge_commit_edges() {
     let has_merge_edge = merge
         .edges
         .iter()
-        .any(|e| matches!(e.edge_type, EdgeType::MergeLeft | EdgeType::MergeRight));
+        .any(|edge| matches!(edge.edge_type, EdgeType::MergeLeft | EdgeType::MergeRight));
     assert!(
         has_merge_edge,
         "merge commit has no MergeLeft/MergeRight edge"
@@ -57,10 +57,9 @@ fn merge_has_first_parent_straight() {
         .iter()
         .find(|c| c.is_merge)
         .expect("no merge commit");
-    let has_straight = merge
-        .edges
-        .iter()
-        .any(|e| matches!(e.edge_type, EdgeType::Straight) && e.from_column == merge.column);
+    let has_straight = merge.edges.iter().any(|edge| {
+        matches!(edge.edge_type, EdgeType::Straight) && edge.from_column == merge.column
+    });
     assert!(
         has_straight,
         "merge commit missing first-parent Straight edge"
@@ -175,7 +174,7 @@ fn branch_fork_topology() {
     let b0_has_fork = b0
         .edges
         .iter()
-        .any(|e| matches!(e.edge_type, EdgeType::ForkLeft | EdgeType::ForkRight));
+        .any(|edge| matches!(edge.edge_type, EdgeType::ForkLeft | EdgeType::ForkRight));
     assert!(
         !b0_has_fork,
         "B0 should not have fork edges, edges: {:?}",

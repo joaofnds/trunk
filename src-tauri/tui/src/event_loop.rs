@@ -202,7 +202,7 @@ impl Wake for InputReady {
 }
 
 #[must_use]
-pub fn woken(causes: &Receiver<Cause>, timeout: Duration) -> Vec<Cause> {
+pub fn wait_for_causes(causes: &Receiver<Cause>, timeout: Duration) -> Vec<Cause> {
     let first = clock::receive_within(causes, timeout).ok();
 
     first.into_iter().chain(causes.try_iter()).collect()

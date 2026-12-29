@@ -140,7 +140,7 @@ describe(ThreadCard, () => {
 					.with({
 						state: "done",
 						text: "needs [a `null` check](docs/null.md)\n\nhere",
-						text_line: "needs a null check here",
+						folded_text: "needs a null check here",
 					})
 					.build(),
 			);

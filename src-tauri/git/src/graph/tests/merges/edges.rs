@@ -4,6 +4,6 @@ pub(super) fn edges_of(commit: &GraphCommit) -> Vec<(EdgeType, usize, usize)> {
     commit
         .edges
         .iter()
-        .map(|e| (e.edge_type.clone(), e.from_column, e.to_column))
+        .map(|edge| (edge.edge_type.clone(), edge.from_column, edge.to_column))
         .collect()
 }

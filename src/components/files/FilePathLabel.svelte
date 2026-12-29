@@ -49,32 +49,39 @@ const folders = $derived.by((): readonly MarkedPath[] => {
 	if (previous !== null && moved) {
 		const source = {
 			text: `${previous.directory || "."}/`,
-			positions: oldMarks,
+			matchedPositions: oldMarks,
 		};
 		if (tree) return [source];
 
-		return [source, { text: `${current.directory || "."}/`, positions: marks }];
+		return [
+			source,
+			{ text: `${current.directory || "."}/`, matchedPositions: marks },
+		];
 	}
 
 	const directory = current.directory;
 	if (tree || directory === "") return [];
 
-	const positions = sharedMarks(0);
-	const slash = positions.includes(directory.length) ? "/" : "";
+	const matchedPositions = sharedMarks(0);
+	const slash = matchedPositions.includes(directory.length) ? "/" : "";
 
-	return [{ text: directory + slash, positions }];
+	return [{ text: directory + slash, matchedPositions }];
 });
 
 const paths = $derived.by((): readonly MarkedPath[] => {
-	const to = { text: path, positions: marks };
+	const to = { text: path, matchedPositions: marks };
 
-	return oldPath === null ? [to] : [{ text: oldPath, positions: oldMarks }, to];
+	return oldPath === null
+		? [to]
+		: [{ text: oldPath, matchedPositions: oldMarks }, to];
 });
 
 const named = $derived.by((): readonly MarkedPath[] => {
 	if (oldPath === null || renamed) return paths;
 
-	return [{ text: path, positions: sharedMarks(path.length - oldPath.length) }];
+	return [
+		{ text: path, matchedPositions: sharedMarks(path.length - oldPath.length) },
+	];
 });
 </script>
 
@@ -92,7 +99,7 @@ const named = $derived.by((): readonly MarkedPath[] => {
 		{#if folders.length > 0}
 			<PathFolders
 				{folders}
-				origin={tree}
+				showsOnlyOrigin={tree}
 				filtered={match !== undefined}
 				{besideAction}
 			/>

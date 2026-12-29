@@ -42,9 +42,9 @@ describe("toast store", () => {
 	});
 
 	it("shows the same error from two repositories twice", () => {
-		showToast("refused", "error", { repository: "/first" });
+		showToast("refused", "error", { repositoryPath: "/first" });
 
-		showToast("refused", "error", { repository: "/second" });
+		showToast("refused", "error", { repositoryPath: "/second" });
 
 		expect(messagesShown()).toEqual(["refused", "refused"]);
 	});

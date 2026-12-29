@@ -11,7 +11,7 @@ const HIDDEN_KEY = "review_filter";
 /** The key once held which threads show, and every answer but "none" showed
  *  some. */
 const threadsHiddenPreference: Preference<boolean> = {
-	unsaved: false,
+	defaultValue: false,
 	async read() {
 		const saved = await readPreference(HIDDEN_KEY);
 		return saved === "none";
@@ -23,10 +23,8 @@ export interface TabReview {
 	readonly onScreen: boolean;
 	readonly showsPanel: boolean;
 	showPanel(): void;
-	/** Before the reader opens the review over this tab. */
-	opening(): void;
-	/** After the review closed from outside this tab. */
-	closed(): void;
+	beforeReviewOpens(): void;
+	afterReviewClosesElsewhere(): void;
 }
 
 export class WindowReview {
@@ -65,7 +63,7 @@ export class WindowReview {
 			return;
 		}
 
-		if (!this.open) this.#onScreen?.opening();
+		if (!this.open) this.#onScreen?.beforeReviewOpens();
 		this.show(!this.open);
 	}
 
@@ -75,7 +73,7 @@ export class WindowReview {
 		this.#open = open;
 		for (const tab of this.#tabs) {
 			if (open) tab.showPanel();
-			else if (tab !== by) tab.closed();
+			else if (tab !== by) tab.afterReviewClosesElsewhere();
 		}
 	}
 

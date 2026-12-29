@@ -31,7 +31,7 @@ export function mixed(first: Oklch, second: Oklch, firstShare: number): Oklch {
 export function srgbOf(color: Oklch): Rgb {
 	const [red, green, blue] = linearSrgbOf(color);
 
-	return [painted(red), painted(green), painted(blue)];
+	return [eightBitChannel(red), eightBitChannel(green), eightBitChannel(blue)];
 }
 
 export function over(top: Oklch, below: Rgb): Rgb {
@@ -71,8 +71,7 @@ function linearSrgbOf({ lightness, chroma, hue }: Oklch): Rgb {
 	];
 }
 
-/** A channel's linear intensity as the screen gets it, in one of 256 steps. */
-function painted(intensity: number): number {
+function eightBitChannel(intensity: number): number {
 	const held = Math.min(Math.max(intensity, 0), 1);
 	const encoded =
 		held <= 0.0031308 ? 12.92 * held : 1.055 * held ** (1 / 2.4) - 0.055;

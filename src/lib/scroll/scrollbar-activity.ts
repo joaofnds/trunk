@@ -24,8 +24,16 @@ class ScrollActivity {
 			for (const pane of this.#panes.values()) pane.release();
 		};
 
-		document.addEventListener("scroll", (e) => this.#onScroll(e), captured);
-		document.addEventListener(PAN_EVENT, (e) => this.#onPan(e), captured);
+		document.addEventListener(
+			"scroll",
+			(event) => this.#onScroll(event),
+			captured,
+		);
+		document.addEventListener(
+			PAN_EVENT,
+			(event) => this.#onPan(event),
+			captured,
+		);
 		window.addEventListener(
 			"pointermove",
 			(event) => {

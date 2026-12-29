@@ -33,7 +33,7 @@ describe(FolderPath, () => {
 	it("keeps the letters a search matched in their place", () => {
 		showFolderPathWithRoom(stubTextWidth("…/clients/atlas"), {
 			path: PATH,
-			positions: [2, 7, 15],
+			matchedPositions: [2, 7, 15],
 		});
 
 		expect(screen.getAllByRole("mark").map(textOf)).toEqual(["c", "a"]);

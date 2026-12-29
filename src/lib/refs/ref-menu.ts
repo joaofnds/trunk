@@ -61,7 +61,9 @@ async function localBranchGroups(
 ): Promise<MenuGroup[]> {
 	const { repoPath, remoteState } = view;
 	const { shown, isHead } = ref;
-	const others = isHead ? [] : [checkoutGroup(ref, view), together(ref, view)];
+	const others = isHead
+		? []
+		: [checkoutGroup(ref, view), mergeAndRebaseEntries(ref, view)];
 	const remote = await branchRemoteMenuGroup(
 		repoPath,
 		shown,
@@ -94,7 +96,7 @@ function remoteBranchGroups(
 ): MenuGroup[] {
 	return [
 		checkoutGroup(ref, view),
-		together(ref, view),
+		mergeAndRebaseEntries(ref, view),
 		[
 			{
 				text: "Delete",
@@ -114,7 +116,7 @@ function checkoutGroup(ref: BranchRef, view: RefMenuView): MenuGroup {
 	return [{ text: `Checkout ${ref.shown}`, action: () => view.checkOut(ref) }];
 }
 
-function together(ref: BranchRef, view: RefMenuView): MenuGroup {
+function mergeAndRebaseEntries(ref: BranchRef, view: RefMenuView): MenuGroup {
 	if (view.head === null) return [];
 
 	return [

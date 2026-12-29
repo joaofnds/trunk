@@ -7,7 +7,7 @@ interface WayBackView {
 	readonly goTo: (place: Place) => Promise<boolean>;
 	readonly uncover: () => void;
 	/** Answers whether nothing moved the window since this was asked. */
-	readonly watch: () => () => boolean;
+	readonly watchForMoves: () => () => boolean;
 }
 
 interface Step {
@@ -62,7 +62,7 @@ export class WayBack {
 	#uncover(place: Place): void {
 		this.#ahead = [...this.#aheadOfHere(), { place, uncovered: true }];
 		this.view.uncover();
-		this.#unmoved = this.view.watch();
+		this.#unmoved = this.view.watchForMoves();
 	}
 
 	async #returnTo(last: Step, place: Place): Promise<void> {
@@ -87,7 +87,7 @@ export class WayBack {
 		const arrived = await this.view.goTo(place);
 		if (trip !== this.#trip) return;
 
-		if (arrived) this.#unmoved = this.view.watch();
+		if (arrived) this.#unmoved = this.view.watchForMoves();
 		else this.#ahead = [];
 	}
 

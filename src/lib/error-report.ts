@@ -28,8 +28,8 @@ export function inOneMessage({ sentence, cause }: FailureWords): string {
 		: `${sentence}: ${cause}`;
 }
 
-export function errorMessage(e: unknown, failed: CouldNot): string {
-	return inOneMessage(failureWords(e, failed));
+export function errorMessage(error: unknown, failed: CouldNot): string {
+	return inOneMessage(failureWords(error, failed));
 }
 
 /** What goes after a sentence that already says what failed. */
@@ -52,12 +52,12 @@ export function failureReport(failed: CouldNot, error: unknown): string {
 		: inOneMessage({ sentence: failed, cause: reason });
 }
 
-export function reportErrorToast(e: unknown, failed: CouldNot): void {
-	showFailure(errorMessage(e, failed), e);
+export function reportErrorToast(error: unknown, failed: CouldNot): void {
+	showFailure(errorMessage(error, failed), error);
 }
 
 export function showFailure(message: string, error: unknown): void {
 	const repository = error instanceof TrunkError ? error.repository : null;
 
-	showToast(message, "error", { repository });
+	showToast(message, "error", { repositoryPath: repository });
 }

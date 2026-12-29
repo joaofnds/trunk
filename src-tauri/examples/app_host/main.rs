@@ -91,7 +91,7 @@ impl Host {
             Verb::SeedRepo { spec } => Ok(self.seed_repo(spec)),
             Verb::Emit { event, payload } => {
                 emit(&self.application, &event, payload)
-                    .map_err(|e| format!("emit {event}: {e}"))?;
+                    .map_err(|error| format!("emit {event}: {error}"))?;
                 Ok(Value::Null)
             }
             Verb::WorktreeChange { repo, paths } => {

@@ -66,8 +66,10 @@ fn head_tip_emits_no_fork_into_its_upstream() {
     let without_a_straight_edge: Vec<&str> = ["up5", "up4", "up3"]
         .into_iter()
         .filter(|summary| {
-            !row(&commits, summary).edges.iter().any(|e| {
-                e.from_column == 0 && e.to_column == 0 && matches!(e.edge_type, EdgeType::Straight)
+            !row(&commits, summary).edges.iter().any(|edge| {
+                edge.from_column == 0
+                    && edge.to_column == 0
+                    && matches!(edge.edge_type, EdgeType::Straight)
             })
         })
         .collect();

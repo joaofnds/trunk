@@ -21,9 +21,14 @@ pub(super) fn changed_row(
     let renders_identically = reads_the_same(before, after);
     let copies = match (&before.content, &after.content) {
         (Content::Leaves(old), Content::Leaves(new)) => container_copies(old, new, &view.window),
-        (Content::Whole { raw_html: old }, Content::Whole { raw_html: new })
-            if !holds_a_fence(old) && !holds_a_fence(new) =>
-        {
+        (
+            Content::Whole {
+                unsanitized_html: old,
+            },
+            Content::Whole {
+                unsanitized_html: new,
+            },
+        ) if !holds_a_fence(old) && !holds_a_fence(new) => {
             whole_copies(before, after, old, new, renders_identically)
         }
         (Content::Code(old), Content::Code(new)) => {
@@ -59,8 +64,8 @@ fn reads_the_same(before: &Block, after: &Block) -> bool {
 
 /// A fence inside a quote never takes word marks, since one would split the highlighted
 /// `<code>` around it.
-fn holds_a_fence(raw_html: &str) -> bool {
-    raw_html.contains("<pre>")
+fn holds_a_fence(unsanitized_html: &str) -> bool {
+    unsanitized_html.contains("<pre>")
 }
 
 fn whole_copies(
@@ -133,8 +138,8 @@ fn columns<'a>(diff: &LeafDiff<'a>) -> Sides<ContainerCopy<'a>> {
             }
             LeafChange::Edited { before, after } => {
                 let marked = leaf_word_merge(
-                    &diff.before.leaves[before].raw_html,
-                    &diff.after.leaves[after].raw_html,
+                    &diff.before.leaves[before].unsanitized_html,
+                    &diff.after.leaves[after].unsanitized_html,
                 )
                 .filter(|(was, is)| old.can_mark(before, was) && new.can_mark(after, is));
                 if let Some((was, is)) = marked {
@@ -174,9 +179,10 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
             }
             LeafChange::Edited { before, after } => {
                 let old = &diff.before.leaves[before];
-                if let Some(marked) =
-                    html_token_merge(&old.raw_html, &diff.after.leaves[after].raw_html)
-                {
+                if let Some(marked) = html_token_merge(
+                    &old.unsanitized_html,
+                    &diff.after.leaves[after].unsanitized_html,
+                ) {
                     if !copy.can_mark(after, &marked) {
                         return None;
                     }
@@ -196,7 +202,7 @@ fn merged<'a>(diff: &LeafDiff<'a>) -> Option<ContainerCopy<'a>> {
 /// One list shows either its bullets or its numbers. Numbers that only moved up or down
 /// are told by the item added or removed above them, and by nothing when no item changed.
 fn hides_new_numbering(diff: &LeafDiff<'_>) -> bool {
-    let first_number = |list: &Container| list.leaves.first().and_then(|item| item.number);
+    let first_number = |list: &Container| list.leaves.first().and_then(|item| item.list_number);
     let (before, after) = (first_number(diff.before), first_number(diff.after));
     let swaps_bullets_and_numbers = before.is_some() != after.is_some();
 

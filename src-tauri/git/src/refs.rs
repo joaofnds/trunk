@@ -33,8 +33,7 @@ pub struct LocalBranch {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteTrackingBranch {
-    /// The short name, such as `origin/main`.
-    pub name: String,
+    pub short_name: String,
     /// None when no remote's fetch refspec writes it, or more than one does.
     pub remote: Option<RemoteName>,
     pub tip: Option<CommitId>,
@@ -48,24 +47,23 @@ impl RemoteTrackingBranch {
     pub fn remote_and_name(&self) -> (Option<&str>, &str) {
         if let Some(RemoteName(remote)) = &self.remote
             && let Some(name) = self
-                .name
+                .short_name
                 .strip_prefix(remote)
                 .and_then(|rest| rest.strip_prefix('/'))
         {
             return (Some(remote), name);
         }
 
-        match self.name.split_once('/') {
+        match self.short_name.split_once('/') {
             Some((remote, name)) => (Some(remote), name),
-            None => (None, &self.name),
+            None => (None, &self.short_name),
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tag {
-    /// The full name, such as `refs/tags/v1`.
-    pub name: String,
+    pub ref_name: String,
     pub short_name: String,
     pub tip: Option<CommitId>,
 }
@@ -211,7 +209,7 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
             let name = lossy(branch.name_bytes().ok()?);
 
             Some(RemoteTrackingBranch {
-                name,
+                short_name: name,
                 remote: remotes.name_of(&lossy(reference.name_bytes())),
                 tip: tip.map(|tip| tip.id().into()),
             })
@@ -237,7 +235,7 @@ fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
                 .and_then(|object| object.peel_to_commit())
                 .ok()
                 .map(|commit| commit.id().into()),
-            name,
+            ref_name: name,
         })
         .collect();
 

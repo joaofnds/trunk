@@ -41,39 +41,39 @@ interface BudgetRequest {
 	readonly wanted: ColumnWidths;
 	readonly shown: readonly SizedColumn[];
 	/** The widths the user gave columns, which the fits make room for. */
-	readonly chosen: WidthsByColumn;
+	readonly userWidths: WidthsByColumn;
 	readonly rowWidth: number;
 	/** What the longest summary takes, or 0 while Message is hidden. */
-	readonly message: number;
+	readonly longestSummaryWidth: number;
 	readonly messageKept: number;
 	readonly floors: ColumnWidths;
 	/** The narrowest Diff whose header still shows its word. */
-	readonly diffWord: number;
+	readonly diffHeaderWordWidth: number;
 }
 
 /** The fits of the columns the user has not sized. Each of those the user did
  *  counts at its own fit until the row overruns, so sizing one moves no other
  *  and its edge stays under the pointer. */
 export function shareBudget(request: BudgetRequest): Partial<ColumnWidths> {
-	const { wanted, chosen, rowWidth, message, floors } = request;
+	const { wanted, userWidths, rowWidth, longestSummaryWidth, floors } = request;
 	const fits = cappedFits(request);
-	if (rowWidth <= 0) return unchosen(fits, chosen);
+	if (rowWidth <= 0) return unchosen(fits, userWidths);
 
-	const summaryStops = { ...floors, diff: request.diffWord };
+	const summaryStops = { ...floors, diff: request.diffHeaderWordWidth };
 	yieldWidth(fits, summaryStops, {
 		order: YIELD_TO_SUMMARIES,
-		budget: rowWidth - Math.min(message, MESSAGE_FIT),
+		budget: rowWidth - Math.min(longestSummaryWidth, MESSAGE_FIT),
 	});
-	widen(fits, wanted, rowWidth - Math.min(message, MESSAGE_WHOLE));
+	widen(fits, wanted, rowWidth - Math.min(longestSummaryWidth, MESSAGE_WHOLE));
 
-	const widths = unchosen(fits, chosen);
+	const widths = unchosen(fits, userWidths);
 	const graphStop = Math.min(fits.graph ?? 0, graphTargetWidth(LANES_KEPT));
 	yieldWidth(
 		widths,
 		{ ...floors, graph: graphStop },
 		{
 			order: YIELD_ORDER,
-			budget: rowWidth - request.messageKept - total(chosen),
+			budget: rowWidth - request.messageKept - total(userWidths),
 		},
 	);
 

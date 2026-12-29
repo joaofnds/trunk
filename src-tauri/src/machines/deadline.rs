@@ -61,8 +61,7 @@ pub struct Listened {
 struct Quiet(u32);
 
 impl Quiet {
-    /// Returns whether the link has now carried nothing for long enough to cut.
-    const fn after_a_beat(&mut self, heard: bool) -> bool {
+    const fn must_cut_after_a_beat(&mut self, heard: bool) -> bool {
         if heard {
             self.0 = 0;
             return false;
@@ -172,7 +171,7 @@ fn listen_by_the_clock(listened: Listened) {
         .spawn(move || {
             let mut quiet = Quiet::default();
             while over.recv_timeout(beat) == Err(mpsc::RecvTimeoutError::Timeout) {
-                if quiet.after_a_beat(heard.since_asked()) {
+                if quiet.must_cut_after_a_beat(heard.since_asked()) {
                     cut();
                     return;
                 }

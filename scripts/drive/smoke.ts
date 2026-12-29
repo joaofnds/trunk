@@ -91,7 +91,7 @@ async function commitThroughTheForm(instance: Instance): Promise<void> {
 
 async function drawsWhileCovered(instance: Instance): Promise<void> {
 	const drawing = await instance.drawing();
-	check(drawing.whileCovered, {
+	check(drawing.drawsWhileCovered, {
 		ok: "the page is set to keep drawing while other windows cover it",
 		failure: `the page stops drawing while covered, so transitions stall (${instance.dir}/app.log says why)`,
 	});

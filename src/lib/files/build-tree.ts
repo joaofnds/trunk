@@ -44,7 +44,7 @@ class GrowingDirectory {
 	}
 }
 
-function directoryMatches(file: FilteredFile, directory: string) {
+function matchedPositionsIn(file: FilteredFile, directory: string) {
 	const match = file.match;
 	if (
 		!match?.oldPath.length ||
@@ -77,7 +77,7 @@ class Directories {
 			filePathText(file.path, file.path_bytes),
 		);
 		const above = this.#directoriesAbove(file, directory);
-		const positions = directoryMatches(file, directory);
+		const positions = matchedPositionsIn(file, directory);
 		if (positions) this.#match(above, positions);
 
 		const siblings = above.at(-1)?.children ?? this.roots;

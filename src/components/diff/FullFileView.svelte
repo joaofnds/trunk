@@ -94,8 +94,8 @@ export function clearSelection() {
 
 {#snippet actions()}
 	<SelectionActions
-		commentCount={commentable ? selection.newLineCount : null}
-		{history}
+		commentLineCount={commentable ? selection.newLineCount : null}
+		onhistory={history}
 		held={selection.held}
 		oncomment={comment}
 	/>

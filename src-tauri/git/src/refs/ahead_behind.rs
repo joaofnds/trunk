@@ -30,7 +30,7 @@ impl AheadBehindMemo {
     ) -> Result<HashMap<Tips, AheadBehind>, TrunkError> {
         let recalled = self.0.recall(repo);
         let mut counts: HashMap<Tips, AheadBehind> = recalled
-            .read()
+            .value()
             .into_iter()
             .flatten()
             .filter(|(tips, _)| pairs.contains(tips))

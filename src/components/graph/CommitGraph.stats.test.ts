@@ -98,7 +98,7 @@ describe(CommitGraph, () => {
 				expect(logged).toEqual([
 					[
 						"Coalesced task failed",
-						new TrunkError({ ...UNAVAILABLE, repository: "/test/repo" }),
+						new TrunkError({ ...UNAVAILABLE, repositoryPath: "/test/repo" }),
 					],
 				]);
 			});

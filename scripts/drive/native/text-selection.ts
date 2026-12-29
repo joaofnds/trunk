@@ -94,11 +94,10 @@ const LEFT_OF_THE_CODE = 8;
 /** WebKit varies a gradient's fill by a level or two from pixel to pixel. */
 const DITHER = 2;
 
-/** `across` is the share of the code's visible width the point is at. */
 async function inRow(
 	app: Instance,
 	row: number,
-	across: number,
+	shareAcross: number,
 ): Promise<Point> {
 	const point = await app.evaluate(`(() => {
 		const view = ${DIFF}.getBoundingClientRect();
@@ -106,7 +105,7 @@ async function inRow(
 			.querySelector('[data-code-line][data-row="${row}"]')
 			.getBoundingClientRect();
 		return JSON.stringify({
-			x: left + 2 + (view.right - left) * ${across},
+			x: left + 2 + (view.right - left) * ${shareAcross},
 			y: top + height / 2,
 		});
 	})()`);

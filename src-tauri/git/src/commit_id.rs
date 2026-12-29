@@ -48,16 +48,16 @@ impl FromStr for CommitId {
 }
 
 impl<'de> Deserialize<'de> for CommitId {
-    fn deserialize<D: Deserializer<'de>>(written: D) -> Result<Self, D::Error> {
-        String::deserialize(written)?
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer)?
             .parse()
             .map_err(D::Error::custom)
     }
 }
 
 impl Serialize for CommitId {
-    fn serialize<S: Serializer>(&self, written: S) -> Result<S::Ok, S::Error> {
-        written.collect_str(self)
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
     }
 }
 

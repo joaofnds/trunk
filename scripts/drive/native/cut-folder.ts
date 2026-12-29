@@ -82,15 +82,13 @@ async function misdrawnWidths(app: Instance): Promise<string> {
 	await app.request({ op: "snapshot", path });
 	const png = readFileSync(path).toString("base64");
 	const misdrawn = await app.evaluate(
-		`(${compare})({ png: "${png}", sheet: ${sheetShown} })`,
+		`(${widthsThatDiffer})({ png: "${png}", sheet: ${sheetShown} })`,
 	);
 
 	return String(misdrawn);
 }
 
-/** Says at which widths the two sides of the sheet differ by more than the soft
- *  edge of a letter. */
-async function compare(shown: {
+async function widthsThatDiffer(shown: {
 	readonly png: string;
 	readonly sheet: HTMLElement;
 }): Promise<string> {

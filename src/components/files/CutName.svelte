@@ -6,24 +6,23 @@ interface Props {
 	cut: MiddleCut;
 	/** The letters a filter matched, counted from the start of the path. */
 	positions: readonly number[];
-	/** Where in the path the name starts. */
-	offset: number;
+	nameStart: number;
 }
 
-const { cut, positions, offset }: Props = $props();
+const { cut, positions, nameStart }: Props = $props();
 
-const tailOffset = $derived(offset + cut.head.length + cut.hidden.length);
+const tailOffset = $derived(nameStart + cut.head.length + cut.hidden.length);
 </script>
 
 {#if cut.hidden === ""}
-	<PathMatchText text={cut.head} {positions} {offset} />
+	<PathMatchText text={cut.head} {positions} offset={nameStart} />
 {:else}
 	<span class="sr-only">{cut.head}{cut.hidden}{cut.tail}</span
 	><span aria-hidden="true" data-testid="name-cut"
-		><PathMatchText text={cut.head} {positions} {offset} />…<PathMatchText
-			text={cut.tail}
+		><PathMatchText
+			text={cut.head}
 			{positions}
-			offset={tailOffset}
-		/></span
+			offset={nameStart}
+		/>…<PathMatchText text={cut.tail} {positions} offset={tailOffset} /></span
 	>
 {/if}

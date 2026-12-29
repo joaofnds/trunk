@@ -361,7 +361,7 @@ export class RepoWorkspace {
 			here: this.places.here,
 			goTo: this.places.goTo,
 			uncover: this.places.uncover,
-			watch: () => this.files.navigation.intent(),
+			watchForMoves: () => this.files.navigation.watchForRequests(),
 		});
 	}
 

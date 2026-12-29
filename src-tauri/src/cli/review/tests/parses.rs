@@ -16,5 +16,5 @@ pub(super) fn try_parse(words: &[&str]) -> Result<ReviewCmd, clap::Error> {
 }
 
 pub(super) fn parse(args: &[&str]) -> ReviewCmd {
-    try_parse(args).unwrap_or_else(|e| panic!("{args:?} must parse, got {e}"))
+    try_parse(args).unwrap_or_else(|error| panic!("{args:?} must parse, got {error}"))
 }

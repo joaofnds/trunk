@@ -187,9 +187,9 @@ impl RemoteOps {
         &mut self,
         target: RemoteTarget<'_>,
         queued: Option<u64>,
-        valid: impl Fn() -> bool,
+        still_open: impl Fn() -> bool,
     ) -> Result<Admission, TrunkError> {
-        if !valid() {
+        if !still_open() {
             return Err(target.path.not_open());
         }
 
@@ -203,13 +203,13 @@ impl RemoteOps {
                 .map(Admission::Reserved),
             Some(OperationKind::Foreground) => Err(operation_in_progress()),
             Some(OperationKind::Background) if queued.is_none() => {
-                Ok(Admission::Queued(self.wait(target)))
+                Ok(Admission::Queued(self.queue_waiter(target)))
             }
             Some(OperationKind::Background) => Ok(Admission::StillQueued),
         }
     }
 
-    fn wait(&mut self, target: RemoteTarget<'_>) -> u64 {
+    fn queue_waiter(&mut self, target: RemoteTarget<'_>) -> u64 {
         self.sequence += 1;
         self.waiters.insert(
             self.sequence,

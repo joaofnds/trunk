@@ -66,7 +66,7 @@ export function makePill(rowIndex: number): OverlayRefPill {
 
 	return {
 		x: 4,
-		y: rowIndex * 36 + 18,
+		centerY: rowIndex * 36 + 18,
 		width: 60,
 		textWidth: 52,
 		primary: ref,

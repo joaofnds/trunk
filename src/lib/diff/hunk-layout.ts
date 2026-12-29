@@ -18,9 +18,8 @@ export interface DiffHunks {
 	readonly context: HunkContext | undefined;
 	readonly selection: SelectedLines;
 	readonly selectionActions: SelectionActionsPlace | null;
-	/** The lines a comment on the selection covers, or null where the
-	 *  selection takes no comment. */
-	readonly commentCount: number | null;
+	/** Null where the selection takes no comment. */
+	readonly commentLineCount: number | null;
 	readonly commands: HunkCommands;
 }
 

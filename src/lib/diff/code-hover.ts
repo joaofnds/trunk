@@ -98,6 +98,6 @@ export function codeHovers(
 	};
 }
 
-function pointOf(e: MouseEvent): Point {
-	return { x: e.clientX, y: e.clientY };
+function pointOf(event: MouseEvent): Point {
+	return { x: event.clientX, y: event.clientY };
 }

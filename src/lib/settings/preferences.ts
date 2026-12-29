@@ -3,8 +3,7 @@ import { invokeForUpdate, safeInvoke } from "../invoke.js";
 import { WorkQueues } from "../work-queue.js";
 
 export interface Preference<T> {
-	/** What it is until the user first saves it. */
-	readonly unsaved: T;
+	readonly defaultValue: T;
 	read(): Promise<T>;
 	save(value: T): Promise<void>;
 }
@@ -17,7 +16,7 @@ export function preference<T>(
 	parse: (saved: unknown) => T,
 ): Preference<T> {
 	return {
-		unsaved: parse(null),
+		defaultValue: parse(null),
 		async read() {
 			const saved = await readPreference(key);
 			return parse(saved);

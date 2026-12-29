@@ -375,7 +375,7 @@ export class WindowTabs {
 		const tabs = this.all.map(({ id, repoPath }) => ({
 			id,
 			repoPath,
-			reachable: this.#isReachable(repoPath),
+			machineConnected: this.#isReachable(repoPath),
 		}));
 		const activeId = this.activeId;
 		if (this.#openedOn !== activeId) this.#openedOn = null;

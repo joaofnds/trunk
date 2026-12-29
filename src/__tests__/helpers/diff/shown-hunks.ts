@@ -85,13 +85,13 @@ export async function scrollRowsTo(top: number): Promise<void> {
 export function selecting(
 	lines: readonly number[],
 	{
-		commentCount = lines.length,
+		commentLineCount = lines.length,
 		...actions
-	}: Partial<SelectionActionsPlace & Pick<DiffHunks, "commentCount">> = {},
+	}: Partial<SelectionActionsPlace & Pick<DiffHunks, "commentLineCount">> = {},
 ): DiffHunks {
 	return hunksWith({
 		selection: new FakeSelectedLines({ lines }),
-		commentCount,
+		commentLineCount,
 		selectionActions: {
 			hunkIndex: 0,
 			lineIndex: Math.max(...lines),

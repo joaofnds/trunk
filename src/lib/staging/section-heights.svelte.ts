@@ -67,5 +67,5 @@ function pointedAt(
 	const section = extents[index];
 	if (section === undefined) return null;
 
-	return { index, depth: Math.max(0, pointer - section.top) };
+	return { index, pointerOffset: Math.max(0, pointer - section.top) };
 }

@@ -59,10 +59,9 @@ pub struct PollHandle {
 }
 
 impl PollHandle {
-    /// Waits for the loop to end.
     #[cfg(test)]
     #[must_use]
-    pub(crate) fn ran_and_stopped(mut self) -> bool {
+    pub(crate) fn wait_for_clean_stop(mut self) -> bool {
         self.thread
             .take()
             .is_some_and(|thread| thread.join().is_ok())

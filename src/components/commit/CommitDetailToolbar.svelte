@@ -31,7 +31,7 @@ function goTo(target: string | null) {
 // Keys go through the same navigate path as the pager, so review flows without focusing
 // the graph. Arrow keys are left to CommitGraph's own (container-scoped) handler.
 function handlePaneKeydown(event: KeyboardEvent) {
-	if (!steps?.keys) return;
+	if (!steps?.stepsOnKeys) return;
 
 	const chord = keyChord(event);
 	if (chord !== "j" && chord !== "k") return;

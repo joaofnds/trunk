@@ -105,8 +105,8 @@ fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(
     for file_path in paths {
         match batch.remove_untracked(file_path, EmptyParent::Remove) {
             Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => undeleted.push((file_path, e)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => undeleted.push((file_path, error)),
         }
     }
 

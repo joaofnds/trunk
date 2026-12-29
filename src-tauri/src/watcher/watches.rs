@@ -51,8 +51,7 @@ impl Watches {
         self.started
     }
 
-    /// False once the repository is closed or opened again.
-    pub(super) fn finish(&mut self, repo: &RepoPath, start: u64) -> bool {
+    pub(super) fn finish_if_still_starting(&mut self, repo: &RepoPath, start: u64) -> bool {
         let current = self.starting.get(repo) == Some(&start);
 
         if current {

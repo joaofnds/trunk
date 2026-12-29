@@ -29,8 +29,8 @@ fn every_case_has_an_oracle_test() {
 #[test]
 fn every_case_is_listed_in_the_catalogue_document() {
     let doc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures.md");
-    let text =
-        std::fs::read_to_string(&doc).unwrap_or_else(|e| panic!("read {}: {e}", doc.display()));
+    let text = std::fs::read_to_string(&doc)
+        .unwrap_or_else(|error| panic!("read {}: {error}", doc.display()));
 
     let missing: Vec<&str> = CASES
         .iter()

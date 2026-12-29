@@ -27,7 +27,7 @@ export function successesShown(): string[] {
 export function showToasts(): FakeScheduler {
 	const scheduler = new FakeScheduler();
 	render(Toast, {
-		props: { repository: null },
+		props: { shownRepositoryPath: null },
 		context: clockContext(scheduler),
 	});
 

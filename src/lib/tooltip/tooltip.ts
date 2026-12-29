@@ -21,12 +21,18 @@ export class Tooltip {
 	) {
 		const signal = this.#attending.signal;
 		const end = () => this.end();
-		trigger.addEventListener("mouseleave", (e) => this.#leave(e), { signal });
+		trigger.addEventListener("mouseleave", (event) => this.#leave(event), {
+			signal,
+		});
 		trigger.addEventListener("blur", end, { signal });
 		trigger.addEventListener("mousedown", () => this.#press(), { signal });
 		trigger.addEventListener("click", end, { signal });
-		trigger.addEventListener("keydown", (e) => this.#readReport(e), { signal });
-		document.addEventListener("focusin", (e) => this.#yield(e), { signal });
+		trigger.addEventListener("keydown", (event) => this.#readReport(event), {
+			signal,
+		});
+		document.addEventListener("focusin", (event) => this.#yield(event), {
+			signal,
+		});
 
 		this.#pending = scheduler.setTimeout(
 			() => this.#show(),

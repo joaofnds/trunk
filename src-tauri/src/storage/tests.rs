@@ -13,7 +13,7 @@ fn a_second_quarantine_preserves_the_first_sidecar() {
 
     let mut contents: Vec<String> = fs::read_dir(dir.path())
         .unwrap()
-        .map(|e| fs::read_to_string(e.unwrap().path()).unwrap())
+        .map(|entry| fs::read_to_string(entry.unwrap().path()).unwrap())
         .collect();
     contents.sort();
     assert_eq!(contents, vec!["first".to_string(), "second".to_string()]);

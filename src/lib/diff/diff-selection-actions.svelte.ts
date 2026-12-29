@@ -22,7 +22,7 @@ interface SelectionActionsView {
 }
 
 export class DiffSelectionActions {
-	readonly commentCount: number | null = $derived.by(() => {
+	readonly commentLineCount: number | null = $derived.by(() => {
 		const { selection, comments } = this.view;
 		const shown = selection.shown;
 		if (!this.view.takesComments() || !shown || selection.lines.size === 0) {
@@ -50,7 +50,7 @@ export class DiffSelectionActions {
 		const places = Array.from(selection.lines);
 		const lines = places.map((i) => itemAt(shown.lines, i));
 		const history = this.linesHistory(shown.file, lines);
-		if (this.commentCount === null && history === null) return null;
+		if (this.commentLineCount === null && history === null) return null;
 
 		return {
 			hunkIndex: shown.hunkIndex,
@@ -66,7 +66,7 @@ export class DiffSelectionActions {
 	get canComment(): boolean {
 		return (
 			this.place !== null &&
-			this.commentCount !== null &&
+			this.commentLineCount !== null &&
 			!this.view.selection.held
 		);
 	}

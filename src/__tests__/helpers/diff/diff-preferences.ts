@@ -28,7 +28,7 @@ export function preferencesWith(
 }
 
 function show<T>(setting: LoadedPreference<T>, value: T | undefined): void {
-	if (value !== undefined) setting.change(() => value);
+	if (value !== undefined) setting.changeWithoutSaving(() => value);
 }
 
 export function settingsOf(preferences: DiffPreferences): DiffSettings {

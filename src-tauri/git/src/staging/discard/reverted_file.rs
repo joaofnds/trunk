@@ -27,9 +27,9 @@ impl RevertedFile {
         selected: &SelectedLines,
     ) -> Result<Self, TrunkError> {
         let kept_in = writing_in_memory(repo)?;
-        let mut files = kept_in.index()?;
-        files.add_path(path)?;
-        let file = files
+        let mut index = kept_in.index()?;
+        index.add_path(path)?;
+        let file = index
             .get_path(path, 0)
             .filter(|file| file.id == edited)
             .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;

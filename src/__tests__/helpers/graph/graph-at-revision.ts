@@ -41,5 +41,5 @@ export function mountGraphAt(
 }
 
 export function uncheckedGraphAt(revision: number): GraphResponse {
-	return { ...graphAt(revision), checked: false };
+	return { ...graphAt(revision), is_current: false };
 }

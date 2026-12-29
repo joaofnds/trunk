@@ -29,5 +29,5 @@ const { change }: Props = $props();
 		<ReviewCommitBadge hash={change.commit} />
 	{/if}
 	<span aria-hidden="true">·</span>
-	<Age at={change.created_at} compact />
+	<Age at={change.created_at} omitsAgo />
 </div>

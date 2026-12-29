@@ -30,7 +30,7 @@ export class WorkingTree {
 	#bare = $state(false);
 	/** A read that began before the last change does not put an older status
 	 *  back. */
-	#changes = 0;
+	#changeCount = 0;
 	#open = true;
 	readonly #reads: CoalescedTask;
 
@@ -121,7 +121,7 @@ export class WorkingTree {
 	}
 
 	#show(status: WorkingTreeStatus): void {
-		this.#changes += 1;
+		this.#changeCount += 1;
 		this.#status = status;
 		this.view.onstatus();
 	}
@@ -129,25 +129,25 @@ export class WorkingTree {
 	/** At once, since the operation's banner sits above the files and would
 	 *  move them under a pointer already on one. */
 	async #read(): Promise<void> {
-		const change = this.#changes;
-		const [status, operation] = await Promise.allSettled([
+		const countBefore = this.#changeCount;
+		const [statusRead, operationRead] = await Promise.allSettled([
 			this.#readStatus(),
 			safeInvoke("get_operation_state", { path: this.repo }),
 		]);
 		if (!this.#open) return;
 
-		if (status.status === "rejected") throw status.reason;
+		if (statusRead.status === "rejected") throw statusRead.reason;
 
-		if (change === this.#changes) {
-			this.#bare = status.value === null;
-			if (status.value === null) return;
+		if (countBefore === this.#changeCount) {
+			this.#bare = statusRead.value === null;
+			if (statusRead.value === null) return;
 
-			this.#show(status.value);
+			this.#show(statusRead.value);
 		}
 
-		if (operation.status === "rejected") throw operation.reason;
+		if (operationRead.status === "rejected") throw operationRead.reason;
 
-		this.#operation = operation.value;
+		this.#operation = operationRead.value;
 	}
 
 	async #readStatus(): Promise<WorkingTreeStatus | null> {

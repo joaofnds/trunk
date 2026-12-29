@@ -17,14 +17,14 @@ fn a_page_reports_the_publication_it_was_read_from() {
     let cache = cache();
     let shown = VersionedGraph {
         revision: GraphRevision::numbered(3),
-        checked: false,
+        is_current: false,
         ..cache.versioned(&REPO).unwrap()
     };
 
     let page = GraphResponse::cached(&shown, 0, PAGE);
 
     assert_eq!(
-        (page.revision, page.checked),
+        (page.revision, page.is_current),
         (GraphRevision::numbered(3), false)
     );
 }

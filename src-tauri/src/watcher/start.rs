@@ -66,7 +66,11 @@ where
         });
 
     if started.is_err() {
-        state.watches.lock().unwrap().finish(&repo, start);
+        state
+            .watches
+            .lock()
+            .unwrap()
+            .finish_if_still_starting(&repo, start);
     }
 
     started.map(Some)
@@ -80,7 +84,7 @@ where
     let state = app.state::<WatcherState>();
     let registered = Watch::of(repo.location(), register);
     let mut watches = state.watches.lock().unwrap();
-    if !watches.finish(repo, start) {
+    if !watches.finish_if_still_starting(repo, start) {
         return None;
     }
 

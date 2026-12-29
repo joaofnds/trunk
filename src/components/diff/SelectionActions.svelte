@@ -12,19 +12,18 @@ import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 
 interface Props {
-	/** The lines a comment on the selection covers, or null where the
-	 *  selection takes no comment. */
-	commentCount: number | null;
+	/** Null where the selection takes no comment. */
+	commentLineCount: number | null;
 	oncomment: () => void;
-	history: (() => void) | null;
+	onhistory: (() => void) | null;
 	held: boolean;
 	safeEnd?: boolean;
 }
 
 const {
-	commentCount,
+	commentLineCount,
 	oncomment,
-	history,
+	onhistory,
 	held,
 	safeEnd = false,
 }: Props = $props();
@@ -48,18 +47,18 @@ const {
 >
 	<div class="selection-actions rounded bg-surface-raised" class:held>
 		<ButtonGroup>
-			{#if commentCount !== null}
+			{#if commentLineCount !== null}
 				<Button joined aria-keyshortcuts="C" onclick={oncomment}>
 					<span
 						class="inline-flex items-center gap-2 font-medium text-text-strong"
 					>
 						<MessageSquareText class="text-accent" aria-hidden="true" />
-						Comment on {plural(commentCount, "Line")}
+						Comment on {plural(commentLineCount, "Line")}
 					</span>
 				</Button>
 			{/if}
-			{#if history !== null}
-				<Button joined onclick={history}>{@render linesLabel()}</Button>
+			{#if onhistory !== null}
+				<Button joined onclick={onhistory}>{@render linesLabel()}</Button>
 			{/if}
 		</ButtonGroup>
 	</div>

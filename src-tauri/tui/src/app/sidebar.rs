@@ -213,7 +213,7 @@ fn tag_entry(tag: &Tag) -> Entry {
     Entry::plain(
         Section::Tags,
         Named {
-            id: tag.name.clone(),
+            id: tag.ref_name.clone(),
             label: tag.short_name.clone(),
         },
         tag.tip,
@@ -245,7 +245,7 @@ fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
             Entry::plain(
                 Section::Remote,
                 Named {
-                    id: format!("refs/remotes/{}", branch.name),
+                    id: format!("refs/remotes/{}", branch.short_name),
                     label: label.to_owned(),
                 },
                 branch.tip,

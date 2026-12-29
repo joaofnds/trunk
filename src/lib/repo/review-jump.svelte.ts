@@ -64,7 +64,7 @@ export class ReviewJumps {
 			target.commitOid === null
 				? files.current(path)
 				: files.commit.openFile(path);
-		const stillSelected = files.navigation.intent();
+		const stillSelected = files.navigation.watchForRequests();
 		const isCurrent = () => stillSelected() && this.#wanted(thread);
 
 		await read;

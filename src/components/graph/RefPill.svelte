@@ -32,6 +32,8 @@ interface Props {
 
 const { pill, dotX, clip, pointer, onenter, onleave }: Props = $props();
 
+const FILL_OPACITY = 0.14;
+
 const ref = $derived(refOfLabel(pill.primary));
 const color = $derived(laneColor(pill.primary.color_index));
 // A ghost pill's text fades through its color, not an opacity: WebKit paints
@@ -40,14 +42,14 @@ const color = $derived(laneColor(pill.primary.color_index));
 const textColor = $derived(
 	pill.isGhost ? `color-mix(in oklch, ${color} 50%, transparent)` : color,
 );
-const top = $derived(pill.y - PILL_HEIGHT / 2);
+const top = $derived(pill.centerY - PILL_HEIGHT / 2);
 const right = $derived(pill.x + pill.width);
 const outline = $derived(pill.isGhost ? 0.25 : 0.5);
 const strength = $derived(strengthOf(pill));
 const PillIcon = $derived(REF_ICONS[ref.refType]);
 
 const badgeX = $derived(right + PILL_GAP);
-const badgeTop = $derived(pill.y - BADGE_HEIGHT / 2);
+const badgeTop = $derived(pill.centerY - BADGE_HEIGHT / 2);
 const badgeWidth = $derived(overflowBadgeWidth(pill.overflowCount));
 
 function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
@@ -55,14 +57,14 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 
 	if (isRemoteOnly) return { line: 0.67, fill: 0.1 };
 
-	return { line: 1, fill: 0.14 };
+	return { line: 1, fill: FILL_OPACITY };
 }
 </script>
 
 {#snippet connector(from: number, to: number, toY: number)}
 	<line
 		x1={from}
-		y1={pill.y}
+		y1={pill.centerY}
 		x2={to}
 		y2={toY}
 		stroke={laneColor(pill.commitColorIndex)}
@@ -79,7 +81,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 		pill.dotCy,
 	)}
 	{#if pill.overflowCount > 0}
-		{@render connector(right, badgeX, pill.y)}
+		{@render connector(right, badgeX, pill.centerY)}
 	{/if}
 {/if}
 
@@ -98,7 +100,8 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 	/>
 
 	<g
-		transform="translate({pill.x + PILL_PADDING_X}, {pill.y - ICON_WIDTH / 2})"
+		transform="translate({pill.x + PILL_PADDING_X}, {pill.centerY -
+			ICON_WIDTH / 2})"
 		opacity={pill.isGhost ? 0.45 : 0.9}
 	>
 		<PillIcon size={ICON_WIDTH} />
@@ -130,7 +133,7 @@ function strengthOf({ isGhost, isRemoteOnly }: OverlayRefPill) {
 			rx={BADGE_HEIGHT / 2}
 			ry={BADGE_HEIGHT / 2}
 			fill={color}
-			fill-opacity="0.14"
+			fill-opacity={FILL_OPACITY}
 			stroke={color}
 			stroke-opacity={outline}
 		/>

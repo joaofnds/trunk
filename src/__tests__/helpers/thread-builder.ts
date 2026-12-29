@@ -69,7 +69,7 @@ export class ThreadBuilder {
 			review_id: FIXTURE_REVIEW_ID,
 			text,
 			text_html: aMarkup(text),
-			text_line: text,
+			folded_text: text,
 			anchor: null,
 			cached_excerpt: null,
 			excerpt_spans: [],

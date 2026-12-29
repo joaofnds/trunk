@@ -104,7 +104,7 @@ const cursor = new ReviewCursor({
 const scrollPlaces = new ScrollPlaces();
 const scroll = new RememberedScroll({
 	shown: () => reviewId,
-	ready: () => shown && reviewComments.shownReadState === "ready",
+	fullyDrawn: () => shown && reviewComments.shownReadState === "ready",
 	scroller: () => body,
 	places: () => scrollPlaces,
 });

@@ -55,7 +55,8 @@ pub(crate) fn oracle(name: &str) -> String {
         .join("oracle")
         .join(format!("{name}.txt"));
 
-    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
 }
 
 pub(crate) fn report(expected: &str, actual: &str) -> String {

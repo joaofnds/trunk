@@ -4,11 +4,11 @@ import { formatSize } from "../../lib/diff/binary-file.js";
 interface Props {
 	label: string;
 	url: string;
-	/** In bytes, or null where it was not read. */
-	size: number | null;
+	/** Null where it was not read. */
+	bytes: number | null;
 }
 
-const { label, url, size }: Props = $props();
+const { label, url, bytes }: Props = $props();
 
 type Drawn =
 	| {
@@ -28,7 +28,7 @@ const details = $derived(
 		current?.kind === "measured"
 			? `${current.width} × ${current.height} pixels`
 			: null,
-		size === null ? null : formatSize(size),
+		bytes === null ? null : formatSize(bytes),
 	]
 		.filter((part) => part !== null)
 		.join(", "),

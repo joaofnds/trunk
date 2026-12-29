@@ -142,7 +142,7 @@ describe(GitLineAuthors, () => {
 		host.refuses("line_credits", refusal);
 
 		await expect(creditsOfSpan()).rejects.toEqual(
-			new TrunkError({ ...refusal, repository: "/repo" }),
+			new TrunkError({ ...refusal, repositoryPath: "/repo" }),
 		);
 	});
 
@@ -250,7 +250,7 @@ describe(GitLineAuthors, () => {
 				changes: [
 					{ commit: AUTHORED, name: "Ana Lima", sourceLine: 9 },
 					{ commit: AUTHORED, name: "Ana Lima", sourceLine: 10 },
-					{ commit: null, change: "staged" },
+					{ commit: null, kind: "staged" },
 					{ commit: EARLIER, name: "Bo Chen", sourceLine: 5 },
 				],
 			});
@@ -274,7 +274,9 @@ describe(creditLabel, () => {
 	] as const)(
 		"names a line a %s change wrote, with no author or time",
 		(change, label) => {
-			expect(creditLabel({ commit: null, change }, NOW_MINUTE)).toBe(label);
+			expect(creditLabel({ commit: null, kind: change }, NOW_MINUTE)).toBe(
+				label,
+			);
 		},
 	);
 });

@@ -33,7 +33,11 @@ class Tooltips {
 
 	constructor(private readonly scheduler: Scheduler) {
 		const captured = { capture: true, signal: this.#listening.signal };
-		document.addEventListener("mouseover", (e) => this.#point(e), captured);
+		document.addEventListener(
+			"mouseover",
+			(event) => this.#point(event),
+			captured,
+		);
 		document.addEventListener(
 			"focus",
 			({ target }) => {

@@ -247,8 +247,8 @@ function setFoldersExpanded(expanded: boolean) {
 					bind:this={conflictedSection}
 					{...shared}
 					section="conflicted"
-					fileState="Conflicted"
-					compactNoun={compact ? "conflict" : null}
+					filesAdjective="Conflicted"
+					narrowHeaderNoun={compact ? "conflict" : null}
 					share={shareOf("conflicted")}
 					bulkActions={conflictedActions}
 				/>
@@ -258,8 +258,8 @@ function setFoldersExpanded(expanded: boolean) {
 					bind:this={unstagedSection}
 					{...shared}
 					section="unstaged"
-					fileState="Unstaged"
-					compactNoun={null}
+					filesAdjective="Unstaged"
+					narrowHeaderNoun={null}
 					share={shareOf("unstaged")}
 					bulkActions={unstagedActions}
 				/>
@@ -268,8 +268,8 @@ function setFoldersExpanded(expanded: boolean) {
 				bind:this={stagedSection}
 				{...shared}
 				section="staged"
-				fileState={merging || rebasing ? "Resolved" : "Staged"}
-				compactNoun={null}
+				filesAdjective={merging || rebasing ? "Resolved" : "Staged"}
+				narrowHeaderNoun={null}
 				share={shareOf("staged")}
 				bulkActions={stagedActions}
 			/>

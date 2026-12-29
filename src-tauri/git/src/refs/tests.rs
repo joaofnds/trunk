@@ -86,7 +86,7 @@ fn lists_remote_tracking_branches_under_their_remote_without_its_head_alias() {
     assert_eq!(
         refs.remote,
         [RemoteTrackingBranch {
-            name: "origin/main".to_owned(),
+            short_name: "origin/main".to_owned(),
             remote: Some(RemoteName("origin".to_owned())),
             tip: Some(tip.into()),
         }]
@@ -104,7 +104,7 @@ fn lists_tags_at_the_commit_they_peel_to() {
     assert_eq!(
         refs.tags,
         [Tag {
-            name: "refs/tags/v1".to_owned(),
+            ref_name: "refs/tags/v1".to_owned(),
             short_name: "v1".to_owned(),
             tip: Some(tip.into()),
         }]
@@ -182,7 +182,7 @@ fn a_remote_tracking_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_
     let names: Vec<&str> = refs
         .remote
         .iter()
-        .map(|branch| branch.name.as_str())
+        .map(|branch| branch.short_name.as_str())
         .collect();
     assert_eq!(names, [format!("origin/{LOSSY}")]);
 }
@@ -196,7 +196,10 @@ fn a_tag_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
     let refs = list(&repo, &AheadBehindMemo::default()).unwrap();
 
     assert_eq!(
-        (refs.tags[0].name.as_str(), refs.tags[0].short_name.as_str()),
+        (
+            refs.tags[0].ref_name.as_str(),
+            refs.tags[0].short_name.as_str()
+        ),
         (format!("refs/tags/{LOSSY}").as_str(), LOSSY)
     );
 }

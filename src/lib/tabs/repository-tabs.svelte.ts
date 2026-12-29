@@ -7,8 +7,7 @@ export type RepositoryTab = Pick<TabInfo, "id" | "repoPath">;
 export type OpenRepositoryTab = RepositoryTab & { readonly repoPath: string };
 
 interface ShownTab extends RepositoryTab {
-	/** False while the machine its repository is on is not connected. */
-	readonly reachable: boolean;
+	readonly machineConnected: boolean;
 }
 
 export function repositoryPathKey(path: string): string;
@@ -155,7 +154,7 @@ export class RepositoryTabs {
 			const shown = tabs.find(
 				(tab) => tab.id === id && tab.repoPath === session.path,
 			);
-			if (shown) session.reachable = shown.reachable;
+			if (shown) session.reachable = shown.machineConnected;
 			else this.sessions.delete(id);
 		}
 		this.activeId = activeId;

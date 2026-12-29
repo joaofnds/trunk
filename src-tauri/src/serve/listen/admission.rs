@@ -67,7 +67,7 @@ const ADMITTED_AT_ONCE: usize = 8;
 
 #[derive(Clone)]
 pub(crate) struct Admissions {
-    by: Admission,
+    admission: Admission,
     executable: Arc<Executable>,
     sessions: Sessions,
     places: Arc<Semaphore>,
@@ -76,13 +76,13 @@ pub(crate) struct Admissions {
 
 impl Admissions {
     pub(super) fn new(
-        by: Admission,
+        admission: Admission,
         executable: Arc<Executable>,
         sessions: Sessions,
         ends: UnboundedSender<Ended>,
     ) -> Self {
         Self {
-            by,
+            admission,
             executable,
             sessions,
             places: Arc::new(Semaphore::new(ADMITTED_AT_ONCE)),
@@ -115,7 +115,7 @@ impl Admissions {
     async fn admit(self, mut connection: TcpStream, place: OwnedSemaphorePermit) {
         let read = tokio::select! {
             read = head(&mut connection) => read,
-            () = self.by.deadlines.passed(Deadline::Head) => return,
+            () = self.admission.deadlines.passed(Deadline::Head) => return,
         };
         let Ok((head, rest)) = read else {
             return;
@@ -145,7 +145,7 @@ impl Admissions {
     }
 
     async fn refuse(&self, mut connection: TcpStream, refused: RefusedConnection) {
-        self.by
+        self.admission
             .refusals
             .record(format!("refused a connection, as {refused}"))
             .await;
@@ -165,7 +165,7 @@ impl Admissions {
     /// or ends the listener for an update, so no other connection makes the listener
     /// start a process or stop.
     async fn answer(&self, head: &[u8]) -> Result<(String, Room), RefusedConnection> {
-        let admission = &self.by;
+        let admission = &self.admission;
         let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
         let asked = admission
             .tailscale

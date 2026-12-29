@@ -8,7 +8,7 @@ interface UnstagedChangeView {
 	repoPath(): string;
 	path(): string | null;
 	/** Reads what moves with every write to the repository. */
-	readWrites(): void;
+	trackWrites(): void;
 }
 
 interface UnstagedRead {
@@ -23,7 +23,7 @@ export class UnstagedChange {
 
 	constructor(view: UnstagedChangeView) {
 		$effect(() => {
-			view.readWrites();
+			view.trackWrites();
 			const repo = view.repoPath();
 			const path = view.path();
 			untrack(() => this.#keepOnly(path));

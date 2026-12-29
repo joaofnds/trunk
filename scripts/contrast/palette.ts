@@ -1,7 +1,7 @@
 import { itemAt } from "../../src/lib/item-at.js";
 import { withoutComments } from "../source-text.js";
 import { faded, mixed, type Oklch } from "./oklch.js";
-import { listed } from "./stylesheet.js";
+import { topLevelEntries } from "./stylesheet.js";
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;]+);/g;
 const CALL = /^([\w-]+)\((.*)\)$/s;
@@ -61,7 +61,7 @@ export class Palette {
 	}
 
 	private mix(content: string): Oklch {
-		const [space, share = "", other = ""] = listed(content);
+		const [space, share = "", other = ""] = topLevelEntries(content);
 		const weighted = SHARE.exec(share);
 		if (space !== "in oklch" || !weighted) {
 			throw unresolved(`color-mix(${content})`);

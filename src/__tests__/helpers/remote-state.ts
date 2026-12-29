@@ -63,6 +63,6 @@ export function aFailureOf(
 	return {
 		kind: "failed",
 		operation,
-		error: new TrunkError({ ...error, repository }),
+		error: new TrunkError({ ...error, repositoryPath: repository }),
 	};
 }

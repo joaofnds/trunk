@@ -1,6 +1,6 @@
 <script lang="ts">
 import {
-	DROPPED_FOLDERS,
+	DROPPED_FOLDERS_MARK,
 	type ShownPath,
 } from "../../lib/files/drop-folders.js";
 import PathMatchText from "./PathMatchText.svelte";
@@ -14,9 +14,9 @@ const { path }: Props = $props();
 
 {#if path.dropped}
 	<span class="sr-only" data-testid="path-dropped">{path.dropped}</span
-	><span aria-hidden="true">{DROPPED_FOLDERS}</span>
+	><span aria-hidden="true">{DROPPED_FOLDERS_MARK}</span>
 {/if}<PathMatchText
 	text={path.kept}
-	positions={path.positions}
+	positions={path.matchedPositions}
 	offset={path.dropped.length}
 />

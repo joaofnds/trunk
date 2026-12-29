@@ -279,10 +279,10 @@ export class TauriInternals {
 function graphContent(value: unknown): string {
 	if (!isGraph(value)) return "";
 
-	const { commits, revision, checked } = value;
+	const { commits, revision, is_current } = value;
 	const subjects = commits.map((commit) => commit.summary);
 
-	return ` ${JSON.stringify({ revision, checked, subjects })}`;
+	return ` ${JSON.stringify({ revision, is_current, subjects })}`;
 }
 
 function isGraph(value: unknown): value is GraphResponse {

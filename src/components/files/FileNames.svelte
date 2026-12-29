@@ -21,13 +21,13 @@ const room = new ContentWidth();
 const formerFont = $derived(filtered ? NAME_FONT : PATH_FONT);
 
 const names = $derived(
-	paths.map(({ text, positions }, at) => {
+	paths.map(({ text, matchedPositions }, at) => {
 		const name = splitFilePath(text).name;
 
 		return {
 			text: name,
 			font: at === paths.length - 1 ? NAME_FONT : formerFont,
-			positions,
+			matchedPositions,
 			offset: text.length - name.length,
 		};
 	}),
@@ -50,7 +50,7 @@ const shown = $derived(cutNames(names, room.px - arrowsRoom));
 	style:width={wholeWidth(wholeRoom)}
 	{@attach room.follow}
 >
-	{#each shown as { cut, positions, offset }, at}
+	{#each shown as { cut, matchedPositions, offset }, at}
 		{@const former = at < shown.length - 1}
 		{#if at > 0}
 			{" "}<span class="text-text-muted">→</span>{" "}
@@ -60,7 +60,7 @@ const shown = $derived(cutNames(names, room.px - arrowsRoom));
 				"font-semibold": !former && !filtered,
 			}}
 			data-testid={former ? undefined : "path-leaf"}
-			><CutName {cut} {positions} {offset} /></span
+			><CutName {cut} positions={matchedPositions} nameStart={offset} /></span
 		>
 	{/each}
 </span>

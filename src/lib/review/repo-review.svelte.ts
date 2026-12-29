@@ -86,11 +86,11 @@ export class RepoReview implements TabReview, CommitReview {
 		this.session.showPanel();
 	}
 
-	opening(): void {
+	beforeReviewOpens(): void {
 		this.view.onopening();
 	}
 
-	closed(): void {
+	afterReviewClosesElsewhere(): void {
 		this.view.onclosed();
 	}
 

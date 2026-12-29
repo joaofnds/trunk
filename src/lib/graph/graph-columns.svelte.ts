@@ -115,7 +115,7 @@ export class GraphColumns {
 		const repository = view.repository();
 		this.#chosen = new LoadedPreference(
 			{
-				unsaved: {},
+				defaultValue: {},
 				read: () => loadUserWidths(repository),
 				save: (widths) => saveUserWidths(repository, widths),
 			},
@@ -139,8 +139,11 @@ export class GraphColumns {
 
 	toggle(column: SizedColumn) {
 		const shown = !this.visible[column];
-		this.view.visibility.change((columns) => ({ ...columns, [column]: shown }));
-		void this.view.visibility.keep();
+		this.view.visibility.changeWithoutSaving((columns) => ({
+			...columns,
+			[column]: shown,
+		}));
+		void this.view.visibility.save();
 	}
 
 	get widths(): Readonly<ColumnWidths> {
@@ -181,7 +184,7 @@ export class GraphColumns {
 	step(column: SizedColumn, edge: ColumnEdge, delta: number) {
 		const width = this.#widths[column] + COLUMN_EDGES[edge].growth * delta;
 		if (this.#resize(column, width, this.ceiling(column, edge))) {
-			void this.#chosen.keep();
+			void this.#chosen.save();
 		}
 	}
 
@@ -196,14 +199,14 @@ export class GraphColumns {
 				if (this.#resize(column, startWidth + growth, ceiling)) moved = true;
 			},
 			() => {
-				if (moved) void this.#chosen.keep();
+				if (moved) void this.#chosen.save();
 			},
 		);
 	}
 
 	refit(column: SizedColumn) {
-		this.#chosen.change(({ [column]: _, ...others }) => others);
-		void this.#chosen.keep();
+		this.#chosen.changeWithoutSaving(({ [column]: _, ...others }) => others);
+		void this.#chosen.save();
 	}
 
 	#resize(
@@ -214,7 +217,10 @@ export class GraphColumns {
 		const width = Math.max(this.floors[column], Math.min(ceiling, requested));
 		if (width === this.#widths[column]) return false;
 
-		this.#chosen.change((widths) => ({ ...widths, [column]: width }));
+		this.#chosen.changeWithoutSaving((widths) => ({
+			...widths,
+			[column]: width,
+		}));
 
 		return true;
 	}
@@ -239,12 +245,14 @@ export class GraphColumns {
 				sha: this.#content.sha || DEFAULT_WIDTHS.sha,
 			},
 			shown,
-			chosen,
+			userWidths: chosen,
 			rowWidth: this.view.rowWidth(),
-			message: this.visible.message ? this.#content.message || MESSAGE_FIT : 0,
+			longestSummaryWidth: this.visible.message
+				? this.#content.message || MESSAGE_FIT
+				: 0,
 			messageKept: this.#messageKept,
 			floors: this.floors,
-			diffWord: this.headerMins.diff,
+			diffHeaderWordWidth: this.headerMins.diff,
 		});
 	}
 }

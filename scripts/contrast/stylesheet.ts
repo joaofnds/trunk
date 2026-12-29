@@ -17,7 +17,7 @@ export class Stylesheet {
 
 	rule(selector: string): Rule {
 		const declarations = Array.from(this.css.matchAll(RULE))
-			.filter((rule) => listed(itemAt(rule, 1)).includes(selector))
+			.filter((rule) => topLevelEntries(itemAt(rule, 1)).includes(selector))
 			.flatMap((rule) => itemAt(rule, 2).split(";"))
 			.map((declaration) => declaration.trim().split(/:\s+/));
 
@@ -34,8 +34,7 @@ export class Stylesheet {
 	}
 }
 
-/** The entries of a CSS list, whose commas inside parentheses split nothing. */
-export function listed(list: string): string[] {
+export function topLevelEntries(list: string): string[] {
 	const entries = [""];
 	let depth = 0;
 	for (const character of list) {

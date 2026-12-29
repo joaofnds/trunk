@@ -79,7 +79,9 @@ export class StripSelection {
 			return;
 		}
 
-		if (untrack(closing) || folds.requested !== null || folds.moving) return;
+		if (untrack(closing) || folds.requestedDuration !== null || folds.moving) {
+			return;
+		}
 
 		untrack(() => this.reveal());
 	}

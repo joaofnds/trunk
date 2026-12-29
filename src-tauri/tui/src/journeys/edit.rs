@@ -7,7 +7,7 @@ use crate::fake_editor::{Opened, exited_with};
 use bare_clones::bare_clone_committing_a_file_named_config;
 
 #[test]
-fn e_on_a_file_opens_it_in_the_editor() {
+fn the_edit_key_on_a_file_opens_it_in_the_editor() {
     let mut session = session();
     session.press("<enter>j");
 
@@ -24,7 +24,7 @@ fn e_on_a_file_opens_it_in_the_editor() {
 }
 
 #[test]
-fn e_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
+fn the_edit_key_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
     let mut session = Session::open(two_files_changed(), 150, 12);
     session.press("<enter><enter>}");
 
@@ -41,7 +41,7 @@ fn e_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
 }
 
 #[test]
-fn e_in_a_repository_without_a_working_tree_says_so_and_opens_nothing() {
+fn the_edit_key_in_a_repository_without_a_working_tree_says_so_and_opens_nothing() {
     let mut session = Session::open(bare_clone_committing_a_file_named_config(), 150, 30);
     session.press("<enter>");
 
@@ -59,7 +59,7 @@ fn e_in_a_repository_without_a_working_tree_says_so_and_opens_nothing() {
 }
 
 #[test]
-fn e_on_a_file_gone_from_the_working_tree_says_so_and_opens_nothing() {
+fn the_edit_key_on_a_file_gone_from_the_working_tree_says_so_and_opens_nothing() {
     let mut session = session();
     session.delete("a.txt");
     session.press("<enter>");

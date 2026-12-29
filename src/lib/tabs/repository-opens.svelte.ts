@@ -102,11 +102,11 @@ export class RepositoryOpens {
 	}
 
 	nameOpening(tabId: string): string | undefined {
-		return this.#openingChosenIn(tabId)?.name;
+		return this.#openingWithFolderIn(tabId)?.name;
 	}
 
 	openingIn(tabId: string): Opening | null {
-		const request = this.#openingChosenIn(tabId);
+		const request = this.#openingWithFolderIn(tabId);
 		if (!request) return null;
 
 		return {
@@ -213,7 +213,7 @@ export class RepositoryOpens {
 		else this.view.tabs.states.of(tabId).openError = report;
 	}
 
-	#openingChosenIn(tabId: string): PendingOpen | undefined {
+	#openingWithFolderIn(tabId: string): PendingOpen | undefined {
 		const request = this.#pending.get(tabId);
 
 		return request?.inFolderChooser ? undefined : request;

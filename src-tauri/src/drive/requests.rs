@@ -115,7 +115,7 @@ fn answer<R: Runtime>(app: &AppHandle<R>, page: &Page, mut stream: UnixStream) {
     };
     let reply = match request {
         Ok(request) => handle(app, page, request),
-        Err(e) => Err(format!("unreadable request: {e}").into()),
+        Err(error) => Err(format!("unreadable request: {error}").into()),
     };
     let body = match reply {
         Ok(value) => json!({ "ok": true, "value": value }),

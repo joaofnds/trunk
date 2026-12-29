@@ -47,7 +47,7 @@ pub(crate) const MACHINE_CONNECTION_CHANGED: Event<notice::MachineLink> =
 /// Every command this Trunk names to send another machine, or to read what the window sends
 /// one.
 #[cfg(test)]
-pub(crate) const NAMED: [&str; 6] = [
+pub(crate) const NAMED_COMMANDS: [&str; 6] = [
     request::OPENS,
     request::HIDES,
     request::CLOSES[0],

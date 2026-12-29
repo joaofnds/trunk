@@ -2,7 +2,7 @@
 import type { SharingState } from "../../lib/command-replies.js";
 import {
 	aboutSharing,
-	failed,
+	failedStanding,
 	type SharingFix,
 	type SharingStanding,
 	type SharingStep,
@@ -33,7 +33,7 @@ const AFTER_A_WAIT = "animate-appear-late";
 const busy = $derived(underway !== null);
 const off = $derived(current?.sharing.kind === "off" && underway === null);
 const says: SharingStanding | null = $derived.by(() => {
-	if (trouble) return failed(trouble);
+	if (trouble) return failedStanding(trouble);
 
 	if (off) return null;
 

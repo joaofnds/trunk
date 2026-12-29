@@ -37,7 +37,7 @@ pub fn save(
     let written = write_gate::hold(repo, |repo| {
         let (working, conflict, revision) = open_text(repo, file_path)?;
         if revision != draft.revision {
-            return Err(WorkingTreeEdit::changed());
+            return Err(WorkingTreeEdit::conflict_changed());
         }
 
         working.overwrite(approved)?;
@@ -66,7 +66,7 @@ impl WrittenFile<'_> {
         change_index(repo, |index| {
             let (working, conflict, revision) = open_text(repo, self.path)?;
             if revision != self.revision {
-                return Err(WorkingTreeEdit::changed());
+                return Err(WorkingTreeEdit::conflict_changed());
             }
 
             let on_disk = file_mode::of_a_file(working.permissions());
@@ -92,7 +92,7 @@ impl WrittenFile<'_> {
                 error.working_revision = Some(revision);
                 error
             }
-            Ok(_) => WorkingTreeEdit::changed(),
+            Ok(_) => WorkingTreeEdit::conflict_changed(),
             Err(current) => current,
         }
     }

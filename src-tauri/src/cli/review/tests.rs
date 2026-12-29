@@ -35,8 +35,8 @@ fn every_command_the_guide_spells_parses() {
             .split(' ')
             .map(|word| if word.starts_with('<') { "ID" } else { word })
             .collect();
-        if let Err(e) = try_parse(&args) {
-            panic!("the guide spells `{command}`, which the CLI refuses: {e}");
+        if let Err(error) = try_parse(&args) {
+            panic!("the guide spells `{command}`, which the CLI refuses: {error}");
         }
     }
 }

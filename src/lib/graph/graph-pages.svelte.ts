@@ -356,7 +356,7 @@ export class GraphPages {
 	 *  view's listener could hear it, which an unchecked one says. The listener
 	 *  hears every change after that, so later graphs say nothing. */
 	#describe(response: GraphResponse): void {
-		if (!this.#ready && !response.checked) this.view.changes.missed();
+		if (!this.#ready && !response.is_current) this.view.changes.missed();
 		this.#ready = true;
 		this.#revision = response.revision;
 		this.#laneCount = response.max_columns;

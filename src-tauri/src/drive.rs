@@ -53,8 +53,8 @@ fn record_webview<R: Runtime>(webview: &Webview<R>) {
         // SAFETY: wry hands out its live WKWebView, and with_webview runs
         // this closure on the main thread AppKit requires.
         let view: &objc2_web_kit::WKWebView = unsafe { &*platform.inner().cast() };
-        if let Err(e) = native::keep_drawing_when_covered(view) {
-            eprintln!("drive: the page stops drawing while covered: {e}");
+        if let Err(error) = native::keep_drawing_when_covered(view) {
+            eprintln!("drive: the page stops drawing while covered: {error}");
         }
 
         let _ = WEBVIEW.set(native::WebViewAddress(platform.inner().expose_provenance()));
@@ -76,9 +76,9 @@ fn keep_clear_of_the_user<R: Runtime>(window: &Window<R>) {
             ns_window.orderBack(None);
             ns_window.setIgnoresMouseEvents(true);
         }
-        Err(e) => eprintln!("drive: the window could not be kept clear of the user: {e}"),
+        Err(error) => eprintln!("drive: the window could not be kept clear of the user: {error}"),
     });
-    if let Err(e) = kept {
-        eprintln!("drive: the window could not be kept clear of the user: {e}");
+    if let Err(error) = kept {
+        eprintln!("drive: the window could not be kept clear of the user: {error}");
     }
 }

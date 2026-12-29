@@ -75,7 +75,7 @@ fn run(
     loop {
         match screen.wake(app, repo, woken_by, clock::since_epoch())? {
             Next::Quit => return Ok(()),
-            Next::WaitAtMost(timeout) => woken_by = event_loop::woken(&causes, timeout),
+            Next::WaitAtMost(timeout) => woken_by = event_loop::wait_for_causes(&causes, timeout),
         }
     }
 }

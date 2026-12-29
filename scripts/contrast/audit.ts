@@ -8,7 +8,7 @@ interface Inked {
 	readonly ink: string;
 	readonly on: Stack;
 	/** The token that dims the ink, or the `var()` that reads it. */
-	readonly opacity?: string;
+	readonly opacityToken?: string;
 }
 
 interface Apart {
@@ -108,10 +108,12 @@ function painted([base, ...layers]: Stack, palette: Palette): Rgb {
 	);
 }
 
-function inkRatio({ ink, on, opacity }: Inked, palette: Palette): number {
+function inkRatio({ ink, on, opacityToken }: Inked, palette: Palette): number {
 	const surface = painted(on, palette);
 	const color = palette.color(ink);
-	const drawn = opacity ? faded(color, palette.number(opacity)) : color;
+	const drawn = opacityToken
+		? faded(color, palette.number(opacityToken))
+		: color;
 
 	return contrastRatio(over(drawn, surface), surface);
 }

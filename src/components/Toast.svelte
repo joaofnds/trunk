@@ -15,11 +15,10 @@ import Button from "../lib/ui/Button.svelte";
 import ToastCard, { type ToastTone } from "../lib/ui/ToastCard.svelte";
 
 interface Props {
-	/** The path of the repository on screen. */
-	repository: string | null;
+	shownRepositoryPath: string | null;
 }
 
-const { repository }: Props = $props();
+const { shownRepositoryPath }: Props = $props();
 
 const TONE: Record<ToastKind, ToastTone> = {
 	success: "success",
@@ -57,11 +56,14 @@ $effect(() => {
 
 /** The user takes a failure to be about the repository in front of them. */
 function elsewhere(toast: Toast): string | undefined {
-	if (toast.repository === null || toast.repository === repository) {
+	if (
+		toast.repositoryPath === null ||
+		toast.repositoryPath === shownRepositoryPath
+	) {
 		return undefined;
 	}
 
-	return repositoryName(toast.repository);
+	return repositoryName(toast.repositoryPath);
 }
 
 function closesItself({ id, kind }: Toast): Attachment | undefined {

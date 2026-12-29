@@ -103,13 +103,12 @@ impl Rows<'_> {
     }
 }
 
-/// `block` is the after side's, since the row's span counts that side's lines.
-fn unchanged(block: &Block) -> MarkdownRow {
+fn unchanged(after: &Block) -> MarkdownRow {
     MarkdownRow::Unchanged {
-        html: block.html.clone(),
-        block_kind: block.kind.clone(),
-        after_start: block.start_line,
-        after_end: block.end_line,
+        html: after.html.clone(),
+        block_kind: after.kind.clone(),
+        after_start: after.start_line,
+        after_end: after.end_line,
     }
 }
 

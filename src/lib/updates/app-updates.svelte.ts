@@ -64,7 +64,7 @@ export class AppUpdates {
 	#busy = $state(false);
 	#frozen = $state(false);
 	#waiting = $state(false);
-	#confirming = $state<string | null>(null);
+	#versionToConfirm = $state<string | null>(null);
 	#error = $state<string | null>(null);
 	#failedStep = $state<StartupStep | null>(null);
 
@@ -128,7 +128,7 @@ export class AppUpdates {
 	}
 
 	get confirming(): string | null {
-		return this.#confirming;
+		return this.#versionToConfirm;
 	}
 
 	get error(): string | null {
@@ -181,24 +181,24 @@ export class AppUpdates {
 	}
 
 	askToRestart(version: string): void {
-		this.#confirming = version;
+		this.#versionToConfirm = version;
 		this.open = true;
 	}
 
 	dismissRestart(): void {
-		this.#confirming = null;
+		this.#versionToConfirm = null;
 	}
 
 	confirmRestart(version: string): void {
 		if (
-			version !== this.#confirming ||
+			version !== this.#versionToConfirm ||
 			this.#status?.phase !== "ready" ||
 			this.#status.version !== version
 		) {
 			return;
 		}
 
-		this.#confirming = null;
+		this.#versionToConfirm = null;
 		this.open = true;
 		void this.#run(async () => {
 			await this.preparation.install(version);
@@ -217,8 +217,8 @@ export class AppUpdates {
 
 	#accept(status: UpdateStatus): void {
 		this.#status = status;
-		if (status.phase !== "ready" || status.version !== this.#confirming) {
-			this.#confirming = null;
+		if (status.phase !== "ready" || status.version !== this.#versionToConfirm) {
+			this.#versionToConfirm = null;
 		}
 		if (status.phase === "recovery") this.open = true;
 	}

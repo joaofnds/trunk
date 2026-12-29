@@ -1,8 +1,7 @@
 import { CELL, type CodeSide, SURFACE } from "./code-surface.js";
 
 const HOLDER = "[data-selecting-side]";
-/** Text a selection can reach outside code. */
-const PROSE = "[data-prose]";
+const SELECTABLE_PROSE = "[data-prose]";
 
 /** Undefined while a selection can reach only prose. */
 export function selectableCode(document: Document): CodeSide | undefined {
@@ -23,7 +22,7 @@ export function installCodeSelection(document: Document) {
 	function press(event: PointerEvent) {
 		const target = event.target instanceof Element ? event.target : null;
 		const cell = target?.closest<HTMLElement>(CELL);
-		if (!cell && !target?.closest(PROSE)) return;
+		if (!cell && !target?.closest(SELECTABLE_PROSE)) return;
 
 		const held = selectableCode(document);
 		const opensMenu = event.button !== 0 || event.ctrlKey;

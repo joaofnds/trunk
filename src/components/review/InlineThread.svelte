@@ -51,7 +51,7 @@ const rangeLabel = $derived(attachment ? diffLabel(thread, { split }) : null);
 	searchQuery=""
 	{virtualized}
 	keysActOn="none"
-	ranged={rangeLabel !== null}
+	headingNamesRange={rangeLabel !== null}
 	class={["w-full", attachment ? ATTACHED_FRAME[attachment] : "rounded border"]}
 	aria-label={rangeLabel}
 >

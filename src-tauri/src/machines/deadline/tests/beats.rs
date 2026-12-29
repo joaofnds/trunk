@@ -9,7 +9,7 @@ pub(super) fn after(heard: &[bool]) -> Vec<bool> {
 
     heard
         .iter()
-        .map(|&heard| quiet.after_a_beat(heard))
+        .map(|&heard| quiet.must_cut_after_a_beat(heard))
         .collect()
 }
 

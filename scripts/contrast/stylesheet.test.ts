@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { listed, Stylesheet } from "./stylesheet.js";
+import { Stylesheet, topLevelEntries } from "./stylesheet.js";
 
-describe(listed, () => {
+describe(topLevelEntries, () => {
 	it("splits at the commas outside parentheses", () => {
-		expect(listed("in oklch, var(--a) 5%, mix(b, c)")).toEqual([
+		expect(topLevelEntries("in oklch, var(--a) 5%, mix(b, c)")).toEqual([
 			"in oklch",
 			"var(--a) 5%",
 			"mix(b, c)",

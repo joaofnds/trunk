@@ -29,13 +29,13 @@ const COMMIT_ROW: Section = {
 		aa("muted text while a search matches other rows", {
 			ink: "--color-text-muted",
 			on: [SURFACE],
-			opacity: "--opacity-passed-by",
+			opacityToken: "--opacity-passed-by",
 		}),
 		...Array.from({ length: 8 }, (_, index) => `--lane-${index}`).map((lane) =>
 			aa(`${lane} branch pill while a search matches other rows`, {
 				ink: lane,
 				on: [SURFACE, tint(lane, 14)],
-				opacity: "--opacity-passed-by",
+				opacityToken: "--opacity-passed-by",
 			}),
 		),
 	],
@@ -166,12 +166,12 @@ const DROPPED_COMMIT: Section = {
 		aaa(`message and author on ${fill}`, {
 			ink: "--color-text",
 			on: [`--color-${fill}`],
-			opacity: "--opacity-dimmed",
+			opacityToken: "--opacity-dimmed",
 		}),
 		aa(`date on ${fill}`, {
 			ink: "--color-text-muted",
 			on: [`--color-${fill}`],
-			opacity: "--opacity-dimmed",
+			opacityToken: "--opacity-dimmed",
 		}),
 	]),
 };

@@ -30,7 +30,7 @@ export class DiffListJumps {
 	}
 
 	toTop(index: number, landing?: RowLanding): void {
-		const above = landing?.above ?? 0;
+		const above = landing?.pixelsAbove ?? 0;
 		this.#start({
 			items: this.items(),
 			index,

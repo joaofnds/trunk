@@ -64,7 +64,7 @@ export class CommitNavigation implements GraphSelection {
 		return this.view.commit.requestedOid;
 	}
 
-	intent(): () => boolean {
+	watchForRequests(): () => boolean {
 		const intent = this.#intent;
 		const repository = this.view.repository();
 
@@ -97,7 +97,7 @@ export class CommitNavigation implements GraphSelection {
 	async goTo(oid: string) {
 		const { commit, graph } = this.view;
 		const selected = this.select(oid);
-		const isCurrent = this.intent();
+		const isCurrent = this.watchForRequests();
 
 		await selected;
 		if (!isCurrent() || commit.requestedOid !== oid || commit.oid !== oid) {
@@ -118,7 +118,7 @@ export class CommitNavigation implements GraphSelection {
 		if (path === null) return;
 
 		this.cancelPress();
-		const isCurrent = this.intent();
+		const isCurrent = this.watchForRequests();
 		let oid: string;
 		try {
 			oid = FULL_OID.test(name)
@@ -210,7 +210,7 @@ export class CommitNavigation implements GraphSelection {
 
 	async showComparedFile(selection: SelectionState, path: FileKey) {
 		const shown = this.show(selection);
-		const isCurrent = this.intent();
+		const isCurrent = this.watchForRequests();
 
 		await shown;
 		if (isCurrent()) await this.openComparedFile(path);

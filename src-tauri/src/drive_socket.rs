@@ -26,19 +26,19 @@ pub(crate) fn bind(dir: &Path) -> io::Result<UnixListener> {
     remove_leftover(path)?;
     remove_leftover(&dir.join(LISTENING))?;
 
-    UnixListener::bind(path).map_err(|e| while_doing("bind the drive socket", &e))
+    UnixListener::bind(path).map_err(|error| while_doing("bind the drive socket", &error))
 }
 
 pub(crate) fn announce_listening(dir: &Path) -> io::Result<()> {
     let staged = dir.join(format!("{LISTENING}.tmp"));
     std::fs::write(&staged, std::process::id().to_string())
         .and_then(|()| std::fs::rename(&staged, dir.join(LISTENING)))
-        .map_err(|e| while_doing("announce the drive socket", &e))
+        .map_err(|error| while_doing("announce the drive socket", &error))
 }
 
 fn remove_leftover(path: &Path) -> io::Result<()> {
     remove_if_there(path)
-        .map_err(|e| while_doing(&format!("remove the leftover {}", path.display()), &e))
+        .map_err(|error| while_doing(&format!("remove the leftover {}", path.display()), &error))
 }
 
 fn while_doing(what: &str, error: &io::Error) -> io::Error {

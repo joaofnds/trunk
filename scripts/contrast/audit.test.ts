@@ -51,7 +51,7 @@ describe("audit", () => {
 				aa("half", {
 					ink: "--white",
 					on: ["--black"],
-					opacity: "--opacity-dimmed",
+					opacityToken: "--opacity-dimmed",
 				}),
 			).report("all"),
 		);

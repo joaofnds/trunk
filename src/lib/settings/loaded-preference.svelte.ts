@@ -16,10 +16,9 @@ export class LoadedPreference<T> {
 
 	constructor(
 		private readonly preference: Preference<T>,
-		/** What a message calls it. */
-		private readonly name: string,
+		private readonly nameInMessages: string,
 	) {
-		this.#value = $state.raw(preference.unsaved);
+		this.#value = $state.raw(preference.defaultValue);
 	}
 
 	get value(): T {
@@ -40,8 +39,7 @@ export class LoadedPreference<T> {
 		return this.#reading;
 	}
 
-	/** Saves nothing, which `keep` does. */
-	change(edit: Edit<T>): void {
+	changeWithoutSaving(edit: Edit<T>): void {
 		this.#value = edit(this.#value);
 		this.#unreadEdits?.push(edit);
 	}
@@ -52,18 +50,18 @@ export class LoadedPreference<T> {
 	}
 
 	choose(next: T): void {
-		this.change(() => next);
-		void this.keep();
+		this.changeWithoutSaving(() => next);
+		void this.save();
 	}
 
 	/** Waits for the saved value, reading it again when the last read failed,
 	 *  because the value is saved whole and a save made without it would erase
 	 *  the parts the user did not change. */
-	keep(): Promise<void> {
-		return finishBeforeUpdate(this.#save());
+	save(): Promise<void> {
+		return finishBeforeUpdate(this.#write());
 	}
 
-	async #save(): Promise<void> {
+	async #write(): Promise<void> {
 		const read = await this.load();
 		if (!read) {
 			showToast(this.#unsaved, "error");
@@ -89,7 +87,10 @@ export class LoadedPreference<T> {
 		try {
 			saved = await this.preference.read();
 		} catch (error) {
-			showFailure(failureReport(`Could not load ${this.name}`, error), error);
+			showFailure(
+				failureReport(`Could not load ${this.nameInMessages}`, error),
+				error,
+			);
 			return false;
 		}
 
@@ -105,6 +106,6 @@ export class LoadedPreference<T> {
 	}
 
 	get #unsaved(): CouldNot {
-		return `Could not save ${this.name}`;
+		return `Could not save ${this.nameInMessages}`;
 	}
 }

@@ -1,8 +1,7 @@
 import type { ThreadReadingPosition } from "../review/diff-thread-position.js";
 
 export interface RowLanding {
-	/** Pixels left between the viewport's top edge and the row. */
-	readonly above: number;
+	readonly pixelsAbove: number;
 	readonly onsettled: () => void;
 }
 

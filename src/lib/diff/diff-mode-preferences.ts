@@ -25,7 +25,7 @@ function diffMode<T extends string>(
 	fallback: T,
 ): Preference<T> {
 	return {
-		unsaved: fallback,
+		defaultValue: fallback,
 		async read() {
 			const saved = await readPreference(key);
 			const option = savedOption(saved, modes);

@@ -60,7 +60,7 @@ async function renderGraph(fixture: LayoutExport, wipCount: number) {
 	host.seedResponse("get_commit_graph", {
 		...fixture.layout,
 		revision: 1,
-		checked: true,
+		is_current: true,
 	});
 
 	const rendered = openGraph({ repoPath: "/fixture", wipCount });

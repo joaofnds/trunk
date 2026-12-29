@@ -56,7 +56,7 @@ impl<R: Runtime> ChangeRouter<R> {
     }
 
     fn reconcile_refs(&self, activity: Activity) -> Option<JoinHandle<()>> {
-        if !self.reconciliations.begin(&self.repo) {
+        if !self.reconciliations.begin_unless_running(&self.repo) {
             return None;
         }
 

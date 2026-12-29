@@ -151,7 +151,9 @@ fn lists_a_link_into_a_folder_macos_asks_about_as_it_stands_without_following_it
 
     let listed = home.list(&home.at("")).unwrap();
 
-    let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
+    let atlas = entries(listed)
+        .into_iter()
+        .find(|entry| entry.name == "atlas");
     assert_eq!(atlas, Some(entry("atlas", linked)));
 }
 
@@ -164,7 +166,9 @@ fn lists_a_link_to_a_folder_elsewhere_as_that_folder_without_looking_into_it() {
 
     let listed = home.list(&home.at("")).unwrap();
 
-    let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
+    let atlas = entries(listed)
+        .into_iter()
+        .find(|entry| entry.name == "atlas");
     assert_eq!(atlas, Some(entry("atlas", 1)));
 }
 

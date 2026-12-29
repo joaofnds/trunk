@@ -35,10 +35,10 @@ export class ReviewFocus {
 			const reveals = this.#leftForCode && !resuming;
 			if (reveals) this.#leftForCode = false;
 
-			const left = document.activeElement;
+			const focusedBefore = document.activeElement;
 			let current = true;
 			void tick().then(() => {
-				if (current && view.visible()) this.#take(left, reveals);
+				if (current && view.visible()) this.#take(focusedBefore, reveals);
 			});
 
 			return () => {
@@ -61,14 +61,15 @@ export class ReviewFocus {
 		if (this.view.tabActive()) this.#editor = null;
 	};
 
-	#take(left: Element | null, reveals: boolean): void {
+	#take(focusedBefore: Element | null, reveals: boolean): void {
 		const editor = this.#editor;
 		const focused = document.activeElement;
 		if (focused !== editor) this.#editor = null;
 
 		if (focused !== null && focused !== document.body) {
-			const leftOnTab = focused === left && focused.matches(SELECTED_TAB);
-			if (!leftOnTab) return;
+			const staysOnTab =
+				focused === focusedBefore && focused.matches(SELECTED_TAB);
+			if (!staysOnTab) return;
 		} else if (editor?.isConnected && !editor.closest("[hidden], [inert]")) {
 			editor.focus({ preventScroll: true });
 			if (document.activeElement === editor) return;

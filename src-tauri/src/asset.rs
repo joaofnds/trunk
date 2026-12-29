@@ -24,8 +24,8 @@ pub(crate) struct Asset {
 
 impl Asset {
     pub(crate) fn parse(uri: &str) -> Result<Self, TrunkError> {
-        let url =
-            tauri::Url::parse(uri).map_err(|e| TrunkError::new(Code::BadUri, e.to_string()))?;
+        let url = tauri::Url::parse(uri)
+            .map_err(|error| TrunkError::new(Code::BadUri, error.to_string()))?;
         let (mut repo, mut rev_token, mut path) = (None, None, None);
         for (name, value) in url.query_pairs() {
             match name.as_ref() {
@@ -80,7 +80,7 @@ static IMAGE_TYPES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
 fn mime_for_ext(path: &str) -> &'static str {
     Path::new(path)
         .extension()
-        .and_then(|e| e.to_str())
+        .and_then(|extension| extension.to_str())
         .and_then(|ext| IMAGE_TYPES.get(&ext.to_ascii_lowercase()))
         .map_or("application/octet-stream", String::as_str)
 }

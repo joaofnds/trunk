@@ -18,7 +18,9 @@ describe(commentOffers, () => {
 		(kind) => {
 			const shown = { ...onCommit, kind };
 
-			expect(commentOffers({ taken: true, merge: false, shown })).toEqual({
+			expect(
+				commentOffers({ reviewTakesComments: true, merge: false, shown }),
+			).toEqual({
 				file: OPEN,
 				hunk: OPEN,
 				fullFile: OPEN,
@@ -31,7 +33,11 @@ describe(commentOffers, () => {
 		(byteEscaped) => {
 			const shown = { ...onCommit, kind: "current_file", byteEscaped } as const;
 
-			const offers = commentOffers({ taken: true, merge: false, shown });
+			const offers = commentOffers({
+				reviewTakesComments: true,
+				merge: false,
+				shown,
+			});
 
 			expect(offers.file).toEqual(NONE);
 		},
@@ -40,13 +46,21 @@ describe(commentOffers, () => {
 	it("takes a comment on the lines of a current file", () => {
 		const shown = { ...onCommit, kind: "current_file" } as const;
 
-		const offers = commentOffers({ taken: true, merge: false, shown });
+		const offers = commentOffers({
+			reviewTakesComments: true,
+			merge: false,
+			shown,
+		});
 
 		expect(offers.fullFile).toEqual(OPEN);
 	});
 
 	it("says why a merge's hunks take none, and leaves its whole file open", () => {
-		const offers = commentOffers({ taken: true, merge: true, shown: onCommit });
+		const offers = commentOffers({
+			reviewTakesComments: true,
+			merge: true,
+			shown: onCommit,
+		});
 
 		expect(offers).toEqual({
 			file: OPEN,
@@ -61,7 +75,9 @@ describe(commentOffers, () => {
 	it("says once why a path that is not UTF-8 takes none", () => {
 		const shown = { ...onCommit, byteEscaped: true };
 
-		expect(commentOffers({ taken: true, merge: false, shown })).toEqual({
+		expect(
+			commentOffers({ reviewTakesComments: true, merge: false, shown }),
+		).toEqual({
 			file: { kind: "refused", reason: "Comments require a UTF-8 file path" },
 			hunk: NONE,
 			fullFile: NONE,
@@ -71,10 +87,10 @@ describe(commentOffers, () => {
 	it.each([
 		["the review takes no comment", false, "a.ts"],
 		["no one file is shown", true, null],
-	])("offers nothing where %s", (_, taken, path) => {
+	])("offers nothing where %s", (_, reviewTakesComments, path) => {
 		const shown = { ...onCommit, path };
 
-		expect(commentOffers({ taken, merge: true, shown })).toEqual({
+		expect(commentOffers({ reviewTakesComments, merge: true, shown })).toEqual({
 			file: NONE,
 			hunk: NONE,
 			fullFile: NONE,

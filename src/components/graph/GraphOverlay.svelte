@@ -154,7 +154,7 @@ function closePill() {
 				{band}
 				x={bandX}
 				{height}
-				definitions={scope}
+				idSuffix={scope}
 			/>
 		{/if}
 		{#if columns.visible.ref}
@@ -186,7 +186,7 @@ function closePill() {
 		<div
 			class="absolute z-pane pointer-events-auto"
 			style:left="{openPill.x}px"
-			style:top="{openPill.y - PILL_HEIGHT / 2}px"
+			style:top="{openPill.centerY - PILL_HEIGHT / 2}px"
 		>
 			{#if openPill.allRefs.length > 1}
 				<RefPillList

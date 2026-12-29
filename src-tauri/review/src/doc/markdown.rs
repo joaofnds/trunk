@@ -24,7 +24,7 @@ fn longest_backtick_run(text: &str) -> usize {
 pub(super) fn fence_language(file_path: &str) -> &'static str {
     let ext = std::path::Path::new(file_path)
         .extension()
-        .and_then(|e| e.to_str())
+        .and_then(|extension| extension.to_str())
         .unwrap_or("");
     match ext {
         "rs" => "rust",

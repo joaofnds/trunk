@@ -85,7 +85,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
         SUBSCRIBER_SEQ.fetch_add(1, Ordering::Relaxed),
     ));
     let listener = UnixListener::bind(&socket_path)
-        .map_err(|e| TrunkError::new(Code::Watch, e.to_string()))?;
+        .map_err(|error| TrunkError::new(Code::Watch, error.to_string()))?;
 
     let last_revision = Arc::new(Mutex::new(super::revision(&connection).ok()));
     #[cfg(test)]

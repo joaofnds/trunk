@@ -66,7 +66,7 @@ export class HiddenRefs {
 		});
 		this.#saved = new LoadedPreference(
 			{
-				unsaved: EVERYTHING_VISIBLE,
+				defaultValue: EVERYTHING_VISIBLE,
 				read: () => this.#restore(listeningOrClosed),
 				save: (visibility) => setRefVisibility(path, visibility),
 			},
@@ -124,7 +124,7 @@ export class HiddenRefs {
 	}
 
 	#change(edit: Edit): void {
-		this.#saved.change(edit);
+		this.#saved.changeWithoutSaving(edit);
 
 		// Closing the tab waits for these before it replaces the backend session.
 		void trackPending(this.#inTurn(() => this.#apply()));
@@ -166,7 +166,7 @@ export class HiddenRefs {
 			await this.#layOut(next).catch((error) => this.#takeBack(next, error));
 		}
 
-		void trackPending(this.#saved.keep());
+		void trackPending(this.#saved.save());
 	}
 
 	async #layOut(next: RefVisibility): Promise<void> {

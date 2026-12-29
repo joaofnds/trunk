@@ -9,5 +9,5 @@ export interface GraphSelection {
 	select(oid: string): void;
 	compareCommits(commits: ComparedCommits): void;
 	/** The watch tells whether the reader has asked for nothing since. */
-	intent(): () => boolean;
+	watchForRequests(): () => boolean;
 }

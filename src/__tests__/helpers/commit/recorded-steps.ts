@@ -12,13 +12,13 @@ interface Place {
 export class RecordedSteps implements CommitSteps {
 	readonly shown: CommitPager;
 	readonly from: CommitPager;
-	readonly keys: boolean;
+	readonly stepsOnKeys: boolean;
 	readonly taken: string[] = [];
 
 	constructor({ shown, from = shown, keys = true }: Place) {
 		this.shown = shown;
 		this.from = from;
-		this.keys = keys;
+		this.stepsOnKeys = keys;
 	}
 
 	readonly goTo = (oid: string): void => {

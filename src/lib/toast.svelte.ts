@@ -3,8 +3,7 @@ import { flattenedKeepingLineBreaks } from "./display-text.js";
 export type ToastKind = "success" | "error";
 
 interface About {
-	/** The path of the repository it is about, where that is known. */
-	readonly repository: string | null;
+	readonly repositoryPath: string | null;
 }
 
 export interface Toast extends About {
@@ -13,7 +12,7 @@ export interface Toast extends About {
 	readonly kind: ToastKind;
 }
 
-const NOTHING_KNOWN: About = { repository: null };
+const NOTHING_KNOWN: About = { repositoryPath: null };
 
 let _toasts = $state<Toast[]>([]);
 let _nextId = 0;
@@ -35,13 +34,13 @@ const MAX_ERRORS = 3;
 export function showToast(
 	message: string,
 	kind: ToastKind,
-	{ repository }: About = NOTHING_KNOWN,
+	{ repositoryPath }: About = NOTHING_KNOWN,
 ): void {
 	const toast = {
 		id: _nextId++,
 		message: flattenedKeepingLineBreaks(message),
 		kind,
-		repository,
+		repositoryPath,
 	};
 	if (kind === "success") {
 		clearErrorToasts();
@@ -64,8 +63,8 @@ export function clearErrorsSaying(reason: string): void {
 function showError(toast: Toast): void {
 	const errors = _toasts.filter((t) => t.kind === "error");
 	const repeats = errors.some(
-		({ message, repository }) =>
-			message === toast.message && repository === toast.repository,
+		({ message, repositoryPath }) =>
+			message === toast.message && repositoryPath === toast.repositoryPath,
 	);
 	if (repeats) return;
 

@@ -35,7 +35,7 @@ function passagesOf(lines: readonly string[]): string[][] {
 		}
 
 		passages.push([line]);
-		indent = indentUnder(line);
+		indent = continuationIndent(line);
 	}
 
 	return passages;
@@ -51,8 +51,7 @@ function carriesOn(line: string, indent: number): boolean {
 	);
 }
 
-/** Where a line that carries this one on starts, if one can. */
-function indentUnder(line: string): number | undefined {
+function continuationIndent(line: string): number | undefined {
 	const marker = LIST_ITEM.exec(line);
 	if (marker) return marker[0].length;
 

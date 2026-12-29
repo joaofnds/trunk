@@ -52,5 +52,5 @@ export function graphOf(
 	commits: readonly GraphCommit[],
 	{ max_columns = 1, revision = 1, has_more = commits.length >= PAGE } = {},
 ): GraphResponse {
-	return { commits, has_more, max_columns, revision, checked: true };
+	return { commits, has_more, max_columns, revision, is_current: true };
 }

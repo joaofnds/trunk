@@ -15,9 +15,9 @@ const MAX_BACKOFF: Duration = Duration::from_mins(15);
 #[derive(Default)]
 pub(super) struct Freshness {
     last: Option<Attempt>,
-    success: Option<Moment>,
+    last_success: Option<Moment>,
     failures: u32,
-    retry: Option<Moment>,
+    retry_at: Option<Moment>,
     fresh_until: Option<Moment>,
     jitter: std::collections::hash_map::RandomState,
 }
@@ -57,14 +57,14 @@ impl Freshness {
     pub(super) fn record(&mut self, now: Moment, check: Check) {
         match &check.result {
             Ok(_) => {
-                self.success = Some(now);
+                self.last_success = Some(now);
                 self.failures = 0;
-                self.retry = None;
+                self.retry_at = None;
             }
             Err(error) if error.code == Code::Cancelled => {}
             Err(_) => {
                 self.failures = self.failures.saturating_add(1);
-                self.retry = Some(now.after(self.retry_delay(now, check.interval)));
+                self.retry_at = Some(now.after(self.retry_delay(now, check.interval)));
             }
         }
 
@@ -91,7 +91,7 @@ impl Freshness {
     pub(super) fn deferred(&self, now: Moment) -> Option<Outcome> {
         if self.fresh_until.is_some_and(|until| until > now) {
             Some(Outcome::SkippedFresh)
-        } else if self.retry.is_some_and(|retry| retry > now) {
+        } else if self.retry_at.is_some_and(|retry| retry > now) {
             Some(Outcome::SkippedBackoff)
         } else {
             None
@@ -115,8 +115,8 @@ impl Freshness {
             remote: remote.clone(),
             outcome,
             last_attempt_ms: self.last.as_ref().map(|last| last.at.as_ms()),
-            last_success_ms: self.success.map(Moment::as_ms),
-            retry_at_ms: self.retry.map(Moment::as_ms),
+            last_success_ms: self.last_success.map(Moment::as_ms),
+            retry_at_ms: self.retry_at.map(Moment::as_ms),
             error_code: failure.map(|failure| failure.code),
             error_message: failure.map(|failure| failure.message.clone()),
         }

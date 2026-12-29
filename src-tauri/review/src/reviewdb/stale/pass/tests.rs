@@ -91,7 +91,7 @@ fn a_refs_projection_updates_staleness_without_triggering_a_full_poll_refresh() 
     assert!(driver.run_cycle());
     assert_eq!(poll_events.load(std::sync::atomic::Ordering::SeqCst), 1);
     drop(driver);
-    assert!(poll.ran_and_stopped());
+    assert!(poll.wait_for_clean_stop());
 }
 
 #[test]

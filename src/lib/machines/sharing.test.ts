@@ -3,7 +3,7 @@ import {
 	aSharingState as aState,
 	SHARING_KINDS,
 } from "../../__tests__/helpers/sharing-fixture.js";
-import { aboutSharing, failed, standing } from "./sharing.js";
+import { aboutSharing, failedStanding, standing } from "./sharing.js";
 
 describe(standing, () => {
 	it.each([
@@ -183,7 +183,7 @@ describe(standing, () => {
 	});
 });
 
-describe(failed, () => {
+describe(failedStanding, () => {
 	it.each([
 		["read", "Could not read how sharing stands."],
 		["turn-on", "Could not turn on sharing."],
@@ -192,7 +192,7 @@ describe(failed, () => {
 	] as const)(
 		"says the %s step failed, and offers to try it again",
 		(step, sentence) => {
-			const read = failed({ step, causes: ["the plist: busy"] });
+			const read = failedStanding({ step, causes: ["the plist: busy"] });
 
 			expect(read).toEqual({
 				tone: "attention",

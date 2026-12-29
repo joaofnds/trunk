@@ -32,7 +32,7 @@ const BO = {
 	...aLineAuthor("Bo Chen"),
 	commit: "b0b0000000000000000000000000000000000000",
 };
-const UNCOMMITTED = { commit: null, change: "unstaged" } as const;
+const UNCOMMITTED = { commit: null, kind: "unstaged" } as const;
 const RUN = /^Show where these lines last changed\./;
 
 beforeEach(() => stubLayout({ width: 900, height: 400 }));

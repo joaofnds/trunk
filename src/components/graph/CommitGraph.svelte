@@ -161,7 +161,7 @@ const search = new GraphSearch(scheduler, {
 	tabActive: () => tabActive,
 	watchNavigation() {
 		const isUnmoved = scroller.watch();
-		const isParentCurrent = selection.intent();
+		const isParentCurrent = selection.watchForRequests();
 
 		return () => isUnmoved() && isParentCurrent();
 	},
@@ -169,7 +169,7 @@ const search = new GraphSearch(scheduler, {
 		if (!searchLed) onsearchleave();
 		searchLed = true;
 		selection.select(oid);
-		const isParentCurrent = selection.intent();
+		const isParentCurrent = selection.watchForRequests();
 
 		void scroller.toCommit(oid, () => isWanted() && isParentCurrent());
 	},

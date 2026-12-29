@@ -16,7 +16,7 @@ export class FakeTabReview implements TabReview {
 		this.#shows = "panel";
 	}
 
-	opening(): void {}
+	beforeReviewOpens(): void {}
 
-	closed(): void {}
+	afterReviewClosesElsewhere(): void {}
 }

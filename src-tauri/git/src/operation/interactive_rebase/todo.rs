@@ -99,7 +99,8 @@ fn fork_point(
     RefName(branch): &RefName,
     source: git2::Oid,
 ) -> Result<git2::Oid, TrunkError> {
-    let failed = |e: git2::Error| TrunkError::new(Code::ForkPointError, e.message().to_owned());
+    let failed =
+        |error: git2::Error| TrunkError::new(Code::ForkPointError, error.message().to_owned());
 
     let theirs = repo
         .revparse_single(branch)

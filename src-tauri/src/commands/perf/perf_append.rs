@@ -16,7 +16,7 @@ pub(crate) async fn perf_append(
     activity
         .run_blocking(move || {
             perf_samples::append(&perf_samples::path(), &lines)
-                .map_err(|e| TrunkError::new(Code::Samples, e.to_string()))
+                .map_err(|error| TrunkError::new(Code::Samples, error.to_string()))
         })
         .await
 }

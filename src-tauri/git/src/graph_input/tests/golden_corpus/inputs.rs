@@ -17,8 +17,8 @@ pub(super) fn fixtures() -> Vec<(String, FixtureInput)> {
         };
 
         let text = std::fs::read_to_string(&path).expect("read input");
-        let input: FixtureInput =
-            serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {file_name}: {e}"));
+        let input: FixtureInput = serde_json::from_str(&text)
+            .unwrap_or_else(|error| panic!("parse {file_name}: {error}"));
         found.push((name.to_owned(), input));
     }
 

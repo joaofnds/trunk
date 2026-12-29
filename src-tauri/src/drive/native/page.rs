@@ -39,7 +39,7 @@ pub(crate) fn drawing(webview: WebViewAddress) -> Result<Value> {
         let window = window_of(webview)?;
 
         Ok(json!({
-            "whileCovered": !detects_occlusion(webview)?,
+            "drawsWhileCovered": !detects_occlusion(webview)?,
             "covered": !window.occlusionState().contains(NSWindowOcclusionState::Visible),
         }))
     })?
@@ -92,7 +92,7 @@ pub(crate) fn snapshot(webview: WebViewAddress, path: &Path) -> Result<Value> {
     let (bytes, width, height) = receiver
         .recv_timeout(MAIN_DEADLINE)
         .map_err(|error| format!("WebKit did not finish the snapshot: {error}"))??;
-    std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::write(path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
 
     Ok(json!({ "path": path, "width": width, "height": height }))
 }
@@ -139,7 +139,7 @@ pub(crate) fn capture(webview: WebViewAddress, path: &Path) -> Result<Value> {
         ))
     })??;
 
-    std::fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::write(path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
 
     Ok(json!({ "path": path, "width": width, "height": height }))
 }

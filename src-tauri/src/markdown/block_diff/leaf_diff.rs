@@ -120,13 +120,13 @@ fn changes(before: &Container, after: &Container, ops: &[similar::DiffOp]) -> Ve
 /// that rendered it, so an untouched image differs across sides.
 fn markup_only_change(before: &Leaf, after: &Leaf) -> bool {
     !renders_same(
-        &strip_asset_rev(&before.raw_html),
-        &strip_asset_rev(&after.raw_html),
+        &strip_asset_rev(&before.unsanitized_html),
+        &strip_asset_rev(&after.unsanitized_html),
     )
 }
 
 fn marks_its_words(before: &Leaf, after: &Leaf) -> bool {
-    leaf_word_merge(&before.raw_html, &after.raw_html)
+    leaf_word_merge(&before.unsanitized_html, &after.unsanitized_html)
         .is_some_and(|(before, after)| marks_point_at_words(&before, &after))
 }
 

@@ -99,8 +99,7 @@ const CLASS_LOOKUP =
 const HELPER = /^\s*(?:async )?function\*? \w+|^\s*(?:abstract )?class \w+/gm;
 const ARROW_FUNCTION =
 	/^(\t*)const \w+(?:: [^=\n]+)? = (?:async )?(?:<[^>\n]+>)?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm;
-/** What a Rust source quotes or says in a comment, where nothing is declared. */
-const RUST_TEXT =
+const RUST_COMMENT_OR_LITERAL =
 	/\/\/[^\n]*|\/\*[\s\S]*?\*\/|\br(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[^']+|[^'\\])'/g;
 /** An error's code comes first and its message after it. */
 const NOT_OPEN_ERROR = /\bCode::NotOpen,(?!\s*\))/g;
@@ -166,7 +165,7 @@ function opensDescribe(before: string, depth: number): boolean {
 /** What a file of Rust tests declares besides them. What one test declares inside
  *  itself stays with it, and so does a file that holds no test. */
 export function rustHelpersIn(source: string): number {
-	const code = source.replace(RUST_TEXT, blanked);
+	const code = source.replace(RUST_COMMENT_OR_LITERAL, blanked);
 	const tests = countInModules(code, RUST_TEST);
 	if (tests === 0 && countInModules(code, RUST_CASES) === 0) return 0;
 

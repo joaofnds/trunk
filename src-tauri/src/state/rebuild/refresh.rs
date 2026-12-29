@@ -57,7 +57,7 @@ impl GraphRebuild<'_> {
             cache.require_session(session.path, session.id)?;
             let shown = cache
                 .published(session.path)
-                .and_then(PublishedGraph::checked_refs);
+                .and_then(PublishedGraph::current_refs);
             if shown == Some(&refs) {
                 return Ok(None);
             }

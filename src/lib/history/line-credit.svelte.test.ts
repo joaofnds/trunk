@@ -133,7 +133,7 @@ describe(LineCredit, () => {
 			["unstaged", "After, line 12, unstaged"],
 			["snapshot", "After, line 12, kept by a review"],
 		] as const)("names a change that is %s", async (change, news) => {
-			reader.authors.seed(12, { commit: null, change });
+			reader.authors.seed(12, { commit: null, kind: change });
 
 			await reader.credit.choose(file, line, "new");
 
@@ -170,7 +170,7 @@ describe(LineCredit, () => {
 		});
 
 		it("leads nowhere from a change no commit holds", async () => {
-			reader.authors.seed(12, { commit: null, change: "unstaged" });
+			reader.authors.seed(12, { commit: null, kind: "unstaged" });
 			await reader.credit.choose(file, line, "new");
 
 			expect(reader.open()).toEqual([]);

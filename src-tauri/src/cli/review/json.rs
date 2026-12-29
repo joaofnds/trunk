@@ -9,8 +9,8 @@ use trunk_review::target::{Scope, Target};
 use trunk_review::thread_state::ThreadState;
 
 pub(super) fn line(value: &impl Serialize) -> Result<String, TrunkError> {
-    let json =
-        serde_json::to_string(value).map_err(|e| TrunkError::new(Code::Json, e.to_string()))?;
+    let json = serde_json::to_string(value)
+        .map_err(|error| TrunkError::new(Code::Json, error.to_string()))?;
 
     Ok(format!("{json}\n"))
 }

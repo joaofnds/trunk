@@ -47,7 +47,7 @@ impl PublishedGraphs {
             .lock()
             .unwrap()
             .published(path)
-            .filter(|published| published.checked)
+            .filter(|published| published.is_current)
             .map(|published| published.revision)
     }
 
@@ -59,7 +59,7 @@ impl PublishedGraphs {
             .map(|(session, published)| VersionedGraph {
                 graph: published.graph.clone(),
                 revision: published.revision,
-                checked: published.checked,
+                is_current: published.is_current,
                 session,
             });
         drop(cache);
@@ -104,6 +104,6 @@ pub(crate) struct VersionedGraph {
     pub revision: GraphRevision,
     /// A local change the watcher reported, or a capture that raced a ref move, leaves it
     /// false until the next rebuild publishes.
-    pub checked: bool,
+    pub is_current: bool,
     pub session: SessionId,
 }

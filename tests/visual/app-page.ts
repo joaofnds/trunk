@@ -219,7 +219,7 @@ export class AppPage {
 			if (this.host !== host) return;
 
 			void this.page
-				.evaluate(([e, p]) => window.__trunkDeliver(e, p), [
+				.evaluate(([event, payload]) => window.__trunkDeliver(event, payload), [
 					event,
 					payload,
 				] as const)

@@ -33,10 +33,8 @@ interface Props {
 	lists: StagingLists;
 	actions: StagingActions;
 	menus: StagingMenus;
-	/** What the files listed are, as in "staged files". */
-	fileState: string;
-	/** What the header counts where it is too narrow for its label. */
-	compactNoun: string | null;
+	filesAdjective: string;
+	narrowHeaderNoun: string | null;
 	treeMode: boolean;
 	/** Its share of the height the open sections divide, or null where it is as
 	 *  tall as its rows. */
@@ -53,8 +51,8 @@ const {
 	lists,
 	actions: stagingActions,
 	menus,
-	fileState,
-	compactNoun,
+	filesAdjective,
+	narrowHeaderNoun,
 	treeMode,
 	share,
 	selected,
@@ -97,9 +95,9 @@ export function extents(): readonly SectionExtent[] {
 
 	const { top, height } = box.getBoundingClientRect();
 	const { given, whole } = tree.heights();
-	const needed = height - given + Math.max(whole, FEWEST_ROWS);
+	const heightWithoutScroll = height - given + Math.max(whole, FEWEST_ROWS);
 
-	return [{ section, top, height, needed }];
+	return [{ section, top, height, heightWithoutScroll }];
 }
 
 export function directoryExpansion(): DirectoryExpansion {
@@ -129,16 +127,16 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 		<span class="text-text-muted inline-flex items-center mr-1">
 			<FoldChevron open={list.open} />
 		</span>
-		{#if compactNoun}
+		{#if narrowHeaderNoun}
 			<span
 				class="flex-1 min-w-0 truncate text-caption font-semibold text-text-muted"
 			>
-				{filtered ? `${shown} of ` : ""}{plural(total, compactNoun)}
+				{filtered ? `${shown} of ` : ""}{plural(total, narrowHeaderNoun)}
 			</span>
 		{:else}
 			<span class="flex-1 min-w-0 inline-flex items-center gap-2">
 				<span class="min-w-0 truncate text-callout font-semibold text-text"
-					>{fileState} <span class="noun">files</span></span
+					>{filesAdjective} <span class="noun">files</span></span
 				>
 				<Badge variant="label" tone="muted"
 					>{filtered ? `${shown} of ${total}` : total}</Badge
@@ -155,7 +153,7 @@ export function preserveViewportForBulkChange(expanded: boolean) {
 	{#if list.open}
 		<TreeFileList
 			bind:this={tree}
-			label="{fileState} files"
+			label="{filesAdjective} files"
 			files={list.matches}
 			{treeMode}
 			expansion={lists.expansion}

@@ -23,7 +23,7 @@ pub(crate) async fn download<R: Runtime>(
     let panel = app.clone();
 
     download_with(app, version, |update, cancel| async move {
-        let gate = ProgressGate::default();
+        let gate = OncePerPercent::default();
         let bounds = Bounds {
             bytes: MAX_PACKAGE_BYTES,
             time: Duration::from_secs(300),
@@ -105,7 +105,7 @@ fn begin<R: Runtime>(
     Ok((cancel, update))
 }
 
-fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progress) {
+fn report<R: Runtime>(app: &AppHandle<R>, gate: &OncePerPercent, progress: Progress) {
     let mut coordinator = UpdateState::of(app);
     if let Stage::Downloading {
         progress: shown, ..
@@ -119,17 +119,15 @@ fn report<R: Runtime>(app: &AppHandle<R>, gate: &ProgressGate, progress: Progres
     }
 }
 
-/// A download sends about a hundred updates rather than one for every chunk the network
-/// hands over.
-struct ProgressGate(AtomicU64);
+struct OncePerPercent(AtomicU64);
 
-impl Default for ProgressGate {
+impl Default for OncePerPercent {
     fn default() -> Self {
         Self(AtomicU64::new(u64::MAX))
     }
 }
 
-impl ProgressGate {
+impl OncePerPercent {
     fn admit(&self, Progress { downloaded, total }: Progress) -> Option<u64> {
         let percent = total.filter(|total| *total > 0).map_or(0, |total| {
             (downloaded.saturating_mul(200).saturating_add(total) / total.saturating_mul(2))

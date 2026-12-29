@@ -2,7 +2,7 @@
 import { ContentWidth } from "../../lib/content-width.svelte.js";
 import { cutNames } from "../../lib/files/cut-names.js";
 import {
-	DROPPED_FOLDERS,
+	DROPPED_FOLDERS_MARK,
 	dropFolders,
 	type MarkedPath,
 } from "../../lib/files/drop-folders.js";
@@ -38,14 +38,14 @@ const wholeRoom = $derived(
 
 const fitted = $derived(
 	dropFolders(paths, room.px - arrowsRoom, widthOf).map(
-		({ dropped, kept, positions }, at) => {
+		({ dropped, kept, matchedPositions }, at) => {
 			const { folders, name } = foldersAndName(kept);
 
 			return {
-				folders: { dropped, kept: folders, positions },
+				folders: { dropped, kept: folders, matchedPositions },
 				text: name,
 				font: at === paths.length - 1 ? NAME_FONT : font,
-				positions,
+				matchedPositions,
 				offset: dropped.length + folders.length,
 			};
 		},
@@ -55,7 +55,7 @@ const fitted = $derived(
 const foldersRoom = $derived(
 	fitted.reduce(
 		(total, { folders: { dropped, kept } }) =>
-			total + measureTextWidth((dropped && DROPPED_FOLDERS) + kept, font),
+			total + measureTextWidth((dropped && DROPPED_FOLDERS_MARK) + kept, font),
 		0,
 	),
 );
@@ -74,7 +74,7 @@ function foldersAndName(path: string): { folders: string; name: string } {
 	style:width={wholeWidth(wholeRoom)}
 	{@attach room.follow}
 >
-	{#each shown as { cut, folders, positions, offset }, at}
+	{#each shown as { cut, folders, matchedPositions, offset }, at}
 		{@const former = at < shown.length - 1}
 		{#if at > 0}
 			{" "}<span class="text-text-muted">→</span>{" "}
@@ -83,7 +83,7 @@ function foldersAndName(path: string): { folders: string; name: string } {
 			data-testid={former ? undefined : "path-full"}
 			><span class="text-text-muted"><ShortenedPath path={folders} /></span
 			><span class={{ "font-semibold": !former && !filtered }}
-				><CutName {cut} {positions} {offset} /></span
+				><CutName {cut} positions={matchedPositions} nameStart={offset} /></span
 			></span
 		>
 	{/each}

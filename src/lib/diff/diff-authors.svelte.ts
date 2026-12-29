@@ -40,8 +40,12 @@ export class DiffAuthors implements ShownAuthors {
 	readonly #repo = $derived.by(() => this.view.repoPath());
 	readonly #showsChanges = $derived.by(() => this.view.showsChanges());
 	readonly #subject = $derived.by(() => this.view.subject());
-	readonly #treeChanges = $derived.by(() => this.view.workingTree()?.changes);
-	readonly #writes = $derived.by(() => this.view.workingTree()?.writes);
+	readonly #treeChanges = $derived.by(
+		() => this.view.workingTree()?.diskChangeCount,
+	);
+	readonly #writes = $derived.by(
+		() => this.view.workingTree()?.repositoryWriteCount,
+	);
 	/** A commit's own diff reads no local version. */
 	readonly #localHead = $derived.by(() =>
 		this.view.kind() === "commit"
@@ -122,7 +126,7 @@ export class DiffAuthors implements ShownAuthors {
 		this.#unstaged = new UnstagedChange({
 			repoPath: () => this.#repo,
 			path: () => this.#wholeFile?.path ?? null,
-			readWrites: () => void this.#treeChanges,
+			trackWrites: () => void this.#treeChanges,
 		});
 		this.#rereadOnNewAuthors();
 		this.#showBlameColumn();

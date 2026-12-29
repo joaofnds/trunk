@@ -22,5 +22,5 @@ const { follow }: Props = $props();
 	<span>to</span>
 	<ReviewCommitBadge hash={follow.to} />
 	<span aria-hidden="true">·</span>
-	<Age at={follow.created_at} compact />
+	<Age at={follow.created_at} omitsAgo />
 </div>

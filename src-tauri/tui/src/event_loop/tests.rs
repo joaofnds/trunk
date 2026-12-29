@@ -90,7 +90,7 @@ mod woken {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    use super::super::{Cause, woken};
+    use super::super::{Cause, wait_for_causes};
 
     #[test]
     fn every_cause_already_sent_is_taken_at_once() {
@@ -98,7 +98,7 @@ mod woken {
         wake.send(Cause::Input).unwrap();
         wake.send(Cause::Input).unwrap();
 
-        let taken = woken(&causes, Duration::MAX);
+        let taken = wait_for_causes(&causes, Duration::MAX);
 
         assert_eq!(taken.len(), 2);
     }
@@ -107,7 +107,7 @@ mod woken {
     fn nothing_is_taken_when_no_cause_arrives_in_time() {
         let (_wake, causes) = mpsc::channel();
 
-        let taken = woken(&causes, Duration::ZERO);
+        let taken = wait_for_causes(&causes, Duration::ZERO);
 
         assert!(taken.is_empty());
     }

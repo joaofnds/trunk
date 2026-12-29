@@ -35,7 +35,7 @@ fn read(name: &str) -> FixtureInput {
         )
     });
 
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {}: {e}", file.display()))
+    serde_json::from_str(&text).unwrap_or_else(|error| panic!("parse {}: {error}", file.display()))
 }
 
 pub(super) fn commits(name: &str) -> Vec<GraphCommit> {

@@ -22,7 +22,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "update_busy",
 				message: "Trunk is busy or preparing an update",
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -42,7 +42,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "git_conflict",
 				message: "merge conflict",
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -65,7 +65,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "raw error text",
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -76,7 +76,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "An unexpected error occurred",
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -87,7 +87,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: '{"message":"no code here"}',
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -98,7 +98,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: '{"code":404,"message":"nope"}',
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});
@@ -109,7 +109,7 @@ describe(safeInvoke, () => {
 			new TrunkError({
 				code: "unknown_error",
 				message: "null",
-				repository: "/repo",
+				repositoryPath: "/repo",
 			}),
 		);
 	});

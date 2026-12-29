@@ -97,7 +97,7 @@ describe(buildRefPills, () => {
 
 		const pill = result[0];
 		expect(pill.x).toBe(COLUMN_PADDING_X);
-		expect(pill.y).toBe(cy(0));
+		expect(pill.centerY).toBe(cy(0));
 		expect(pill.width).toBe(28 + PILL_PADDING_X * 2 + ICON_WIDTH + ICON_GAP);
 	});
 

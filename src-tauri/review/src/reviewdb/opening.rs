@@ -25,7 +25,7 @@ pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
             quarantine_db(&data_dir.join(DB_FILE))?;
             open_in(data_dir)
         }
-        Err(e) => Err(e),
+        Err(error) => Err(error),
     }
 }
 

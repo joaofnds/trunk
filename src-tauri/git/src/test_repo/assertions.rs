@@ -116,7 +116,7 @@ impl TestRepository {
     #[track_caller]
     pub fn assert_file_content(&self, file: &str, expected: &str) {
         let content = fs::read_to_string(self.repo_path().join(file))
-            .unwrap_or_else(|e| panic!("reading '{file}': {e}"));
+            .unwrap_or_else(|error| panic!("reading '{file}': {error}"));
 
         assert_eq!(content, expected, "in '{file}'");
     }

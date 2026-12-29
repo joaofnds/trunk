@@ -186,7 +186,7 @@ impl Repo {
         self.repo
             .revparse_single(revspec)
             .and_then(|object| object.peel_to_commit())
-            .unwrap_or_else(|e| panic!("resolve {revspec} to a commit: {e}"))
+            .unwrap_or_else(|error| panic!("resolve {revspec} to a commit: {error}"))
     }
 }
 

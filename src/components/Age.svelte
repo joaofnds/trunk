@@ -6,16 +6,15 @@ import { compactLabel, relativeLabel } from "../lib/relative-time.js";
 interface Props {
 	/** Seconds since the epoch, as git stores it. */
 	at: number;
-	/** Leaves out the "ago". */
-	compact?: boolean;
+	omitsAgo?: boolean;
 }
 
-const { at, compact = false }: Props = $props();
+const { at, omitsAgo = false }: Props = $props();
 
 const clock = getMinuteClock();
 
 const label = $derived(
-	(compact ? compactLabel : relativeLabel)(at, { nowMinute: clock.minute }),
+	(omitsAgo ? compactLabel : relativeLabel)(at, { nowMinute: clock.minute }),
 );
 </script>
 

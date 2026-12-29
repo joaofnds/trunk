@@ -49,7 +49,7 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
                 REVIEWS_CHANGED.emit(&handle, &None);
             }));
         }
-        Err(e) => eprintln!("review poll not started: {e}"),
+        Err(error) => eprintln!("review poll not started: {error}"),
     }
 }
 

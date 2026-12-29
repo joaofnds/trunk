@@ -3,6 +3,7 @@ mod cases;
 mod declared;
 mod unclear;
 
+use abbreviations::Abbreviations;
 use unclear::{unclear_in, unclear_in_the_workspace};
 
 use cases::finds;

@@ -53,7 +53,7 @@ pub(crate) fn local(name: &str, is_head: bool, tip: Option<char>) -> LocalBranch
 
 pub(crate) fn tag(short_name: &str, tip: Option<char>) -> Tag {
     Tag {
-        name: format!("refs/tags/{short_name}"),
+        ref_name: format!("refs/tags/{short_name}"),
         short_name: short_name.to_owned(),
         tip: tip.map(CommitId::repeating),
     }
@@ -61,7 +61,7 @@ pub(crate) fn tag(short_name: &str, tip: Option<char>) -> Tag {
 
 pub(crate) fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
     RemoteTrackingBranch {
-        name: name.to_owned(),
+        short_name: name.to_owned(),
         remote: remote.map(|remote| RemoteName(remote.to_owned())),
         tip: None,
     }

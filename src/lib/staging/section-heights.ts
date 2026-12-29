@@ -2,14 +2,12 @@ import { ROW_HEIGHT } from "../chrome-heights.js";
 
 export interface MeasuredSection {
 	readonly height: number;
-	/** What shows the whole section with nothing to scroll. */
-	readonly needed: number;
+	readonly heightWithoutScroll: number;
 }
 
 export interface PointedSection {
 	readonly index: number;
-	/** How far into the section the pointer is. */
-	readonly depth: number;
+	readonly pointerOffset: number;
 }
 
 /** Equal heights, less what a list that overflows can use of one that does not.
@@ -33,7 +31,7 @@ export function divideHeight(
 	const reached = divided[0];
 	if (held === undefined || reached === undefined) return heights(sections);
 
-	const reach = Math.min(held.height, pointed.depth + ROW_HEIGHT);
+	const reach = Math.min(held.height, pointed.pointerOffset + ROW_HEIGHT);
 	const below =
 		reached < reach && rest.length > 1
 			? [reach, ...shares(rest.slice(1), room - reach)]
@@ -47,15 +45,23 @@ function shares(
 	room: number,
 ): readonly number[] {
 	const equal = room / sections.length;
-	const lacked = sum(sections.map(({ needed }) => Math.max(0, needed - equal)));
-	const spared = sum(sections.map(({ needed }) => Math.max(0, equal - needed)));
+	const lacked = sum(
+		sections.map(({ heightWithoutScroll }) =>
+			Math.max(0, heightWithoutScroll - equal),
+		),
+	);
+	const spared = sum(
+		sections.map(({ heightWithoutScroll }) =>
+			Math.max(0, equal - heightWithoutScroll),
+		),
+	);
 	const moved = Math.min(lacked, spared);
 	if (moved === 0) return sections.map(() => equal);
 
-	return sections.map(({ needed }) =>
-		needed > equal
-			? equal + (moved * (needed - equal)) / lacked
-			: equal - (moved * (equal - needed)) / spared,
+	return sections.map(({ heightWithoutScroll }) =>
+		heightWithoutScroll > equal
+			? equal + (moved * (heightWithoutScroll - equal)) / lacked
+			: equal - (moved * (equal - heightWithoutScroll)) / spared,
 	);
 }
 

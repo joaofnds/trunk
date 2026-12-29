@@ -19,6 +19,11 @@ pub(super) fn edge_kinds(layout: &Layout, commit: Oid) -> Vec<String> {
     layout.placements[&commit]
         .edges
         .iter()
-        .map(|e| format!("{:?}({}->{})", e.edge_type, e.from_column, e.to_column))
+        .map(|edge| {
+            format!(
+                "{:?}({}->{})",
+                edge.edge_type, edge.from_column, edge.to_column
+            )
+        })
         .collect()
 }

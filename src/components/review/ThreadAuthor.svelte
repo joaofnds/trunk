@@ -17,5 +17,5 @@ const { channel, createdAt }: Props = $props();
 	{:else}
 		<span class="text-callout font-semibold text-text-strong">You</span>
 	{/if}
-	<Age at={createdAt} compact />
+	<Age at={createdAt} omitsAgo />
 </span>

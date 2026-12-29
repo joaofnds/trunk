@@ -5,7 +5,7 @@ import type { ReviewSnapshots } from "../command-replies.js";
 import { buildTree } from "../files/build-tree.js";
 import {
 	buildCommentTallies,
-	commitOidForComment,
+	commitOidOf,
 	fileTalliesForOid,
 	fileTallyKey,
 	tallyInSubtree,
@@ -13,10 +13,10 @@ import {
 import { ALL_THREADS, type ReviewTally } from "./review-filter.js";
 import { NO_SNAPSHOTS } from "./review-store-read.js";
 
-describe(commitOidForComment, () => {
+describe(commitOidOf, () => {
 	it("returns the anchor's commit oid for a line comment", () => {
 		expect(
-			commitOidForComment(
+			commitOidOf(
 				new ThreadBuilder()
 					.onLines({ commit_oid: "abc", file_path: "a.ts" })
 					.build(),
@@ -25,13 +25,13 @@ describe(commitOidForComment, () => {
 	});
 
 	it("returns the top-level commit oid for a note", () => {
-		expect(
-			commitOidForComment(new ThreadBuilder({ commit_oid: "def" }).build()),
-		).toBe("def");
+		expect(commitOidOf(new ThreadBuilder({ commit_oid: "def" }).build())).toBe(
+			"def",
+		);
 	});
 
 	it("returns null for a note with no commit oid", () => {
-		expect(commitOidForComment(new ThreadBuilder().build())).toBeNull();
+		expect(commitOidOf(new ThreadBuilder().build())).toBeNull();
 	});
 });
 

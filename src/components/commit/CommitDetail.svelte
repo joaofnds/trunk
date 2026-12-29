@@ -75,7 +75,7 @@ let messageFind = $state<ReturnType<typeof PaneFind<MessageMatch>>>();
 let scroller = $state<HTMLElement>();
 const scroll = new RememberedScroll({
 	shown: () => commitDetail.oid,
-	ready: () => true,
+	fullyDrawn: () => true,
 	scroller: () => scroller,
 	places: () => scrollPlaces,
 });

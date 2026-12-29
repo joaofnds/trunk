@@ -105,13 +105,17 @@ function asTrunkError(rejection: unknown, sent: SentTo): TrunkError {
 		return new TrunkError({
 			code: "unknown_error",
 			message: "An unexpected error occurred",
-			repository,
+			repositoryPath: repository,
 		});
 	}
 
 	return (
 		sentAsJson(rejection, sent) ??
-		new TrunkError({ code: "unknown_error", message: rejection, repository })
+		new TrunkError({
+			code: "unknown_error",
+			message: rejection,
+			repositoryPath: repository,
+		})
 	);
 }
 
@@ -122,7 +126,7 @@ function inTheWindow(
 	return new TrunkError({
 		...error,
 		message: inWindowWords(error, cmd),
-		repository,
+		repositoryPath: repository,
 	});
 }
 

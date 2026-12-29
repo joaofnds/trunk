@@ -82,7 +82,7 @@ fn capture_with_worktree_reader(
     // Stashes ride the same walk as the refs, so the topological order places each one
     // above its parent whatever its committer time says.
     let tips = walk_tips(&objects, head_tip, &stashes.walkable)?;
-    let (mut oids, walked) = walk_reading(&objects, &tips, recalled.read())?;
+    let (mut oids, walked) = walk_reading(&objects, &tips, recalled.value())?;
     oids.retain(|oid| !stashes.internals.contains(oid));
     let members: Vec<(git2::Oid, Arc<WalkedCommit>)> = oids
         .iter()

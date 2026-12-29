@@ -1,7 +1,7 @@
 import { appendToList } from "../append-to-list.js";
 import type { ReviewCommit, Thread } from "../command-replies.js";
 import { shortOid } from "../short-oid.js";
-import { commitOidForComment } from "./comment-tallies.js";
+import { commitOidOf } from "./comment-tallies.js";
 import { threadLocation } from "./thread-location.js";
 
 export interface ReviewFile {
@@ -65,7 +65,7 @@ function gathered(threads: readonly Thread[]) {
 	const onFiles: Thread[] = [];
 	const byCommit = new Map<string, Thread[]>();
 	for (const thread of threads) {
-		const oid = commitOidForComment(thread);
+		const oid = commitOidOf(thread);
 		if (oid === null) onFiles.push(thread);
 		else appendToList(byCommit, oid, thread);
 	}

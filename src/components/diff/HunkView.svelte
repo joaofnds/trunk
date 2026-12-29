@@ -39,8 +39,8 @@ function actionsOn(item: Extract<DiffRow, { kind: "line" }>) {
 		{#snippet actions()}
 			{#if held}
 				<SelectionActions
-					commentCount={props.hunks.commentCount}
-					history={held.history}
+					commentLineCount={props.hunks.commentLineCount}
+					onhistory={held.history}
 					held={held.held}
 					oncomment={() => props.hunks.commands.comment("lines", item)}
 				/>

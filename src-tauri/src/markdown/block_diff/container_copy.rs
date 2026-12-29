@@ -173,7 +173,7 @@ fn write_element(out: &mut String, leaf: &Leaf, tint: Option<Mark>, element: &st
     if let Some(mark) = tint {
         let _ = write!(out, " class=\"{}\"", mark.tint());
     }
-    if let Some(number) = leaf.number {
+    if let Some(number) = leaf.list_number {
         let _ = write!(out, " value=\"{number}\"");
     }
     out.push_str(rest);
@@ -186,7 +186,7 @@ fn write_removed(out: &mut String, removed: &[&Leaf]) {
 
     for leaf in removed {
         out.push('\n');
-        write_element(out, leaf, Some(Mark::Removed), leaf.raw_html.trim());
+        write_element(out, leaf, Some(Mark::Removed), leaf.unsanitized_html.trim());
     }
     out.push('\n');
 }
@@ -195,10 +195,10 @@ fn write_note(out: &mut String, leaf: &Leaf, hidden: usize) {
     let plural = if hidden == 1 { "" } else { "s" };
     let _ = if leaf.tag == "tr" {
         let columns = leaf
-            .raw_html
+            .unsanitized_html
             .matches("<td")
             .count()
-            .max(leaf.raw_html.matches("<th").count())
+            .max(leaf.unsanitized_html.matches("<th").count())
             .max(1);
         write!(
             out,

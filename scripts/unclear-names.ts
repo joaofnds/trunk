@@ -27,15 +27,16 @@ function whyUnclear({ name, lines, isCaught }: DeclaredName): string[] {
 		return [`${name}, call what is caught error`];
 	}
 
-	if (name.length === 1) {
-		return lines > SHORT_LIFE && !KNOWN_LETTERS.includes(name)
-			? [`${name}, lives longer than ${SHORT_LIFE} lines`]
-			: [];
-	}
+	const short = wordsOf(name).filter((word) => WHOLE_WORDS.has(word));
+	const outlives =
+		name.length === 1 && lines > SHORT_LIFE && !KNOWN_LETTERS.includes(name);
 
-	return wordsOf(name)
-		.filter((word) => WHOLE_WORDS.has(word))
-		.map((word) => `${name}, write ${WHOLE_WORDS.get(word)} for ${word}`);
+	return [
+		...short.map(
+			(word) => `${name}, write ${WHOLE_WORDS.get(word)} for ${word}`,
+		),
+		...(outlives ? [`${name}, lives longer than ${SHORT_LIFE} lines`] : []),
+	];
 }
 
 function wordsOf(name: string): string[] {

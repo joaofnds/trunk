@@ -15,8 +15,7 @@ export interface CommitSteps {
 	/** Where the next step starts, which is past the commit on show while the one
 	 *  already stepped to is still being read. */
 	readonly from: CommitPager | null;
-	/** Whether J and K step too. */
-	readonly keys: boolean;
+	readonly stepsOnKeys: boolean;
 	readonly goTo: (oid: string) => void;
 }
 

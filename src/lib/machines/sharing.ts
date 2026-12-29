@@ -55,7 +55,7 @@ const FAILED: Record<Trouble["step"], string> = {
 	"open-login-items": "Could not open System Settings.",
 };
 
-export function failed(trouble: Trouble): SharingStanding {
+export function failedStanding(trouble: Trouble): SharingStanding {
 	return {
 		...says("attention", FAILED[trouble.step]),
 		fix: { label: "Retry", runs: trouble.step },
@@ -92,7 +92,7 @@ export function standing(
 		case "blocked-by-mapping":
 			return portMapped(state.sharing);
 		case "blocked-by-squatter":
-			return held(state.sharing.squatter);
+			return portHeldStanding(state.sharing.squatter);
 		case "unavailable":
 			return {
 				...says("attention", "This Mac can't share."),
@@ -158,7 +158,7 @@ function unmapCommand(port: number): string {
 	return `tailscale serve --https=${port} --set-path=/ off`;
 }
 
-function held(path: string): SharingStanding {
+function portHeldStanding(path: string): SharingStanding {
 	const name = path.split("/").at(-1) || path;
 
 	return {

@@ -11,7 +11,7 @@ import { loseDelta } from "../lost-mac.js";
 export const pending = {
 	oid: "abc123def4567890",
 	onclose: () => {},
-	steps: { shown: null, from: null, keys: true, goTo: () => {} },
+	steps: { shown: null, from: null, stepsOnKeys: true, goTo: () => {} },
 	awaiting: null,
 };
 

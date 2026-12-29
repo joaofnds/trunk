@@ -42,8 +42,8 @@ impl fmt::Display for TrunkError {
 impl std::error::Error for TrunkError {}
 
 impl From<git2::Error> for TrunkError {
-    fn from(e: git2::Error) -> Self {
-        Self::new(e.code().into(), e.message())
+    fn from(error: git2::Error) -> Self {
+        Self::new(error.code().into(), error.message())
     }
 }
 

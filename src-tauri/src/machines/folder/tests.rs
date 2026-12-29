@@ -113,8 +113,8 @@ fn a_folder_past_its_cap_keeps_the_newest_and_counts_the_rest_as_dropped() {
     assert_eq!(
         (
             entries.len(),
-            entries.first().map(|e| e.path.as_str()),
-            entries.last().map(|e| e.path.as_str()),
+            entries.first().map(|entry| entry.path.as_str()),
+            entries.last().map(|entry| entry.path.as_str()),
             dropped
         ),
         (5000, Some("/x/f5002"), Some("/x/f3"), 3)

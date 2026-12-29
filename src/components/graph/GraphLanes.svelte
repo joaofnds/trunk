@@ -28,21 +28,20 @@ interface Props {
 	band: GraphBand;
 	x: number;
 	height: number;
-	/** Ends the id of everything defined here, unique to this graph in the page. */
-	definitions: string;
+	idSuffix: string;
 }
 
-const { paths, dots, geometry, band, x, height, definitions }: Props = $props();
+const { paths, dots, geometry, band, x, height, idSuffix }: Props = $props();
 
 const fade = $derived(railFade(band));
 const railColor = (colorIndex: number) =>
 	fadesRails(band)
-		? `url(#rail-fade-${laneIndex(colorIndex)}-${definitions})`
+		? `url(#rail-fade-${laneIndex(colorIndex)}-${idSuffix})`
 		: laneColor(colorIndex);
 </script>
 
 <defs>
-	<clipPath id="graph-clip-{definitions}">
+	<clipPath id="graph-clip-{idSuffix}">
 		<rect {x} y="0" width={band.width} {height} />
 	</clipPath>
 	<!--
@@ -56,7 +55,7 @@ const railColor = (colorIndex: number) =>
            against the element that references the gradient, and that group
            carries the column offset and the pan. -->
 			<linearGradient
-				id="rail-fade-{lane}-{definitions}"
+				id="rail-fade-{lane}-{idSuffix}"
 				gradientUnits="userSpaceOnUse"
 				x1={band.pannedX}
 				x2={band.pannedX + band.width}
@@ -75,7 +74,7 @@ const railColor = (colorIndex: number) =>
        outside the rails' band at either edge, where that clip would slice it. It
        is the rails' band grown by a radius, which still ends inside the column's
        padding. -->
-	<clipPath id="graph-dot-clip-{definitions}">
+	<clipPath id="graph-dot-clip-{idSuffix}">
 		<rect
 			x={x - DOT_RADIUS}
 			y="0"
@@ -84,7 +83,7 @@ const railColor = (colorIndex: number) =>
 		/>
 	</clipPath>
 </defs>
-<g clip-path="url(#graph-clip-{definitions})">
+<g clip-path="url(#graph-clip-{idSuffix})">
 	<g class="overlay-paths" transform="translate({x - band.pannedX}, 0)">
 		{#each showsRails(band) ? paths : [] as path}
 			<path
@@ -98,7 +97,7 @@ const railColor = (colorIndex: number) =>
 		{/each}
 	</g>
 </g>
-<g clip-path="url(#graph-dot-clip-{definitions})">
+<g clip-path="url(#graph-dot-clip-{idSuffix})">
 	<g class="overlay-dots" transform="translate({x}, 0)">
 		{#each dots as node}
 			<GraphDot

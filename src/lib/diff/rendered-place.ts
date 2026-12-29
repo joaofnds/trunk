@@ -12,7 +12,7 @@ export function rowUnderComment(
 ): MarkdownRow | undefined {
 	if (wholeFile) return undefined;
 
-	const lines = renderedLines(
+	const lines = linesAsRendered(
 		{ first: startLine, last: endLine },
 		side === "Old" ? diff.beforeLineRewrite : diff.afterLineRewrite,
 	);
@@ -59,7 +59,7 @@ function overlaps(held: LineSpan | null, lines: LineSpan): boolean {
 
 /** The rendered text's front matter takes another number of lines than the
  *  file's. */
-function renderedLines(
+function linesAsRendered(
 	{ first, last }: LineSpan,
 	rewrite: SourceLineRewrite | undefined,
 ): LineSpan | null {
@@ -67,10 +67,11 @@ function renderedLines(
 
 	if (rewrite.kind === "unsupported") return null;
 
-	const { sourceLines, renderedLines: lines } = rewrite;
+	const { sourceLines, renderedLines } = rewrite;
 
 	return {
-		first: first <= sourceLines ? 1 : first - sourceLines + lines,
-		last: last <= sourceLines ? lines : last - sourceLines + lines,
+		first: first <= sourceLines ? 1 : first - sourceLines + renderedLines,
+		last:
+			last <= sourceLines ? renderedLines : last - sourceLines + renderedLines,
 	};
 }

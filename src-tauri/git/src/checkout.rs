@@ -76,15 +76,14 @@ impl NewHead<'_> {
     }
 }
 
-/// What went wrong once everything was checked out, which undoes nothing.
 #[must_use]
 #[derive(Default)]
-pub(crate) struct PostCheckout {
+pub(crate) struct PostCheckoutTrouble {
     hook_printed: Option<String>,
     edits_stashed: Option<String>,
 }
 
-impl PostCheckout {
+impl PostCheckoutTrouble {
     fn with_edits_stashed(self, why: String) -> Self {
         Self {
             edits_stashed: Some(why),
@@ -124,7 +123,7 @@ pub(crate) fn switch(
     repo: &Repository,
     to: &NewHead<'_>,
     how: Checkout,
-) -> Result<PostCheckout, TrunkError> {
+) -> Result<PostCheckoutTrouble, TrunkError> {
     write_gate::hold_for_git(repo, |repo| match switch_as_is(repo, to, how.git) {
         Err(refused)
             if refused.code == Code::DirtyWorkdir
@@ -140,19 +139,19 @@ fn switch_as_is(
     repo: &Repository,
     to: &NewHead<'_>,
     users_git: UsersGit,
-) -> Result<PostCheckout, TrunkError> {
+) -> Result<PostCheckoutTrouble, TrunkError> {
     let mut git = users_git(repo);
     git.args(["switch", "--quiet"]);
     to.name_to(&mut git);
     let output = output_or(&mut git, Code::CheckoutError)?;
 
     if output.status.success() {
-        Ok(PostCheckout::default())
+        Ok(PostCheckoutTrouble::default())
     } else if to.is_head_of(repo)? {
         // Git runs the hook once everything is checked out.
-        Ok(PostCheckout {
+        Ok(PostCheckoutTrouble {
             hook_printed: Some(refusal(&output)),
-            ..PostCheckout::default()
+            ..PostCheckoutTrouble::default()
         })
     } else {
         Err(refused(&output))

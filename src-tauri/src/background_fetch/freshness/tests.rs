@@ -19,7 +19,7 @@ mod when_a_check_fails {
 
         freshness.record(at(20), failed());
 
-        assert_eq!(freshness.success, Some(at(10)));
+        assert_eq!(freshness.last_success, Some(at(10)));
     }
 
     #[test]
@@ -72,7 +72,7 @@ mod when_a_check_fails {
     fn defers_until_the_wait_ends() {
         let mut freshness = Freshness::default();
         freshness.record(at(10), failed());
-        let retry = freshness.retry.unwrap().as_ms();
+        let retry = freshness.retry_at.unwrap().as_ms();
 
         let deferred = [retry - 1, retry].map(|now| freshness.deferred(at(now)));
 
@@ -91,7 +91,7 @@ mod when_the_user_cancels_a_check {
 
         freshness.record(retry, cancelled());
 
-        assert_eq!(freshness.retry, Some(retry));
+        assert_eq!(freshness.retry_at, Some(retry));
         assert_eq!(freshness.outcome(), Outcome::Cancelled);
     }
 
@@ -116,7 +116,7 @@ mod when_a_check_succeeds_after_failures {
 
         freshness.record(retry, found(Fetched::Changed));
 
-        assert_eq!(freshness.success, Some(retry));
+        assert_eq!(freshness.last_success, Some(retry));
         assert_eq!(freshness.deferred(retry), None);
     }
 

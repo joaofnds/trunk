@@ -32,7 +32,14 @@ fn an_inline_stash_is_the_only_dashed_line_in_its_lane() {
     let lines: Vec<_> = commits
         .iter()
         .flat_map(|c| &c.edges)
-        .map(|e| (e.edge_type.clone(), e.from_column, e.to_column, e.dashed))
+        .map(|edge| {
+            (
+                edge.edge_type.clone(),
+                edge.from_column,
+                edge.to_column,
+                edge.dashed,
+            )
+        })
         .collect();
     let straight = |dashed| (EdgeType::Straight, 0, 0, dashed);
     assert_eq!(
@@ -81,7 +88,7 @@ fn multiple_stashes_on_same_parent() {
     let fork_count = c1
         .edges
         .iter()
-        .filter(|e| matches!(e.edge_type, EdgeType::ForkRight))
+        .filter(|edge| matches!(edge.edge_type, EdgeType::ForkRight))
         .count();
     assert_eq!(
         fork_count, 1,
@@ -92,7 +99,7 @@ fn multiple_stashes_on_same_parent() {
     let dashed_forks = c1
         .edges
         .iter()
-        .filter(|e| matches!(e.edge_type, EdgeType::ForkRight) && e.dashed)
+        .filter(|edge| matches!(edge.edge_type, EdgeType::ForkRight) && edge.dashed)
         .count();
     assert_eq!(
         dashed_forks, 1,
@@ -121,7 +128,7 @@ fn stash_branches_right_when_head_chain_occupies_lane() {
     let fork_count = c1
         .edges
         .iter()
-        .filter(|e| matches!(e.edge_type, EdgeType::ForkRight))
+        .filter(|edge| matches!(edge.edge_type, EdgeType::ForkRight))
         .count();
     assert_eq!(
         fork_count, 1,
@@ -146,7 +153,7 @@ fn stash_inline_with_topic_branch() {
     let c1_fork = c1
         .edges
         .iter()
-        .find(|e| matches!(e.edge_type, EdgeType::ForkRight));
+        .find(|edge| matches!(edge.edge_type, EdgeType::ForkRight));
     assert!(
         c1_fork.is_none(),
         "C1 should NOT have ForkRight for inline stash, edges: {:?}",
@@ -171,19 +178,21 @@ fn stash_branches_right_when_worktree_dirty() {
         "branching stash should take its own color, edges: {:?}",
         stash.edges
     );
-    let stash_straight = stash.edges.iter().find(|e| {
-        matches!(e.edge_type, EdgeType::Straight) && e.from_column == 1 && e.to_column == 1
+    let stash_straight = stash.edges.iter().find(|edge| {
+        matches!(edge.edge_type, EdgeType::Straight) && edge.from_column == 1 && edge.to_column == 1
     });
     assert!(
-        stash_straight.is_some_and(|e| e.dashed),
+        stash_straight.is_some_and(|edge| edge.dashed),
         "stash should have a dashed Straight at column 1, edges: {:?}",
         stash.edges
     );
-    let parent_fork = parent.edges.iter().find(|e| {
-        matches!(e.edge_type, EdgeType::ForkRight) && e.from_column == 0 && e.to_column == 1
+    let parent_fork = parent.edges.iter().find(|edge| {
+        matches!(edge.edge_type, EdgeType::ForkRight)
+            && edge.from_column == 0
+            && edge.to_column == 1
     });
     assert!(
-        parent_fork.is_some_and(|e| e.dashed),
+        parent_fork.is_some_and(|edge| edge.dashed),
         "stash parent should emit a dashed ForkRight 0->1, edges: {:?}",
         parent.edges
     );
@@ -230,7 +239,7 @@ fn stash_stays_inline_when_worktree_clean() {
         !parent
             .edges
             .iter()
-            .any(|e| matches!(e.edge_type, EdgeType::ForkRight)),
+            .any(|edge| matches!(edge.edge_type, EdgeType::ForkRight)),
         "inline stash's parent should emit no ForkRight, edges: {:?}",
         parent.edges
     );

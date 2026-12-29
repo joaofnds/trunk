@@ -96,8 +96,7 @@ export function refRowChrome(overflowCount: number): number {
 
 export interface OverlayRefPill {
 	readonly x: number;
-	/** The middle of the pill's height. */
-	readonly y: number;
+	readonly centerY: number;
 	readonly width: number;
 	readonly textWidth: number;
 	readonly primary: RefLabel;
@@ -147,7 +146,7 @@ export function refPill(
 
 	return {
 		x: COLUMN_PADDING_X,
-		y: cy(node.y),
+		centerY: cy(node.y),
 		width: pillWidth(label.text, label.width),
 		textWidth: label.width,
 		primary,

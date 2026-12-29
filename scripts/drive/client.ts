@@ -61,8 +61,7 @@ interface Alert {
 }
 
 interface Drawing {
-	/** Whether the page is set to go on drawing under other windows. */
-	readonly whileCovered: boolean;
+	readonly drawsWhileCovered: boolean;
 	readonly covered: boolean;
 }
 

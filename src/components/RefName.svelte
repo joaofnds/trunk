@@ -26,5 +26,5 @@ const cut = $derived(cutName(name, room.px, font));
 	style:width={wholeWidth(measureTextWidth(name, font))}
 	{@attach room.follow}
 >
-	<CutName {cut} positions={[]} offset={0} />
+	<CutName {cut} positions={[]} nameStart={0} />
 </span>

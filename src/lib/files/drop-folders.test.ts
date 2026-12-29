@@ -41,42 +41,42 @@ describe(dropFolders, () => {
 			shown: { dropped: "", kept: "" },
 		},
 	])("$outcome", ({ path, room, shown }) => {
-		const unmarked = { text: path, positions: [] };
+		const unmarked = { text: path, matchedPositions: [] };
 
 		expect(dropFolders([unmarked], room, sevenPerCharacter)).toEqual([
-			{ ...shown, positions: [] },
+			{ ...shown, matchedPositions: [] },
 		]);
 	});
 
 	it("takes from the widest path first where two share the room", () => {
 		const shown = dropFolders(
 			[
-				{ text: "src/components/files", positions: [4] },
-				{ text: "src/lib", positions: [] },
+				{ text: "src/components/files", matchedPositions: [4] },
+				{ text: "src/lib", matchedPositions: [] },
 			],
 			7 * "…/components/filessrc/lib".length,
 			sevenPerCharacter,
 		);
 
 		expect(shown).toEqual([
-			{ dropped: "src/", kept: "components/files", positions: [4] },
-			{ dropped: "", kept: "src/lib", positions: [] },
+			{ dropped: "src/", kept: "components/files", matchedPositions: [4] },
+			{ dropped: "", kept: "src/lib", matchedPositions: [] },
 		]);
 	});
 
 	it("goes on with the narrower path once the widest is down to its last folder", () => {
 		const shown = dropFolders(
 			[
-				{ text: "src/components", positions: [] },
-				{ text: "a/b", positions: [] },
+				{ text: "src/components", matchedPositions: [] },
+				{ text: "a/b", matchedPositions: [] },
 			],
 			7,
 			sevenPerCharacter,
 		);
 
 		expect(shown).toEqual([
-			{ dropped: "src/", kept: "components", positions: [] },
-			{ dropped: "a/", kept: "b", positions: [] },
+			{ dropped: "src/", kept: "components", matchedPositions: [] },
+			{ dropped: "a/", kept: "b", matchedPositions: [] },
 		]);
 	});
 });

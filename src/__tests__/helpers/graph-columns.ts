@@ -21,7 +21,7 @@ export function columnsHiding(
 	...hidden: readonly (keyof ColumnVisibility)[]
 ): LoadedPreference<ColumnVisibility> {
 	const { columnVisibility } = new ViewSettings();
-	columnVisibility.change(() => ({
+	columnVisibility.changeWithoutSaving(() => ({
 		...EVERY_COLUMN_SHOWN,
 		...Object.fromEntries(hidden.map((column) => [column, false])),
 	}));

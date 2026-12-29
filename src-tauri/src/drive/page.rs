@@ -119,7 +119,7 @@ pub(super) fn listen_to_page<R: Runtime>(app: &AppHandle<R>, page: &Arc<Page>) {
     app.listen_any(HEARD_EVENT, move |event| {
         match serde_json::from_str::<String>(event.payload()) {
             Ok(event) => hearing.tell(&event),
-            Err(e) => eprintln!("drive: the page heard something unreadable: {e}"),
+            Err(error) => eprintln!("drive: the page heard something unreadable: {error}"),
         }
     });
 
@@ -127,7 +127,7 @@ pub(super) fn listen_to_page<R: Runtime>(app: &AppHandle<R>, page: &Arc<Page>) {
     app.listen_any(REPLY_EVENT, move |event| {
         match serde_json::from_str::<PageReply>(event.payload()) {
             Ok(reply) => replies.deliver(reply),
-            Err(e) => eprintln!("drive: an unreadable page reply: {e}"),
+            Err(error) => eprintln!("drive: an unreadable page reply: {error}"),
         }
     });
 }

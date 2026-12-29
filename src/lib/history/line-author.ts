@@ -38,7 +38,7 @@ export interface LineAuthor {
 
 export interface UncommittedChange {
 	readonly commit: null;
-	readonly change: UncommittedChangeKind;
+	readonly kind: UncommittedChangeKind;
 }
 
 export type LastChange = LineAuthor | UncommittedChange;
@@ -52,7 +52,7 @@ const UNCOMMITTED_LABELS: Record<UncommittedChangeKind, string> = {
 };
 
 export function uncommittedLabel(change: UncommittedChange): string {
-	return UNCOMMITTED_LABELS[change.change];
+	return UNCOMMITTED_LABELS[change.kind];
 }
 
 export function creditLabel(change: LastChange, nowMinute: number): string {
@@ -203,7 +203,7 @@ function linesOf(
 	commits: Readonly<Record<string, BlameCommit>>,
 ): LastChange[] {
 	if (run.kind === "uncommitted") {
-		const change: UncommittedChange = { commit: null, change: run.change };
+		const change: UncommittedChange = { commit: null, kind: run.change };
 		return Array.from({ length: run.count }, () => change);
 	}
 

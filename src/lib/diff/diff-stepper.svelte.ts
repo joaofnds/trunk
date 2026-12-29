@@ -61,7 +61,7 @@ export class DiffStepper {
 
 		const above = this.#above;
 		list.scrollToIndex(start, {
-			above,
+			pixelsAbove: above,
 			onsettled: () => {
 				this.#flash.show(start, this.#endOfStep(start));
 				this.#lastJump = {

@@ -7,18 +7,17 @@ import ShortenedPath from "./ShortenedPath.svelte";
 
 interface Props {
 	path: string;
-	/** The letters a search matched. */
-	positions?: readonly number[];
+	matchedPositions?: readonly number[];
 }
 
-const { path, positions = [] }: Props = $props();
+const { path, matchedPositions = [] }: Props = $props();
 
 const room = new ContentWidth();
 
-const font = $derived(positions.length > 0 ? NAME_FONT : PATH_FONT);
+const font = $derived(matchedPositions.length > 0 ? NAME_FONT : PATH_FONT);
 
 const shown = $derived(
-	dropFolders([{ text: path, positions }], room.px, (text) =>
+	dropFolders([{ text: path, matchedPositions }], room.px, (text) =>
 		measureTextWidth(text, font),
 	),
 );

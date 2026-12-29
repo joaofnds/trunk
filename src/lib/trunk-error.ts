@@ -8,7 +8,7 @@ type WindowErrorCode = "delete_refused" | "unknown_error" | "update_preparing";
 
 interface TrunkErrorProps extends Omit<CommandError, "code"> {
 	readonly code: ErrorCode | WindowErrorCode;
-	readonly repository?: string | null;
+	readonly repositoryPath?: string | null;
 }
 
 export class TrunkError extends Error {
@@ -22,7 +22,7 @@ export class TrunkError extends Error {
 	constructor(props: TrunkErrorProps, options?: ErrorOptions) {
 		super(props.message, options);
 		this.code = props.code;
-		this.repository = props.repository ?? null;
+		this.repository = props.repositoryPath ?? null;
 		this.pullSafetyCopy = props.pull_safety_copy ?? null;
 		this.workingRevision = props.working_revision ?? null;
 	}

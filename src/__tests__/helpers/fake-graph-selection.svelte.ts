@@ -39,7 +39,7 @@ export class FakeGraphSelection implements GraphSelection {
 
 	compareCommits(): void {}
 
-	intent(): () => boolean {
+	watchForRequests(): () => boolean {
 		const choice = this.choices;
 
 		return () => this.choices === choice;

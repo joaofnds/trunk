@@ -2,7 +2,7 @@ use std::process::Output;
 
 use git2::Repository;
 
-use super::{NewHead, PostCheckout, switch_as_is};
+use super::{NewHead, PostCheckoutTrouble, switch_as_is};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::git_process::{self, UsersGit, output_or, refusal};
@@ -22,7 +22,7 @@ pub(super) fn switch(
     to: &NewHead<'_>,
     users_git: UsersGit,
     refused: TrunkError,
-) -> Result<PostCheckout, TrunkError> {
+) -> Result<PostCheckoutTrouble, TrunkError> {
     let name = format!("autostash while switching to '{}'", to.shown());
     let Some(edits) = stash_edits(repo, &name, users_git)? else {
         return Err(TrunkError::new(

@@ -252,11 +252,11 @@ fn leaves_no_temporary_file_after_a_set() {
 
     let temporary_leftovers: Vec<String> = fs::read_dir(dir.path())
         .unwrap()
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .filter(|name| {
             std::path::Path::new(name)
                 .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("tmp"))
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("tmp"))
         })
         .collect();
     assert_eq!(temporary_leftovers, Vec::<String>::new());

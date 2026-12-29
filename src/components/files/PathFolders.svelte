@@ -4,8 +4,7 @@ import type { TextFont } from "../../lib/text-measure.js";
 const FONT: TextFont = { family: "sans", weight: "regular", step: "small" };
 const FILTERED_FONT: TextFont = { ...FONT, weight: "semibold" };
 
-/** How many letters a cut folder keeps. */
-const FEWEST_LETTERS = 5;
+const CUT_FOLDER_LETTERS = 5;
 </script>
 
 <script lang="ts">
@@ -18,20 +17,19 @@ import ShortenedPath from "./ShortenedPath.svelte";
 interface Props {
 	/** The folder of a file, after the one it came from where it moved. */
 	folders: readonly MarkedPath[];
-	/** Whether the only folder is the one the file came from. */
-	origin: boolean;
+	showsOnlyOrigin: boolean;
 	filtered: boolean;
 	besideAction: boolean;
 }
 
-const { folders, origin, filtered, besideAction }: Props = $props();
+const { folders, showsOnlyOrigin, filtered, besideAction }: Props = $props();
 
 const room = new ContentWidth();
 
 const font = $derived(filtered ? FILTERED_FONT : FONT);
 
 const wordsRoom = $derived(
-	(origin ? wordRoom("from", font) : 0) +
+	(showsOnlyOrigin ? wordRoom("from", font) : 0) +
 		(folders.length - 1) * arrowRoom(font),
 );
 
@@ -47,10 +45,10 @@ const shown = $derived(dropFolders(folders, room.px - wordsRoom, widthOf));
  *  and the arrow taking about as much as the letters added for them. */
 const lettersToShow = $derived(
 	folders.reduce(
-		(total, { text }) => total + Math.min(text.length, FEWEST_LETTERS),
+		(total, { text }) => total + Math.min(text.length, CUT_FOLDER_LETTERS),
 		0,
 	) +
-		(origin ? 5 : 0) +
+		(showsOnlyOrigin ? 5 : 0) +
 		(folders.length - 1) * 3,
 );
 </script>
@@ -64,15 +62,15 @@ const lettersToShow = $derived(
 	style:min-width="{lettersToShow}ch"
 	{@attach room.follow}
 >
-	{#if origin}
+	{#if showsOnlyOrigin}
 		<span class="flex-none">from</span>{" "}
 	{/if}{#each shown as path, at}
-		{@const cuts = path.kept.length > FEWEST_LETTERS}
+		{@const cuts = path.kept.length > CUT_FOLDER_LETTERS}
 		{#if at > 0}
 			{" "}<span class="flex-none">→</span>{" "}
 		{/if}<span
 			class="cut-front {cuts ? "flex-1 max-w-max" : "flex-none"}"
-			style:min-width={cuts ? `${FEWEST_LETTERS}ch` : null}
+			style:min-width={cuts ? `${CUT_FOLDER_LETTERS}ch` : null}
 			data-testid="path-directory"
 			><ShortenedPath {path} /></span
 		>

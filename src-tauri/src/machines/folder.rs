@@ -35,9 +35,8 @@ pub(crate) struct Entry {
     pub modified: u64,
 }
 
-/// The folder as the machine answered it, before anything in it is trusted.
 #[derive(Deserialize)]
-struct Answered {
+struct UntrustedFolder {
     path: String,
     repository: bool,
     entries: Vec<Value>,
@@ -75,7 +74,7 @@ impl Folder {
     }
 
     fn listed(machine: &str, answer: Value) -> Option<Self> {
-        let answered: Answered = serde_json::from_value(answer).ok()?;
+        let answered: UntrustedFolder = serde_json::from_value(answer).ok()?;
         let folder = Name {
             machine,
             path: &answered.path,

@@ -3,8 +3,7 @@ import type { ScrollPlaces } from "./scroll-places.js";
 interface RememberedScrollView {
 	/** One value, or null while the scroller shows nothing. */
 	readonly shown: () => string | null;
-	/** Whether what it shows is all drawn, so it can scroll. */
-	readonly ready: () => boolean;
+	readonly fullyDrawn: () => boolean;
 	readonly scroller: () => HTMLElement | undefined;
 	readonly places: () => ScrollPlaces;
 }
@@ -17,7 +16,7 @@ export class RememberedScroll {
 		$effect(() => {
 			const shown = view.shown();
 			const scroller = view.scroller();
-			if (!scroller || !view.ready() || shown === this.#placed) return;
+			if (!scroller || !view.fullyDrawn() || shown === this.#placed) return;
 
 			this.#placed = shown;
 			scroller.scrollTop = shown === null ? 0 : view.places().topOf(shown);

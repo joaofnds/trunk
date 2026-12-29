@@ -98,7 +98,7 @@ const unfolded = new UnfoldedDiff({
 
 const offers = $derived(
 	commentOffers({
-		taken: review.takesComments,
+		reviewTakesComments: review.takesComments,
 		merge: (diff.commitDetail?.parent_oids.length ?? 0) > 1,
 		shown,
 	}),
@@ -173,8 +173,8 @@ const hunks: DiffHunks = {
 	get selectionActions() {
 		return actions.place;
 	},
-	get commentCount() {
-		return actions.commentCount;
+	get commentLineCount() {
+		return actions.commentLineCount;
 	},
 };
 const authors = new DiffAuthors({
@@ -399,7 +399,7 @@ function changeFile(action: StagingAction) {
 		{repoPath}
 		commentOffers={offers}
 		{threads}
-		refreshToken={workingTree?.changes ?? 0}
+		refreshToken={workingTree?.diskChangeCount ?? 0}
 		composer={diffComposer}
 	>
 		<DiffFind

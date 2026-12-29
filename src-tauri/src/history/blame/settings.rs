@@ -81,7 +81,7 @@ fn paths(repo: &Repository, name: &str) -> Result<Vec<String>, TrunkError> {
     let output = UserGit::in_repository(repo)
         .args(["config", "--null", "--type=path", "--get-all", name])
         .output()
-        .map_err(|e| TrunkError::new(Code::BlameError, e.to_string()))?;
+        .map_err(|error| TrunkError::new(Code::BlameError, error.to_string()))?;
     if !output.status.success() {
         return Err(TrunkError::new(Code::BlameError, refusal(&output)));
     }

@@ -131,14 +131,14 @@ export class ReviewEditorStore {
 			this.#drafts,
 			[reviewId, surface, target],
 			() =>
-				taken(this.#drafts, [null, surface, target]) ??
+				takeEntry(this.#drafts, [null, surface, target]) ??
 				new DraftText(this.showSaved),
 		);
 	}
 
 	note(reviewId: ReviewId | null, surface: string): ReviewNoteEditorSession {
 		return entryFor(this.#notes, [reviewId, surface], () => {
-			const begun = taken(this.#notes, [null, surface]);
+			const begun = takeEntry(this.#notes, [null, surface]);
 			return new ReviewNoteEditorSession(
 				(target) => this.draft(reviewId, { surface, target }),
 				new DraftText(this.showSaved),
@@ -161,7 +161,7 @@ export class ReviewEditorStore {
 		}
 
 		return entryFor(this.#composers, wanted, () => {
-			const begun = taken(this.#composers, [null, target]);
+			const begun = takeEntry(this.#composers, [null, target]);
 			return {
 				reviewId,
 				session: begun?.session ?? new ReviewComposerSession(this.showSaved),
@@ -253,7 +253,7 @@ function composersBlocker(
 	return null;
 }
 
-function taken<Entry>(
+function takeEntry<Entry>(
 	entries: Map<string, Entry>,
 	identity: readonly unknown[],
 ): Entry | undefined {

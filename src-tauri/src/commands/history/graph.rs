@@ -20,9 +20,7 @@ pub struct GraphResponse {
     pub has_more: bool,
     pub max_columns: usize,
     pub revision: GraphRevision,
-    /// False when the graph may predate a change the watcher reported, which a
-    /// refresh brings in.
-    pub checked: bool,
+    pub is_current: bool,
 }
 
 impl GraphResponse {
@@ -39,7 +37,7 @@ impl GraphResponse {
             commits: rows.commits,
             max_columns: rows.max_columns,
             revision: shown.revision,
-            checked: shown.checked,
+            is_current: shown.is_current,
         }
     }
 }

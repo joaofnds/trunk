@@ -53,7 +53,7 @@ export function focusReply() {
 	{searchQuery}
 	virtualized={false}
 	keysActOn={focused ? "this" : "another"}
-	ranged={false}
+	headingNamesRange={false}
 	class="rounded border"
 	aria-current={focused ? "true" : undefined}
 	data-cursor={focused && cursorShown ? "" : undefined}

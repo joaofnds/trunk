@@ -11,7 +11,7 @@ fn a_graph_read_after_a_publication_is_checked() {
 
     let shown = cache.versioned(&REPO).unwrap();
 
-    assert!(shown.checked);
+    assert!(shown.is_current);
 }
 
 #[test]
@@ -21,7 +21,7 @@ fn a_graph_read_after_a_local_invalidation_is_unchecked() {
     cache.invalidate(&REPO);
     let shown = cache.versioned(&REPO).unwrap();
 
-    assert!(!shown.checked);
+    assert!(!shown.is_current);
 }
 
 #[test]

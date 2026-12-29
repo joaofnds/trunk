@@ -11,7 +11,7 @@ pub(crate) struct GraftMemo<T>(Mutex<Option<Arc<Kept<T>>>>);
 
 struct Kept<T> {
     grafts: Grafts,
-    read: T,
+    value: T,
 }
 
 pub(crate) struct Recalled<T> {
@@ -22,8 +22,8 @@ pub(crate) struct Recalled<T> {
 }
 
 impl<T> Recalled<T> {
-    pub(crate) fn read(&self) -> Option<&T> {
-        self.kept.as_ref().map(|kept| &kept.read)
+    pub(crate) fn value(&self) -> Option<&T> {
+        self.kept.as_ref().map(|kept| &kept.value)
     }
 }
 
@@ -41,7 +41,7 @@ impl<T> GraftMemo<T> {
         Recalled { grafts, kept }
     }
 
-    pub(crate) fn keep(&self, repo: &git2::Repository, recalled: Recalled<T>, read: T) {
+    pub(crate) fn keep(&self, repo: &git2::Repository, recalled: Recalled<T>, value: T) {
         let Some(grafts) = recalled.grafts else {
             return;
         };
@@ -56,7 +56,7 @@ impl<T> GraftMemo<T> {
             .0
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .replace(Arc::new(Kept { grafts, read }));
+            .replace(Arc::new(Kept { grafts, value }));
         drop(replaced);
     }
 }

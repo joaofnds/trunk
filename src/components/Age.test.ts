@@ -10,7 +10,7 @@ describe(Age, () => {
 	});
 
 	it("leaves out the ago where the line has no room for it", () => {
-		expect(showTwoHoursOld({ compact: true }).age).toHaveTextContent(/^2h$/);
+		expect(showTwoHoursOld({ omitsAgo: true }).age).toHaveTextContent(/^2h$/);
 	});
 
 	it("gives the exact date to a pointer and to a screen reader", () => {

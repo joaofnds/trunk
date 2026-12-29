@@ -22,11 +22,11 @@ export class FakeWorkingTree implements DiffWorkingTree {
 	#writes = $state(0);
 	#headCommit = $state(HEAD);
 
-	get changes(): number {
+	get diskChangeCount(): number {
 		return this.#changes;
 	}
 
-	get writes(): number {
+	get repositoryWriteCount(): number {
 		return this.#writes;
 	}
 

@@ -38,8 +38,7 @@ pub struct RenderedThread {
     pub batch_held: bool,
     pub allowed_transitions: Vec<ThreadState>,
     pub text_html: Markup,
-    /// What the card says of the comment while it is folded.
-    pub text_line: String,
+    pub folded_text: String,
     /// In the UTF-16 offsets the card slices by, over the line's code past the gutter a
     /// diff excerpt carries. Empty when there is no excerpt.
     pub excerpt_spans: Vec<Vec<MergedSpan>>,
@@ -72,7 +71,7 @@ impl RenderedThread {
             follows,
         } = stored;
         let text_html = render_comment_text(&thread.text);
-        let text_line = comment_on_one_line(&thread.text);
+        let folded_text = comment_on_one_line(&thread.text);
         let excerpt_spans = excerpt_spans(&thread);
 
         Self {
@@ -92,7 +91,7 @@ impl RenderedThread {
             batch_held,
             allowed_transitions: thread.state.allowed_transitions(Channel::Human),
             text_html,
-            text_line,
+            folded_text,
             excerpt_spans,
             replies: replies.into_iter().map(RenderedReply::from_reply).collect(),
             history,

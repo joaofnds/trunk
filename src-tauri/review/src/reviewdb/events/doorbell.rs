@@ -16,7 +16,7 @@ pub fn ring(data_dir: &Path) {
 
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("sock") {
+        if path.extension().and_then(|extension| extension.to_str()) != Some("sock") {
             continue;
         }
 

@@ -1,7 +1,7 @@
 use git2::{BranchType, Repository};
 
 use crate::branch_name::BranchName;
-use crate::checkout::{self, Checkout, NewBranch, NewHead, PostCheckout};
+use crate::checkout::{self, Checkout, NewBranch, NewHead, PostCheckoutTrouble};
 use crate::commit_id::CommitId;
 use crate::error::{Code, TrunkError};
 use crate::refs;
@@ -40,7 +40,7 @@ pub(super) fn create_and_check_out(
     repo: &Repository,
     new: &NewBranch<'_>,
     how: Checkout,
-) -> Result<PostCheckout, TrunkError> {
+) -> Result<PostCheckoutTrouble, TrunkError> {
     let name = new.name;
     if refs::exists(repo, &name.ref_name())? {
         return Err(TrunkError::new(

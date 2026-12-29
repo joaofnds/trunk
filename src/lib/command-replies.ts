@@ -182,12 +182,7 @@ readonly lane_ref: RefLabel | null, };
 
 export type GraphEdge = { readonly from_column: number, readonly to_column: number, readonly edge_type: EdgeType, readonly color_index: number, readonly dashed: boolean, };
 
-export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, readonly has_more: boolean, readonly max_columns: number, readonly revision: GraphRevision, 
-/**
- * False when the graph may predate a change the watcher reported, which a
- * refresh brings in.
- */
-readonly checked: boolean, };
+export type GraphResponse = { readonly commits: ReadonlyArray<GraphCommit>, readonly has_more: boolean, readonly max_columns: number, readonly revision: GraphRevision, readonly is_current: boolean, };
 
 export type GraphRevision = number;
 
@@ -398,11 +393,7 @@ export type Thread = { readonly id: ThreadId, readonly review_id: ReviewId, read
  * The frontend renders at this line and performs no occurrence search of its own, so
  * the two sides cannot disagree about what an occurrence is.
  */
-readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, readonly pending: boolean, readonly whole_file: boolean, readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, 
-/**
- * What the card says of the comment while it is folded.
- */
-readonly text_line: string, 
+readonly resolved_start_line: number | null, readonly state: ThreadState, readonly stale: boolean, readonly channel: Channel, readonly pending: boolean, readonly whole_file: boolean, readonly batch_held: boolean, readonly allowed_transitions: ReadonlyArray<ThreadState>, readonly text_html: Markup, readonly folded_text: string, 
 /**
  * In the UTF-16 offsets the card slices by, over the line's code past the gutter a
  * diff excerpt carries. Empty when there is no excerpt.

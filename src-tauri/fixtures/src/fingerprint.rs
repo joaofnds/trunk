@@ -62,7 +62,7 @@ fn head(repo: &Repository) -> Result<String, git2::Error> {
                     .expect("an unborn HEAD is symbolic")
             ))
         }
-        Err(e) => Err(e),
+        Err(error) => Err(error),
     }
 }
 

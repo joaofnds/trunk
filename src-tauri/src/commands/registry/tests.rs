@@ -19,7 +19,7 @@ fn every_command_named_to_another_machine_is_one_a_machine_answers() {
     let answered = [machine::NAMES, repository::NAMES].concat();
 
     assert_eq!(
-        missing_from(&answered, &machines::NAMED),
+        missing_from(&answered, &machines::NAMED_COMMANDS),
         Vec::<&str>::new()
     );
 }

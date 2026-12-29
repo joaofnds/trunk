@@ -30,7 +30,7 @@ const hasAfter = $derived(file.status !== "Deleted");
 					path: file.old_path ?? file.path,
 					version: file.old_id ?? version,
 				})}
-				size={file.old_size}
+				bytes={file.old_size}
 			/>
 		{/if}
 		{#if hasAfter}
@@ -42,7 +42,7 @@ const hasAfter = $derived(file.status !== "Deleted");
 					path: file.path,
 					version: file.new_id ?? version,
 				})}
-				size={file.new_size}
+				bytes={file.new_size}
 			/>
 		{/if}
 	</div>

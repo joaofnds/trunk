@@ -148,7 +148,7 @@ pub fn delete_loose_object(repo: &Repository, oid: Oid) {
     let hex = oid.to_string();
     let (directory, file) = hex.split_at(2);
     let loose = repo.commondir().join("objects").join(directory).join(file);
-    fs::remove_file(&loose).unwrap_or_else(|e| panic!("removing {}: {e}", loose.display()));
+    fs::remove_file(&loose).unwrap_or_else(|error| panic!("removing {}: {error}", loose.display()));
 }
 
 #[cfg(unix)]

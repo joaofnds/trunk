@@ -47,7 +47,7 @@ const compared = $derived(comparison.details);
 const steps: CommitSteps = $derived({
 	shown: navigation.pager,
 	from: navigation.requestedPager,
-	keys: stepKeys,
+	stepsOnKeys: stepKeys,
 	goTo: (oid) => void navigation.goTo(oid),
 });
 

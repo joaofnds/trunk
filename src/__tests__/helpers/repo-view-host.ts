@@ -69,7 +69,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			],
 			max_columns: 1,
 			has_more: false,
-			checked: options.graphChecked ?? true,
+			is_current: options.graphChecked ?? true,
 			revision: 1,
 		});
 		if (options.panels === undefined) await loadPanels();

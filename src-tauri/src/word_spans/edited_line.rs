@@ -12,12 +12,11 @@ pub(super) struct EditedLine<'a> {
     pub(super) spans: Vec<WordSpan>,
     pub(super) partner: Option<usize>,
     compared: bool,
-    retained: Retained,
+    unchanged_bytes: UnchangedBytes,
 }
 
-/// The bytes of a line the diff found on the other side too.
 #[derive(Default)]
-struct Retained {
+struct UnchangedBytes {
     all: usize,
     in_words: usize,
 }
@@ -29,7 +28,7 @@ impl<'a> EditedLine<'a> {
             spans: Vec::new(),
             partner: None,
             compared: true,
-            retained: Retained::default(),
+            unchanged_bytes: UnchangedBytes::default(),
         }
     }
 
@@ -40,8 +39,8 @@ impl<'a> EditedLine<'a> {
             if *changed && end > offset {
                 self.add_span(offset, end);
             } else {
-                self.retained.all += segment.trim().len();
-                self.retained.in_words += word_bytes(segment);
+                self.unchanged_bytes.all += segment.trim().len();
+                self.unchanged_bytes.in_words += word_bytes(segment);
             }
             offset = end;
         }
@@ -63,15 +62,14 @@ impl<'a> EditedLine<'a> {
 
     /// The counts differ where the diff carried a word to another line.
     pub(super) fn keeps_its_words(&self, partner: Option<&Self>) -> bool {
-        self.retained.in_words == partner.map_or(0, |line| line.retained.in_words)
+        self.unchanged_bytes.in_words == partner.map_or(0, |line| line.unchanged_bytes.in_words)
     }
 
     pub(super) const fn keeps_nothing(&self) -> bool {
-        self.retained.all == 0
+        self.unchanged_bytes.all == 0
     }
 
-    /// Takes it out of what the edit is judged by, since it has no line to be compared with.
-    pub(super) fn set_aside(&mut self) {
+    pub(super) fn leave_uncompared(&mut self) {
         self.spans.clear();
         self.compared = false;
     }

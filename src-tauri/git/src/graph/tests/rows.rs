@@ -52,5 +52,5 @@ pub(super) fn has_fork_right(commit: &GraphCommit) -> bool {
     commit
         .edges
         .iter()
-        .any(|e| matches!(e.edge_type, EdgeType::ForkRight))
+        .any(|edge| matches!(edge.edge_type, EdgeType::ForkRight))
 }

@@ -24,7 +24,7 @@ pub(super) fn instance_dir(environment: &Environment) -> Result<PathBuf> {
     let dir = environment
         .path("TRUNK_DRIVE_DIR")
         .ok_or("the drive build needs TRUNK_DRIVE_DIR, the instance's private directory")?;
-    let meta = std::fs::metadata(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let meta = std::fs::metadata(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
 
     if meta.uid() != effective_uid() || meta.permissions().mode() & 0o077 != 0 {
         return Err(format!(

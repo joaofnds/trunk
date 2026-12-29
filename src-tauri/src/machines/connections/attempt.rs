@@ -122,22 +122,32 @@ impl Connections {
         tell: &Tell,
     ) -> Result<Arc<Connection>, Failure> {
         let machine = trying.machine.as_str();
-        let named = machine.to_owned();
-        let open = trying.open.clone();
-        let relay = tell.clone();
-        let reported = move |reported| match reported {
-            Reported::Change(change) => {
-                if let Some(change) = open.as_the_window_names_it(&named, change) {
-                    relay(Notice::Repository(change));
+
+        let reported = {
+            let (machine, open, tell) = (machine.to_owned(), trying.open.clone(), tell.clone());
+
+            move |reported| match reported {
+                Reported::Change(change) => {
+                    if let Some(change) = open.as_the_window_names_it(&machine, change) {
+                        tell(Notice::Repository(change));
+                    }
                 }
+                Reported::ReviewsWritten => tell(Notice::Reviews),
             }
-            Reported::ReviewsWritten => relay(Notice::Reviews),
         };
-        let (connections, lost, told) = (Arc::clone(self), machine.to_owned(), tell.clone());
-        let ended = move || connections.replace(&lost, &told);
-        let (connections, waited_for, told) = (Arc::clone(self), machine.to_owned(), tell.clone());
-        let number = trying.number;
-        let out_of_grace = move || connections.out_of_grace(&waited_for, number, &told);
+
+        let ended = {
+            let (connections, machine, tell) = (Arc::clone(self), machine.to_owned(), tell.clone());
+
+            move || connections.replace(&machine, &tell)
+        };
+
+        let out_of_grace = {
+            let (connections, machine, tell) = (Arc::clone(self), machine.to_owned(), tell.clone());
+            let number = trying.number;
+
+            move || connections.out_of_grace(&machine, number, &tell)
+        };
 
         let connection = Arc::new(Connection::start(
             settings,
@@ -147,6 +157,7 @@ impl Connections {
             reported,
             ended,
         )?);
+
         let (opened, was_not_connected) = self.open_where_a_server_answered(machine);
         let replaces_a_server = !opened.is_empty();
         for (path, hidden) in opened {
@@ -156,6 +167,7 @@ impl Connections {
             };
             self.opens_again(&connection, &name, hidden, tell);
         }
+
         if replaces_a_server {
             tell(Notice::Reviews);
         }
@@ -175,7 +187,7 @@ impl Connections {
         hidden: Hidden,
         tell: &Tell,
     ) {
-        let (opened, waited_for) = mpsc::channel();
+        let (opened, settled) = mpsc::channel();
         let given_up = opened.clone();
         self.deadline.opens(Box::new(move || {
             let _ = given_up.send(());
@@ -194,10 +206,10 @@ impl Connections {
             })
             .expect("start the thread that opens a repository again");
 
-        let _ = waited_for.recv();
+        let _ = settled.recv();
         // Until this is dropped an opening still counts as in time, so one that ends while
         // the window is being told would never be told of.
-        drop(waited_for);
+        drop(settled);
 
         tell(Notice::server_replaced(name));
     }

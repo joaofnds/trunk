@@ -56,8 +56,8 @@ const CY = {
 	...aLineAuthor("Cy Park"),
 	commit: "c1c1000000000000000000000000000000000000",
 };
-const STAGED: UncommittedChange = { commit: null, change: "staged" };
-const UNSTAGED: UncommittedChange = { commit: null, change: "unstaged" };
+const STAGED: UncommittedChange = { commit: null, kind: "staged" };
+const UNSTAGED: UncommittedChange = { commit: null, kind: "unstaged" };
 const HEAD = { type: "head" } as const;
 const INDEX = { type: "index" } as const;
 const WORKING_TREE = { type: "workingTree" } as const;

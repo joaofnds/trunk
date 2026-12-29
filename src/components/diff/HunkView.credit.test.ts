@@ -59,7 +59,7 @@ describe(HunkView, () => {
 		});
 
 		it("names a change no commit holds yet, with nothing to open", async () => {
-			code.authors.seed(11, { commit: null, change: "staged" });
+			code.authors.seed(11, { commit: null, kind: "staged" });
 			showInline({ authors: code.shown });
 
 			await clickCode(screen.getByText("added one"));
