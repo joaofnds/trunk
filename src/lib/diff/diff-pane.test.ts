@@ -60,6 +60,25 @@ describe(paneOf, () => {
 			asks: { held: holding({ ...image, path_bytes: [255] }) },
 		},
 		{
+			pane: "no-lines",
+			when: "an image's name is given to a symbolic link",
+			asks: { held: holding({ ...image, new_mode: "Link" }) },
+		},
+		{
+			pane: "hunk",
+			when: "a link takes the place of an image",
+			asks: {
+				held: holding({ ...image, new_mode: "Link", hunks: source.hunks }),
+			},
+		},
+		{
+			pane: "hunk",
+			when: "an image takes the place of a link",
+			asks: {
+				held: holding({ ...image, old_mode: "Link", hunks: source.hunks }),
+			},
+		},
+		{
 			pane: "placeholder",
 			when: "nothing is selected",
 			asks: { held: nothing },

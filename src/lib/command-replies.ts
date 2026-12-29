@@ -113,9 +113,9 @@ export type FileDiff = {
  */
 readonly status: Change | null, readonly untracked: boolean, readonly is_binary: boolean, 
 /**
- * Whether the change left the file executable, `None` where it kept the mode.
+ * `None` on a side that holds no file, and on both sides of a current file.
  */
-readonly executable: boolean | null, 
+readonly old_mode: FileMode | null, readonly new_mode: FileMode | null, 
 /**
  * `None` on a side that holds no file, and on both sides of a current file's text.
  */
@@ -138,6 +138,8 @@ export type FileHistory = { readonly changes: ReadonlyArray<FileChange>, readonl
 export type FileLabelStyle = "filename-first" | "full-path";
 
 export type FileLines = { readonly file_path: string, readonly source: Source, readonly side: Side, readonly start_line: number, readonly end_line: number, };
+
+export type FileMode = "Plain" | "Executable" | "Link";
 
 export type FileStart = { readonly commit: CommitId, 
 /**

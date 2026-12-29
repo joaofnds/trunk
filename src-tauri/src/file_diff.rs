@@ -2,6 +2,7 @@ mod commit;
 mod comparison;
 mod current_file;
 mod delta;
+mod file_mode;
 mod highlighting;
 mod listed_whitespace;
 mod side_content;
@@ -21,6 +22,7 @@ use crate::word_spans::LinePairing;
 pub use commit::{commit_file, commit_files, file_version};
 pub use comparison::Comparison;
 pub(crate) use current_file::CurrentSourceCache;
+pub use file_mode::FileMode;
 pub use highlighting::enrich_file_diff;
 pub(crate) use listed_whitespace::{HiddenWhitespace, hidden_in_staged, hidden_in_unstaged};
 pub use working_tree::{staged_file, unstaged_diff_for_highlighting, unstaged_file};
@@ -61,8 +63,9 @@ pub struct FileDiff {
     pub status: Option<Change>,
     pub untracked: bool,
     pub is_binary: bool,
-    /// Whether the change left the file executable, `None` where it kept the mode.
-    pub executable: Option<bool>,
+    /// `None` on a side that holds no file, and on both sides of a current file.
+    pub old_mode: Option<FileMode>,
+    pub new_mode: Option<FileMode>,
     /// `None` on a side that holds no file, and on both sides of a current file's text.
     pub old_size: Option<u64>,
     pub new_size: Option<u64>,

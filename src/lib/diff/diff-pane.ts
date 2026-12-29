@@ -102,10 +102,12 @@ function hasContent(file: FileDiff): boolean {
 }
 
 /** An image is read by its path as text, which a path that is no UTF-8 cannot
- *  be. */
+ *  be. A link holds a path, whatever its own name ends in. */
 function drawsAsImage(file: FileDiff): boolean {
 	return (
 		file.is_binary &&
+		file.old_mode !== "Link" &&
+		file.new_mode !== "Link" &&
 		!file.path_bytes &&
 		!file.old_path_bytes &&
 		isImagePath(file.path)

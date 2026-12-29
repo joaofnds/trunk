@@ -13,6 +13,8 @@ const renamed = {
 } as const;
 const sameId = anObjectId("a");
 const sameContent = { old_id: sameId, new_id: sameId };
+const madeExecutable = { new_mode: "Executable" } as const;
+const link = { old_mode: "Link", new_mode: "Link" } as const;
 
 describe(fileNotice, () => {
 	it.each<{ what: string; file: FileDiff; title: string; text: string }>([
@@ -30,27 +32,33 @@ describe(fileNotice, () => {
 		},
 		{
 			what: "a file made executable",
-			file: { ...noLines, executable: true },
+			file: { ...noLines, ...madeExecutable },
 			title: "Mode changed",
 			text: "This file is now executable.",
 		},
 		{
 			what: "a file that stopped being executable",
-			file: { ...noLines, executable: false },
+			file: { ...noLines, old_mode: "Executable" },
 			title: "Mode changed",
 			text: "This file is no longer executable.",
 		},
 		{
 			what: "a binary file made executable",
-			file: { ...binaryFile(), ...sameContent, executable: true },
+			file: { ...binaryFile(), ...sameContent, ...madeExecutable },
 			title: "Mode changed",
 			text: "This file is now executable.",
 		},
 		{
 			what: "a rename that made the file executable",
-			file: { ...renamed, executable: true },
+			file: { ...renamed, ...madeExecutable },
 			title: "Renamed without changes",
 			text: "This file's content matches guide.md. This file is now executable.",
+		},
+		{
+			what: "a rename of a link",
+			file: { ...renamed, ...link },
+			title: "Renamed without changes",
+			text: "This file's content matches guide.md. This file is a symbolic link.",
 		},
 		{
 			what: "an added file with nothing in it",
@@ -145,7 +153,7 @@ describe(fileNotice, () => {
 			},
 			{
 				what: "a file changed and made executable",
-				file: { executable: true },
+				file: madeExecutable,
 				title: "Binary file changed",
 				text: "Its size went from 6 bytes to 8 bytes. This file is now executable.",
 			},

@@ -7,7 +7,7 @@ use trunk_git::status::Change;
 
 use super::highlighting::enrich_file_diff;
 use super::side_content::{DiffSource, SideContent, can_highlight, side_content};
-use super::{DiffHunk, DiffLine, FileDiff};
+use super::{DiffHunk, DiffLine, FileDiff, FileMode};
 use crate::word_spans::LinePairing;
 use trunk_git::shown_hunk::ShownHunk;
 
@@ -21,7 +21,8 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
         status: Change::of(delta.status()),
         untracked: delta.status() == git2::Delta::Untracked,
         is_binary: old.is_binary() || new.is_binary(),
-        executable: executable_change(&old, &new),
+        old_mode: side_mode(&old),
+        new_mode: side_mode(&new),
         old_size: side_size(&old, repo),
         new_size: side_size(&new, repo),
         old_id: side_id(&old),
@@ -31,11 +32,12 @@ fn file_diff_of(delta: &git2::DiffDelta<'_>, repo: &git2::Repository) -> FileDif
     }
 }
 
-fn executable_change(old: &git2::DiffFile<'_>, new: &git2::DiffFile<'_>) -> Option<bool> {
-    let was = old.mode() == git2::FileMode::BlobExecutable;
-    let is = new.mode() == git2::FileMode::BlobExecutable;
+fn side_mode(file: &git2::DiffFile<'_>) -> Option<FileMode> {
+    if !file.exists() {
+        return None;
+    }
 
-    (old.exists() && new.exists() && was != is).then_some(is)
+    FileMode::of(file.mode())
 }
 
 /// A file the attributes mark binary is never loaded, so libgit2 leaves its size at 0
@@ -96,6 +98,7 @@ pub(super) fn diff_before_highlighting(
             let file = FileDiff {
                 status: Some(Change::Typechange),
                 is_binary: removed.is_binary || added.is_binary,
+                old_mode: removed.old_mode,
                 old_size: removed.old_size,
                 old_id: removed.old_id,
                 hunks: [removed.hunks, added.hunks].concat(),

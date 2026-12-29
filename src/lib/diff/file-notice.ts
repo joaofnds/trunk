@@ -8,6 +8,11 @@ interface FileNotice {
 	readonly hidesWhitespace: boolean;
 }
 
+export interface ModeNote {
+	readonly about: "link" | "executable";
+	readonly words: string;
+}
+
 type Words = Omit<FileNotice, "hidesWhitespace">;
 type Outcome = "added" | "deleted" | "changed" | "shown";
 
@@ -110,17 +115,48 @@ function renamedFrom({ status, old_path }: FileDiff): string | null {
 }
 
 function modeOf(file: FileDiff): string | null {
-	const change = modeChange(file);
+	const note = modeNote(file);
 
-	return change === null ? null : `${change}.`;
+	return note === null ? null : `${note.words}.`;
 }
 
-export function modeChange({ executable }: FileDiff): string | null {
-	if (executable === null) return null;
+/** What a file's mode says that its lines do not. */
+export function modeNote(file: FileDiff): ModeNote | null {
+	const link = linkWords(file);
+	if (link !== null) return { about: "link", words: link };
 
-	return executable
-		? "This file is now executable"
-		: "This file is no longer executable";
+	const executable = executableWords(file);
+
+	return executable === null
+		? null
+		: { about: "executable", words: executable };
+}
+
+function linkWords({ old_mode: was, new_mode: is }: FileDiff): string | null {
+	if (is === "Link") {
+		return was === null || was === "Link"
+			? "This file is a symbolic link"
+			: "This file is now a symbolic link";
+	}
+
+	if (was !== "Link") return null;
+
+	return is === null
+		? "This file was a symbolic link"
+		: "This file is no longer a symbolic link";
+}
+
+function executableWords({
+	old_mode: was,
+	new_mode: is,
+}: FileDiff): string | null {
+	if (was === "Plain" && is === "Executable") {
+		return "This file is now executable";
+	}
+
+	return was === "Executable" && is === "Plain"
+		? "This file is no longer executable"
+		: null;
 }
 
 function sizeOf({ old_size: before, new_size: after }: FileDiff): string {

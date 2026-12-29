@@ -9,6 +9,8 @@ mod listed_whitespace;
 mod mode_changes;
 mod renames;
 mod staged;
+#[cfg(unix)]
+mod symbolic_links;
 mod syntax_colors;
 mod type_changes;
 mod unstaged;
