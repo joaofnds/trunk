@@ -17,7 +17,7 @@ interface Props {
 	staging: RowStaging;
 	what: "file" | "directory";
 	busy: boolean;
-	oncontextmenu: (e: MouseEvent) => void;
+	oncontextmenu: (event: MouseEvent) => void;
 }
 
 const { staging, what, busy, oncontextmenu }: Props = $props();
@@ -33,7 +33,7 @@ const look = $derived(LOOKS[staging.action]);
 <RowAction
 	tone={look.tone}
 	{busy}
-	onclick={(e: MouseEvent) => singleClick(e, staging.run)}
+	onclick={(event: MouseEvent) => singleClick(event, staging.run)}
 	{oncontextmenu}
 	aria-label="{look.verb} {what}"
 >

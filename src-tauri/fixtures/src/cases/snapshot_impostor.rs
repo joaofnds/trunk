@@ -56,8 +56,8 @@ collected.
 ";
 
 fn build(out: &Path) {
-    let dest = out.join("snapshot-impostor");
-    let mut repo = Repo::init(&dest, "main", FIXTURE);
+    let destination = out.join("snapshot-impostor");
+    let mut repo = Repo::init(&destination, "main", FIXTURE);
 
     repo.write("a.txt", "one\ntwo\nthree\n");
     repo.write("notes.txt", "notes\n");

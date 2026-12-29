@@ -3,7 +3,7 @@ use crate::test_review::ReviewRepo;
 
 pub(super) fn upgraded_elsewhere() -> ReviewRepo {
     let repo = ReviewRepo::empty();
-    upgrade_past_this_release(&repo.ctx);
+    upgrade_past_this_release(&repo.context);
 
     repo
 }

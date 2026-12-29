@@ -30,7 +30,7 @@ pub(crate) fn bring_threads(
     kind: SnapshotKind,
     latest: CommitId,
 ) -> Result<(), TrunkError> {
-    let named = store.read(|conn| References::read(conn, repo_path))?;
+    let named = store.read(|connection| References::read(connection, repo_path))?;
     let replacement = repo.find_commit(latest.oid())?;
     let mut moves = Vec::new();
 
@@ -67,7 +67,7 @@ pub(crate) fn bring_threads(
         return Ok(());
     }
 
-    store.write(|conn| follows::re_anchor(conn, &moves))
+    store.write(|connection| follows::re_anchor(connection, &moves))
 }
 
 fn landing(

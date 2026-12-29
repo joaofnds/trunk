@@ -42,10 +42,10 @@ export function commentsForView(
 	if (viewOid === null) return [];
 
 	return comments.filter(
-		(c) =>
-			c.anchor !== null &&
-			c.anchor.commit_oid === viewOid &&
-			c.anchor.file_path === filePath,
+		(comment) =>
+			comment.anchor !== null &&
+			comment.anchor.commit_oid === viewOid &&
+			comment.anchor.file_path === filePath,
 	);
 }
 

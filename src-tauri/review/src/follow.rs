@@ -46,7 +46,7 @@ pub fn follow_while<S: BuildHasher>(
     now: i64,
     still_current: impl FnOnce() -> bool,
 ) -> Result<usize, TrunkError> {
-    let named = store.read(|conn| References::read(conn, repo_path))?;
+    let named = store.read(|connection| References::read(connection, repo_path))?;
     let mut on_commit = by_commit(named.threads);
     let mut moves = Vec::new();
     let mut rewrites = Vec::new();
@@ -85,12 +85,12 @@ pub fn follow_while<S: BuildHasher>(
     }
 
     store.write_if(
-        |tx| {
+        |transaction| {
             if !still_current() {
                 return Ok(0);
             }
 
-            follows::apply(tx, repo_path, &moves, &rewrites, now)
+            follows::apply(transaction, repo_path, &moves, &rewrites, now)
         },
         |moved| *moved > 0,
     )

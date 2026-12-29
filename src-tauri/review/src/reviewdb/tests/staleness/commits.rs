@@ -11,7 +11,7 @@ use crate::test_review::ReviewRepo;
 #[test]
 fn a_thread_on_a_commit_stays_fresh_however_far_the_working_tree_moves() {
     let repo = ReviewRepo::new();
-    repo.comment_on(repo.ctx.id_of("HEAD"), 1_000);
+    repo.comment_on(repo.context.id_of("HEAD"), 1_000);
     repo.snapshot("edited", 2_000);
 
     repo.recompute_stale();
@@ -22,7 +22,7 @@ fn a_thread_on_a_commit_stays_fresh_however_far_the_working_tree_moves() {
 #[test]
 fn a_thread_on_a_commit_claiming_the_snapshot_author_stays_fresh() {
     let repo = ReviewRepo::new();
-    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
+    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.context);
     repo.comment_on(impostor, 1_000);
 
     repo.recompute_stale();
@@ -36,8 +36,8 @@ fn a_thread_on_a_commit_claiming_the_snapshot_author_stays_fresh() {
 #[test]
 fn a_thread_on_a_commit_someone_else_kept_alive_stays_fresh() {
     let repo = ReviewRepo::new();
-    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
-    keep_snapshot_ref(&repo.ctx.repo(), impostor.oid()).unwrap();
+    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.context);
+    keep_snapshot_ref(&repo.context.repo(), impostor.oid()).unwrap();
     repo.sweep(SWEEP_NOW);
     assert!(
         repo.is_recorded(impostor),
@@ -53,7 +53,7 @@ fn a_thread_on_a_commit_someone_else_kept_alive_stays_fresh() {
 #[test]
 fn a_thread_whose_commit_was_collected_goes_stale() {
     let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
-    objects::collect_the_object(&repo.ctx, snapshot);
+    objects::collect_the_object(&repo.context, snapshot);
 
     let changed = repo.recompute_stale();
 
@@ -64,7 +64,7 @@ fn a_thread_whose_commit_was_collected_goes_stale() {
 #[test]
 fn a_thread_whose_commit_was_collected_stays_stale() {
     let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
-    objects::collect_the_object(&repo.ctx, snapshot);
+    objects::collect_the_object(&repo.context, snapshot);
     repo.recompute_stale();
 
     let changed = repo.recompute_stale();
@@ -76,7 +76,7 @@ fn a_thread_whose_commit_was_collected_stays_stale() {
 #[test]
 fn a_thread_whose_commit_will_not_read_keeps_its_marker() {
     let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
-    objects::make_the_object_unreadable(&repo.ctx, snapshot);
+    objects::make_the_object_unreadable(&repo.context, snapshot);
 
     let outcome = stale::recompute(&repo.store, &repo.canonical);
 

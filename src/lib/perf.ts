@@ -2,18 +2,18 @@ import type { Scheduler } from "./scheduler.js";
 
 export type SampleKind = "span" | "frame-gap";
 
-export type Attrs = Record<string, string | number>;
+export type Attributes = Record<string, string | number>;
 
 export interface PerfSample {
 	readonly name: string;
 	readonly ms: number;
 	readonly kind: SampleKind;
 	readonly at: number;
-	readonly attrs?: Attrs;
+	readonly attributes?: Attributes;
 }
 
 interface Observation {
-	attr(key: string, value: string | number): void;
+	attribute(key: string, value: string | number): void;
 }
 
 export interface PerfSink {
@@ -40,16 +40,16 @@ class Recording {
 
 	open(name: string): OpenSpan {
 		const startedMs = this.options.scheduler.currentTimeMs();
-		const attrs: Attrs = {};
+		const attributes: Attributes = {};
 		const opened: OpenSpan = {
 			name,
-			attr: (key, value) => {
-				attrs[key] = value;
+			attribute: (key, value) => {
+				attributes[key] = value;
 			},
 			close: () => {
 				this.openSpans.delete(opened);
 				const ms = this.options.scheduler.currentTimeMs() - startedMs;
-				this.addSpan(name, ms, attrs);
+				this.addSpan(name, ms, attributes);
 			},
 		};
 		this.openSpans.add(opened);
@@ -57,8 +57,8 @@ class Recording {
 		return opened;
 	}
 
-	addSpan(name: string, ms: number, attrs: Attrs): void {
-		const about = Object.keys(attrs).length > 0 ? { attrs } : {};
+	addSpan(name: string, ms: number, attributes: Attributes): void {
+		const about = Object.keys(attributes).length > 0 ? { attributes } : {};
 		this.add({ name, ms, kind: "span", at: this.now(), ...about });
 	}
 
@@ -101,8 +101,12 @@ export function disablePerf(): void {
 	recording = null;
 }
 
-export function record(name: string, ms: number, attrs: Attrs = {}): void {
-	recording?.addSpan(name, ms, attrs);
+export function record(
+	name: string,
+	ms: number,
+	attributes: Attributes = {},
+): void {
+	recording?.addSpan(name, ms, attributes);
 }
 
 /** A frame gap belongs to whatever the app was doing when it stalled, so it is
@@ -113,17 +117,17 @@ export function recordFrameGap(ms: number): void {
 	recording?.addFrameGap(ms);
 }
 
-const NO_OBSERVATION: Observation = { attr: () => {} };
+const NO_OBSERVATION: Observation = { attribute: () => {} };
 
 export function measure<T>(
 	name: string,
-	fn: (observation: Observation) => T,
+	run: (observation: Observation) => T,
 ): T {
-	if (!recording) return fn(NO_OBSERVATION);
+	if (!recording) return run(NO_OBSERVATION);
 
 	const opened = recording.open(name);
 	try {
-		return fn(opened);
+		return run(opened);
 	} finally {
 		opened.close();
 	}
@@ -131,13 +135,13 @@ export function measure<T>(
 
 export async function span<T>(
 	name: string,
-	fn: (observation: Observation) => T | Promise<T>,
+	run: (observation: Observation) => T | Promise<T>,
 ): Promise<T> {
-	if (!recording) return await fn(NO_OBSERVATION);
+	if (!recording) return await run(NO_OBSERVATION);
 
 	const opened = recording.open(name);
 	try {
-		return await fn(opened);
+		return await run(opened);
 	} finally {
 		opened.close();
 	}

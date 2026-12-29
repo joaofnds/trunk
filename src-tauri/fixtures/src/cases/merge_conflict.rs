@@ -47,9 +47,9 @@ fn build(out: &Path) {
     let work = out.join("merge-conflict").join("repo");
     let mut repo = Repo::init(&work, "main", TRUNK_QA);
     let mut stamp = STAMP_SECS;
-    let mut commit = |repo: &mut Repo, msg: &str| {
+    let mut commit = |repo: &mut Repo, message: &str| {
         stamp += HOUR_SECS;
-        repo.commit(TRUNK_QA.at(stamp), msg);
+        repo.commit(TRUNK_QA.at(stamp), message);
     };
 
     repo.write("settings.ts", BASE);
@@ -128,13 +128,13 @@ fn retune(repo: &mut Repo, settings: &Settings<'_>) {
     }
 }
 
-fn replace_once(repo: &mut Repo, rel: &str, old: &str, new: &str) {
-    let text = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
+fn replace_once(repo: &mut Repo, path: &str, old: &str, new: &str) {
+    let text = std::fs::read_to_string(repo.path().join(path)).expect("read the file");
     assert!(
         text.matches(old).count() == 1,
-        "{rel}: pattern not unique or missing: {old:?}"
+        "{path}: pattern not unique or missing: {old:?}"
     );
-    repo.write(rel, &text.replace(old, new));
+    repo.write(path, &text.replace(old, new));
 }
 
 fn scenario(conflicts: usize) -> String {

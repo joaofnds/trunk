@@ -32,15 +32,15 @@ pub(crate) fn set_zoom(zoom: f64) {
 
 /// `ns_window` is the pointer from Tauri's `WebviewWindow`/`Window::ns_window()`.
 pub(crate) fn reposition(ns_window: *mut c_void) {
-    let ptr = ns_window.cast::<NSWindow>();
-    if ptr.is_null() {
+    let pointer = ns_window.cast::<NSWindow>();
+    if pointer.is_null() {
         return;
     }
 
     // SAFETY: `ptr` is a live NSWindow owned by Tauri for the window's lifetime, and
     // every caller runs on the main thread. `retain` takes a +1 that `Retained`'s Drop
     // balances, leaving Tauri's own reference intact (no over-release).
-    let Some(window) = (unsafe { Retained::retain(ptr) }) else {
+    let Some(window) = (unsafe { Retained::retain(pointer) }) else {
         return;
     };
 
@@ -104,10 +104,10 @@ fn inset(window: &NSWindow, bar_height: f64) {
     title_bar.setFrame(title_bar_rect);
 
     let space_between = miniaturize.frame().origin.x - close_rect.origin.x;
-    for (i, button) in [close, miniaturize, zoom].into_iter().enumerate() {
+    for (index, button) in [close, miniaturize, zoom].into_iter().enumerate() {
         let mut origin = button.frame().origin;
-        let i = f64::from(u8::try_from(i).unwrap_or(u8::MAX));
-        origin.x = i.mul_add(space_between, INSET_X);
+        let index = f64::from(u8::try_from(index).unwrap_or(u8::MAX));
+        origin.x = index.mul_add(space_between, INSET_X);
         button.setFrameOrigin(origin);
     }
 }

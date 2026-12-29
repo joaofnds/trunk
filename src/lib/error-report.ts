@@ -11,11 +11,11 @@ export interface FailureWords {
 }
 
 /** Trunk's own sentence says what failed, so it stands alone. */
-export function failureWords(e: unknown, failed: CouldNot): FailureWords {
-	const reason = reasonOf(e, "");
+export function failureWords(error: unknown, failed: CouldNot): FailureWords {
+	const reason = reasonOf(error, "");
 	if (reason === "") return { sentence: failed, cause: null };
 
-	return isInGitsWords(e)
+	return isInGitsWords(error)
 		? { sentence: failed, cause: reason }
 		: { sentence: reason, cause: null };
 }
@@ -33,19 +33,19 @@ export function errorMessage(e: unknown, failed: CouldNot): string {
 }
 
 /** What goes after a sentence that already says what failed. */
-export function reasonOf(e: unknown, unsaid = "unknown error"): string {
-	const message = e instanceof Error ? e.message : e;
+export function reasonOf(error: unknown, unsaid = "unknown error"): string {
+	const message = error instanceof Error ? error.message : error;
 	if (typeof message !== "string") return unsaid;
 
-	const reason = isInGitsWords(e) ? reasonInGitsWords(message) : message;
+	const reason = isInGitsWords(error) ? reasonInGitsWords(message) : message;
 
 	return reason.trim() ? reason : unsaid;
 }
 
 /** A reason that opens with its own "Could not" already says what failed, so
  *  a second one in front of it would only stutter. */
-export function failureReport(failed: CouldNot, e: unknown): string {
-	const reason = reasonOf(e);
+export function failureReport(failed: CouldNot, error: unknown): string {
+	const reason = reasonOf(error);
 
 	return reason.startsWith("Could not ")
 		? reason
@@ -56,8 +56,8 @@ export function reportErrorToast(e: unknown, failed: CouldNot): void {
 	showFailure(errorMessage(e, failed), e);
 }
 
-export function showFailure(message: string, e: unknown): void {
-	const repository = e instanceof TrunkError ? e.repository : null;
+export function showFailure(message: string, error: unknown): void {
+	const repository = error instanceof TrunkError ? error.repository : null;
 
 	showToast(message, "error", { repository });
 }

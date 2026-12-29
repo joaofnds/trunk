@@ -145,8 +145,8 @@ async function removeBranch(
 		if (outcome.kind === "declined" || !onScreen()) return;
 
 		showToast(outcome.report, "success");
-	} catch (e) {
-		if (onScreen()) reportErrorToast(e, "Could not delete the branch");
+	} catch (error) {
+		if (onScreen()) reportErrorToast(error, "Could not delete the branch");
 	}
 }
 

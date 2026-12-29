@@ -179,7 +179,7 @@ pub(crate) fn ok(id: u64, json: &str) -> String {
 
 /// An error is written as JSON inside a string, because that is the only form in which a
 /// Trunk of v0.85 or older reads its message.
-pub(crate) fn err(id: u64, error: &Value) -> String {
+pub(crate) fn failure(id: u64, error: &Value) -> String {
     let written = match error {
         Value::Object(_) => Value::String(error.to_string()),
         words => words.clone(),

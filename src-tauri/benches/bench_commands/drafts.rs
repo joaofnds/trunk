@@ -2,14 +2,14 @@ use criterion::Criterion;
 use trunk_review::reviewdb::{self, drafts};
 use trunk_review::test_review::lines_of;
 
-pub(crate) fn autosave(c: &mut Criterion) {
+pub(crate) fn autosave(criterion: &mut Criterion) {
     let dir = tempfile::tempdir().unwrap();
     let repo = dir.path().join("repo");
     let store = reviewdb::open(dir.path()).unwrap();
     let mut burst = 0u64;
 
-    c.bench_function("reviewdb_draft_write", |b| {
-        b.iter(|| {
+    criterion.bench_function("reviewdb_draft_write", |bencher| {
+        bencher.iter(|| {
             burst += 1;
             drafts::autosave(
                 &store,

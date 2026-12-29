@@ -69,12 +69,12 @@ pub(super) fn has_url_scheme(url: &str) -> bool {
         _ => return false,
     }
 
-    for c in chars {
-        if c == ':' {
+    for character in chars {
+        if character == ':' {
             return true;
         }
 
-        if !(c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) {
+        if !(character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')) {
             return false;
         }
     }

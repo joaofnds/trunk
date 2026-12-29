@@ -26,12 +26,12 @@ fn guide_names_the_appimage_file_the_binary_runs_from() {
 #[test]
 fn show_names_the_appimage_file_the_binary_runs_from() {
     let repo = Reviewed::new();
-    let (image, mount) = appimage(repo.ctx.data_dir());
+    let (image, mount) = appimage(repo.context.data_dir());
 
     let out = trunk_with_env(
-        repo.ctx.repo_path(),
+        repo.context.repo_path(),
         &["review", "show", repo.sent.as_str()],
-        repo.ctx.data_dir(),
+        repo.context.data_dir(),
         &[("APPIMAGE", &image), ("APPDIR", &mount)],
     );
 

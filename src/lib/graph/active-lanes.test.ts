@@ -190,11 +190,11 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter(
+			const wipConnections = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
-			expect(wipConns).toHaveLength(1);
-			expect(wipConns[0]).toEqual({
+			expect(wipConnections).toHaveLength(1);
+			expect(wipConnections[0]).toEqual({
 				childX: 0,
 				childY: 0,
 				parentX: 0,
@@ -222,11 +222,11 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter(
+			const wipConnections = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
-			expect(wipConns).toHaveLength(1);
-			expect(wipConns[0].parentY).toBe(2);
+			expect(wipConnections).toHaveLength(1);
+			expect(wipConnections[0].parentY).toBe(2);
 		});
 
 		it("anchors WIP on the first head-chain row when HEAD is detached", () => {
@@ -248,11 +248,11 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter(
+			const wipConnections = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
-			expect(wipConns).toHaveLength(1);
-			expect(wipConns[0].parentY).toBe(3);
+			expect(wipConnections).toHaveLength(1);
+			expect(wipConnections[0].parentY).toBe(3);
 		});
 
 		it("emits no WIP connection when no head-chain row is loaded", () => {
@@ -261,10 +261,10 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter(
+			const wipConnections = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
-			expect(wipConns).toHaveLength(0);
+			expect(wipConnections).toHaveLength(0);
 		});
 	});
 
@@ -284,11 +284,11 @@ describe(buildGraphData, () => {
 
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter((c) => c.dashed);
-			expect(wipConns).toHaveLength(3);
-			expect(wipConns[0]).toMatchObject({ childY: 0, parentY: 1 });
-			expect(wipConns[1]).toMatchObject({ childY: 1, parentY: 2 });
-			expect(wipConns[2]).toMatchObject({ childY: 2, parentY: 3 });
+			const wipConnections = result.connections.filter((c) => c.dashed);
+			expect(wipConnections).toHaveLength(3);
+			expect(wipConnections[0]).toMatchObject({ childY: 0, parentY: 1 });
+			expect(wipConnections[1]).toMatchObject({ childY: 1, parentY: 2 });
+			expect(wipConnections[2]).toMatchObject({ childY: 2, parentY: 3 });
 		});
 
 		it("WIP dashed connection splits around stash in same column", () => {
@@ -309,10 +309,10 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter((c) => c.dashed);
-			expect(wipConns).toHaveLength(2);
-			expect(wipConns[0]).toMatchObject({ childY: 0, parentY: 1 });
-			expect(wipConns[1]).toMatchObject({ childY: 1, parentY: 2 });
+			const wipConnections = result.connections.filter((c) => c.dashed);
+			expect(wipConnections).toHaveLength(2);
+			expect(wipConnections[0]).toMatchObject({ childY: 0, parentY: 1 });
+			expect(wipConnections[1]).toMatchObject({ childY: 1, parentY: 2 });
 		});
 
 		it("splits WIP connection around stash when anchored on a detached head-chain row", () => {
@@ -332,10 +332,10 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter((c) => c.dashed);
-			expect(wipConns).toHaveLength(2);
-			expect(wipConns[0]).toMatchObject({ childY: 0, parentY: 1 });
-			expect(wipConns[1]).toMatchObject({ childY: 1, parentY: 2 });
+			const wipConnections = result.connections.filter((c) => c.dashed);
+			expect(wipConnections).toHaveLength(2);
+			expect(wipConnections[0]).toMatchObject({ childY: 0, parentY: 1 });
+			expect(wipConnections[1]).toMatchObject({ childY: 1, parentY: 2 });
 		});
 
 		it("stash in different column does not split WIP connection", () => {
@@ -356,11 +356,11 @@ describe(buildGraphData, () => {
 			]);
 			const result = buildGraphData(rows);
 
-			const wipConns = result.connections.filter(
+			const wipConnections = result.connections.filter(
 				(c) => c.dashed && c.childY === 0,
 			);
-			expect(wipConns).toHaveLength(1);
-			expect(wipConns[0].parentY).toBe(2);
+			expect(wipConnections).toHaveLength(1);
+			expect(wipConnections[0].parentY).toBe(2);
 		});
 	});
 
@@ -408,9 +408,9 @@ describe(buildGraphData, () => {
 			];
 			const result = buildGraphData(commits);
 
-			const stashConns = result.connections.filter((c) => c.childY === 0);
-			expect(stashConns).toHaveLength(1);
-			expect(stashConns[0].dashed).toBe(true);
+			const stashConnections = result.connections.filter((c) => c.childY === 0);
+			expect(stashConnections).toHaveLength(1);
+			expect(stashConnections[0].dashed).toBe(true);
 		});
 	});
 });

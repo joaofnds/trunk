@@ -147,8 +147,8 @@ export class HiddenRefs {
 		await listeningOrClosed;
 		if (this.#closed) return stored;
 
-		await this.#layOut(stored).catch((e) => {
-			if (!this.#closed) throw e;
+		await this.#layOut(stored).catch((error) => {
+			if (!this.#closed) throw error;
 		});
 
 		return stored;
@@ -163,7 +163,7 @@ export class HiddenRefs {
 
 		const next = this.#saved.value;
 		if (!sameVisibility(next, this.#laidOut)) {
-			await this.#layOut(next).catch((e) => this.#takeBack(next, e));
+			await this.#layOut(next).catch((error) => this.#takeBack(next, error));
 		}
 
 		void trackPending(this.#saved.keep());

@@ -11,8 +11,8 @@ export function numberedHunk(from: number, to: number, tail = ""): DiffHunk {
 }
 
 export function fortyHunks(first: number, tail = ""): FileDiff {
-	const hunks = Array.from({ length: 40 }, (_, i) => {
-		const from = i * 100 + first;
+	const hunks = Array.from({ length: 40 }, (_, index) => {
+		const from = index * 100 + first;
 		return numberedHunk(from, from + 4, tail);
 	});
 	return changedFile(hunks, "big.txt");

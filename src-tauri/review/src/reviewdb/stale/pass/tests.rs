@@ -156,12 +156,12 @@ fn repository_observation_does_not_block_an_unrelated_store_write() {
         &repo_path(),
         &|_, _, _| {
             let connection = store
-                .conn
+                .connection
                 .try_lock()
                 .expect("the observation leaves the store unlocked");
             drop(connection);
-            store.write(|tx| {
-                reviews::ensure_active(tx, &PathBuf::from("/other-repo"), 1).map(|_| ())
+            store.write(|transaction| {
+                reviews::ensure_active(transaction, &PathBuf::from("/other-repo"), 1).map(|_| ())
             })?;
 
             Ok(SnapshotStanding::Superseded)

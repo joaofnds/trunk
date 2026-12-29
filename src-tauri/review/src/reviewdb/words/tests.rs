@@ -5,9 +5,9 @@ use crate::reviewdb::statements::Statements;
 
 #[test]
 fn a_stored_word_it_does_not_know_is_a_store_error() {
-    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    let connection = rusqlite::Connection::open_in_memory().unwrap();
 
-    let read = conn.one("SELECT 'bogus'", [], |row| row.get::<_, ThreadState>(0));
+    let read = connection.one("SELECT 'bogus'", [], |row| row.get::<_, ThreadState>(0));
 
     assert_eq!(read.unwrap_err().code, Code::Store);
 }

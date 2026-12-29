@@ -33,8 +33,8 @@ pub(super) fn renamed_without_an_edit() -> TestContext {
 }
 
 pub(super) fn twenty_values() -> String {
-    (1..=20).fold(String::new(), |mut out, n| {
-        let _ = writeln!(out, "export const value{n} = {n};");
+    (1..=20).fold(String::new(), |mut out, number| {
+        let _ = writeln!(out, "export const value{number} = {number};");
         out
     })
 }

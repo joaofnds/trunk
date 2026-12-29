@@ -87,8 +87,8 @@ export async function createBranch(
 		});
 
 		return created === null ? "declined" : checkedOut(created);
-	} catch (e) {
-		return refusedName(e) ?? failed(e, "Could not create the branch");
+	} catch (error) {
+		return refusedName(error) ?? failed(error, "Could not create the branch");
 	}
 }
 
@@ -99,8 +99,8 @@ async function reported(
 	try {
 		const name = await checkOut();
 		return name === null ? "declined" : checkedOut(name);
-	} catch (e) {
-		return failed(e, failure);
+	} catch (error) {
+		return failed(error, failure);
 	}
 }
 
@@ -110,21 +110,21 @@ function checkedOut(name: string): CheckoutOutcome {
 	return "checked-out";
 }
 
-function failed(e: unknown, failure: CouldNot): CheckoutOutcome {
-	if (e instanceof TrunkError && e.code === "autostash_conflict") {
-		showFailure(e.message, e);
+function failed(error: unknown, failure: CouldNot): CheckoutOutcome {
+	if (error instanceof TrunkError && error.code === "autostash_conflict") {
+		showFailure(error.message, error);
 		return "checked-out";
 	}
 
-	if (e instanceof TrunkError && e.code === "post_checkout_failed") {
+	if (error instanceof TrunkError && error.code === "post_checkout_failed") {
 		showFailure(
-			`Checked out, but the repository's post-checkout hook failed. ${e.message}`,
-			e,
+			`Checked out, but the repository's post-checkout hook failed. ${error.message}`,
+			error,
 		);
 		return "checked-out";
 	}
 
-	reportErrorToast(e, failure);
+	reportErrorToast(error, failure);
 
 	return "failed";
 }

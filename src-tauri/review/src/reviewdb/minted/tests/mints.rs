@@ -14,13 +14,13 @@ pub(super) fn provenance(seed: impl FnOnce(&rusqlite::Transaction<'_>)) -> Prove
     let dir = TempDir::new().unwrap();
     let store = open(dir.path()).unwrap();
     store
-        .write(|tx| {
-            seed(tx);
+        .write(|transaction| {
+            seed(transaction);
             Ok(())
         })
         .unwrap();
 
     store
-        .read(|conn| provenance_of(conn, Path::new("/repo"), oid()))
+        .read(|connection| provenance_of(connection, Path::new("/repo"), oid()))
         .unwrap()
 }

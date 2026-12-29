@@ -20,7 +20,7 @@ export class FakePerfSink implements PerfSink {
 		ms: number;
 		kind: string;
 		at: number;
-		attrs?: Record<string, string | number>;
+		attributes?: Record<string, string | number>;
 	}[] {
 		return this.batches.flat().map((line) => JSON.parse(line));
 	}

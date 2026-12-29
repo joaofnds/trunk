@@ -56,12 +56,12 @@ impl Repo {
             .expect("write the repository config");
     }
 
-    pub fn write(&mut self, rel: &str, content: &str) {
-        self.write_bytes(rel, content.as_bytes());
+    pub fn write(&mut self, path: &str, content: &str) {
+        self.write_bytes(path, content.as_bytes());
     }
 
-    pub fn write_bytes(&mut self, rel: &str, content: &[u8]) {
-        let path = self.workdir.join(rel);
+    pub fn write_bytes(&mut self, path: &str, content: &[u8]) {
+        let path = self.workdir.join(path);
         std::fs::create_dir_all(path.parent().expect("a file path has a parent"))
             .expect("create the parent directories");
         std::fs::write(path, content).expect("write the file");
@@ -75,20 +75,20 @@ impl Repo {
         index.write().expect("write the index");
     }
 
-    pub fn add(&mut self, rels: &[&str]) {
+    pub fn add(&mut self, paths: &[&str]) {
         let mut index = self.index();
-        for rel in rels {
-            index.add_path(Path::new(rel)).expect("stage the path");
+        for path in paths {
+            index.add_path(Path::new(path)).expect("stage the path");
         }
         index.write().expect("write the index");
     }
 
     /// The message gets the trailing newline git stores; the caller never adds one.
-    pub fn commit(&mut self, sig: Signature, msg: &str) -> Oid {
-        self.commit_split(sig, sig, msg)
+    pub fn commit(&mut self, signature: Signature, message: &str) -> Oid {
+        self.commit_split(signature, signature, message)
     }
 
-    pub fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str) -> Oid {
+    pub fn commit_split(&mut self, author: Signature, committer: Signature, message: &str) -> Oid {
         let tree_oid = self.index().write_tree().expect("write the index tree");
         let tree = self
             .repo
@@ -102,33 +102,33 @@ impl Repo {
                 Some("HEAD"),
                 &author.to_git2(),
                 &committer.to_git2(),
-                &format!("{msg}\n"),
+                &format!("{message}\n"),
                 &tree,
                 &parents,
             )
             .expect("write the commit")
     }
 
-    pub fn gitlink(&mut self, rel: &str, oid: &str) {
+    pub fn gitlink(&mut self, path: &str, oid: &str) {
         let mut index = self.index();
         let id = Oid::from_str(oid).expect("a gitlink target is a hex OID");
         index
-            .add(&index_entry(GITLINK_MODE, id, 0, rel))
+            .add(&index_entry(GITLINK_MODE, id, 0, path))
             .expect("stage the gitlink");
         index.write().expect("write the index");
     }
 
-    pub fn rm(&mut self, rel: &str) {
+    pub fn rm(&mut self, tracked: &str) {
         let mut index = self.index();
         assert!(
-            index.get_path(Path::new(rel), 0).is_some(),
-            "rm {rel}: not a tracked path"
+            index.get_path(Path::new(tracked), 0).is_some(),
+            "rm {tracked}: not a tracked path"
         );
-        let path = self.workdir.join(rel);
+        let path = self.workdir.join(tracked);
         std::fs::remove_file(&path).expect("remove the file");
         self.remove_emptied_directories(&path);
         index
-            .remove_path(Path::new(rel))
+            .remove_path(Path::new(tracked))
             .expect("unstage the removed file");
         index.write().expect("write the index");
     }

@@ -67,7 +67,7 @@ function modelOf(
 	build: typeof buildInlineRows,
 ): DiffRowModel {
 	const model = measure("diff.buildRows", (observation) => {
-		observation.attr("lines", countLines(file));
+		observation.attribute("lines", countLines(file));
 
 		return build(file, {
 			content,

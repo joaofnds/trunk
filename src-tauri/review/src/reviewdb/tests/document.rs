@@ -135,7 +135,7 @@ mod names_the_commit_a_note_is_on {
     #[test]
     fn by_its_hash_alone_when_nobody_added_it_to_the_review() {
         let repo = ReviewRepo::new();
-        let head = head_commit(&repo.ctx.repo()).into();
+        let head = head_commit(&repo.context.repo()).into();
 
         assert_eq!(
             heading_of_a_note_on(&repo, head),

@@ -64,8 +64,8 @@ function split(from: number, end: number): Chunk[] {
 </script>
 
 {#snippet chunks(from: number, to: number, parent: number)}
-	{#each split(from, to) as { start, end }, i}
-		{@const key = parent * FANOUT + i + 1}
+	{#each split(from, to) as { start, end }, index}
+		{@const key = parent * FANOUT + index + 1}
 		<span {@attach watch(key)}
 			>{#if !visible[key]}
 				{text.slice(start, end)}

@@ -18,7 +18,7 @@ fn marks_an_open_thread_addressed() {
 #[test]
 fn keeps_the_commit_it_names_as_the_fix() {
     let repo = Reviewed::new();
-    let head = repo.ctx.id_of("HEAD");
+    let head = repo.context.id_of("HEAD");
 
     repo.printed_by(&["address", repo.note.as_str(), "--commit", &head.short()]);
 

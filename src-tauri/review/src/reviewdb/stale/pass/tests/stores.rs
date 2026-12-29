@@ -24,10 +24,10 @@ pub(super) fn repo_path() -> PathBuf {
 
 pub(super) fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
     store
-        .write(|tx| {
-            let review_id = reviews::ensure_active(tx, &repo_path(), 0)?;
+        .write(|transaction| {
+            let review_id = reviews::ensure_active(transaction, &repo_path(), 0)?;
             threads::insert(
-                tx,
+                transaction,
                 &review_id,
                 Comment::saying("comment")
                     .on_lines_in(CommitId::repeating(commit), "src/main.rs", 1..=2)
@@ -41,8 +41,8 @@ pub(super) fn thread_anchored_to(store: &Store, commit: char) -> ThreadId {
 
 pub(super) fn move_threads_to(store: &Store, commit: char) {
     store
-        .write(|tx| {
-            let moves: Vec<_> = References::read(tx, &repo_path())?
+        .write(|transaction| {
+            let moves: Vec<_> = References::read(transaction, &repo_path())?
                 .threads
                 .into_iter()
                 .map(|thread| {
@@ -54,15 +54,15 @@ pub(super) fn move_threads_to(store: &Store, commit: char) {
                 })
                 .collect();
 
-            re_anchor(tx, &moves)
+            re_anchor(transaction, &moves)
         })
         .unwrap();
 }
 
 pub(super) fn staleness_of(store: &Store, id: &ThreadId) -> bool {
     store
-        .read(|conn| {
-            conn.one("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
+        .read(|connection| {
+            connection.one("SELECT stale FROM threads WHERE id = ?1", [id], |row| {
                 row.get(0)
             })
         })

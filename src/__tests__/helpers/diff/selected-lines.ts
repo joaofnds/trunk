@@ -16,5 +16,5 @@ export function commentedLineCount(): number {
 export function cellsOf(text: string): HTMLElement[] {
 	return screen
 		.getAllByText(text)
-		.map((el) => el.closest("[data-line-index]") as HTMLElement);
+		.map((element) => element.closest("[data-line-index]") as HTMLElement);
 }

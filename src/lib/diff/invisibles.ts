@@ -8,12 +8,12 @@ interface InvisibleSegment {
 }
 
 export function trailingWhitespaceStart(text: string): number {
-	let i = text.length;
-	while (i > 0 && (text[i - 1] === " " || text[i - 1] === "\t")) {
-		i--;
+	let start = text.length;
+	while (start > 0 && (text[start - 1] === " " || text[start - 1] === "\t")) {
+		start--;
 	}
 
-	return i;
+	return start;
 }
 
 export function invisibleKind(

@@ -1,9 +1,9 @@
 use crate::common::context::TestContext;
 
-pub(super) fn stash_a_staged_file(ctx: &TestContext) -> String {
-    ctx.write("file.txt", "hello");
-    ctx.stage_file("file.txt").unwrap();
-    ctx.stash_save("my stash").unwrap();
+pub(super) fn stash_a_staged_file(context: &TestContext) -> String {
+    context.write("file.txt", "hello");
+    context.stage_file("file.txt").unwrap();
+    context.stash_save("my stash").unwrap();
 
-    ctx.top_stash_oid().to_string()
+    context.top_stash_oid().to_string()
 }

@@ -8,7 +8,7 @@ pub(crate) struct StoreFeed(StoreEvents);
 
 impl StoreFeed {
     pub(crate) fn on(repo: &ReviewRepo) -> Self {
-        Self(subscribe(repo.ctx.data_dir()).unwrap())
+        Self(subscribe(repo.context.data_dir()).unwrap())
     }
 
     pub(crate) fn is_live(&self) -> bool {
@@ -18,7 +18,7 @@ impl StoreFeed {
     pub(crate) fn announced(&self) -> Vec<StoreEvent> {
         assert!(self.is_live(), "the feed has ended");
 
-        std::iter::from_fn(|| self.0.try_recv()).collect()
+        std::iter::from_fn(|| self.0.try_receive()).collect()
     }
 
     pub(crate) fn accounted_for(&self) -> i64 {
@@ -27,7 +27,7 @@ impl StoreFeed {
 }
 
 pub(crate) fn ring_dir(repo: &ReviewRepo) -> PathBuf {
-    let dir = repo.ctx.data_dir().join("w");
+    let dir = repo.context.data_dir().join("w");
     std::fs::create_dir_all(&dir).unwrap();
 
     dir

@@ -44,16 +44,19 @@ function joined(
 	const output = buildOffsets(maps.map((map) => map.height));
 	return {
 		toOutput(side, y) {
-			const i = regionAt(source, y);
-			const within = y - itemAt(source, i);
+			const region = regionAt(source, y);
+			const within = y - itemAt(source, region);
 
-			return itemAt(output, i) + (maps[i]?.toOutput(side, within) ?? within);
+			return (
+				itemAt(output, region) +
+				(maps[region]?.toOutput(side, within) ?? within)
+			);
 		},
 		toSide(y) {
-			const i = regionAt(output, y);
-			const within = y - itemAt(output, i);
+			const region = regionAt(output, y);
+			const within = y - itemAt(output, region);
 
-			return itemAt(source, i) + (maps[i]?.toSide(within) ?? within);
+			return itemAt(source, region) + (maps[region]?.toSide(within) ?? within);
 		},
 	};
 }

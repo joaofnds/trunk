@@ -47,7 +47,7 @@ const showsVersion = $derived(center.showsVersion && !center.showsRebase);
 	hidden={review.open}
 	onstep={(delta) => pane.step(delta)}
 	ontoggle={() => pane.toggle()}
-	onmousedown={(e) => pane.startResize(e)}
+	onmousedown={(event) => pane.startResize(event)}
 />
 <div
 	class="stacked shrink-0 overflow-hidden"

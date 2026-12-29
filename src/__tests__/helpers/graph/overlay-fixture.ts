@@ -33,7 +33,7 @@ type ConnectionEnds = Pick<
 	"childX" | "childY" | "parentX" | "parentY"
 >;
 
-export function makeConn(
+export function makeConnection(
 	between: ConnectionEnds & Partial<OverlayConnection>,
 ): OverlayConnection {
 	return { colorIndex: 0, dashed: false, ...between };
@@ -53,7 +53,7 @@ export function makePath(overrides: {
 	dashed?: boolean;
 }): OverlayPath {
 	return {
-		d: "M 0 0 V 100",
+		svgPath: "M 0 0 V 100",
 		colorIndex: overrides.colorIndex ?? 0,
 		dashed: overrides.dashed ?? false,
 		minRow: overrides.minRow,

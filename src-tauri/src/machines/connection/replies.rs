@@ -32,7 +32,7 @@ pub(super) fn deliver(
                     waiting.answer(markup::sanitized_within(ok).ok_or_else(mismatch));
                 }
             }
-            Line::Failure { id, err } => link.answer(id, Err(err)),
+            Line::Failure { id, error } => link.answer(id, Err(error)),
             Line::Refused {
                 id: Some(id),
                 refused: reason,
@@ -71,7 +71,8 @@ enum Line {
     },
     Failure {
         id: u64,
-        err: Value,
+        #[serde(rename = "err")]
+        error: Value,
     },
     Raw {
         id: u64,

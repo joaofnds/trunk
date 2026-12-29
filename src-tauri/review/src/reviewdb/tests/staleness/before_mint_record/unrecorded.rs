@@ -10,7 +10,7 @@ use crate::test_review::ReviewRepo;
 pub(super) fn unrecorded_snapshot(repo: &ReviewRepo) -> CommitId {
     repo.edit("edited");
 
-    snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)
+    snapshot::current(&repo.context.repo(), SnapshotKind::Workdir, None)
         .unwrap()
         .into()
 }

@@ -16,7 +16,7 @@ use crate::reviewdb::{self, Store};
 use crate::test_context::TestContext;
 
 pub(crate) struct ReviewRepo {
-    pub(crate) ctx: TestContext,
+    pub(crate) context: TestContext,
     pub(crate) store: Store,
     pub(crate) canonical: PathBuf,
 }
@@ -39,12 +39,12 @@ impl ReviewRepo {
         )
     }
 
-    pub(crate) fn over(ctx: TestContext) -> Self {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let canonical = ctx.repo_path().canonicalize().unwrap();
+    pub(crate) fn over(context: TestContext) -> Self {
+        let store = reviewdb::open(context.data_dir()).unwrap();
+        let canonical = context.repo_path().canonicalize().unwrap();
 
         Self {
-            ctx,
+            context,
             store,
             canonical,
         }
@@ -58,15 +58,15 @@ impl ReviewRepo {
 
     /// Another repository, whose reviews the same store holds.
     pub(crate) fn beside(&self) -> Self {
-        Self::empty().storing_under(self.ctx.data_dir())
+        Self::empty().storing_under(self.context.data_dir())
     }
 
     /// The same repository and store, as a restart finds them.
     pub(crate) fn reopened(self) -> Self {
-        let Self { ctx, store, .. } = self;
+        let Self { context, store, .. } = self;
         drop(store);
 
-        Self::over(ctx)
+        Self::over(context)
     }
 
     pub(crate) fn refusal_of<T: Debug>(
@@ -74,7 +74,7 @@ impl ReviewRepo {
         change: impl FnOnce(&Transaction, &Path) -> Result<T, TrunkError>,
     ) -> Code {
         self.store
-            .write(|tx| change(tx, &self.canonical))
+            .write(|transaction| change(transaction, &self.canonical))
             .unwrap_err()
             .code
     }
@@ -84,6 +84,6 @@ impl ReviewRepo {
     }
 
     pub(crate) fn edit_file(&self, name: &str, content: &str) {
-        std::fs::write(self.ctx.repo_path().join(name), content).unwrap();
+        std::fs::write(self.context.repo_path().join(name), content).unwrap();
     }
 }

@@ -56,10 +56,10 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
 
-			const commentBtn = screen.getByRole("button", {
+			const commentButton = screen.getByRole("button", {
 				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
-			expect(commentBtn).toBeEnabled();
+			expect(commentButton).toBeEnabled();
 		});
 
 		it("says why a merge commit's hunks take no comment", async () => {
@@ -72,11 +72,11 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("const x = 2;"));
 			await tick();
 
-			const commentBtn = screen.getByRole("button", {
+			const commentButton = screen.getByRole("button", {
 				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
-			expect(commentBtn).toBeDisabled();
-			expect(commentBtn).toHaveAccessibleDescription(
+			expect(commentButton).toBeDisabled();
+			expect(commentButton).toHaveAccessibleDescription(
 				"Diff comments aren't available on merge commits",
 			);
 		});
@@ -92,10 +92,10 @@ describe(DiffPanel, () => {
 			await fireEvent.click(fullFileGutterOf("const x = 2;"));
 			await tick();
 
-			const commentBtn = screen.getByRole("button", {
+			const commentButton = screen.getByRole("button", {
 				name: /^Comment on \d+ Lines?$/,
 			}) as HTMLButtonElement;
-			expect(commentBtn).toBeEnabled();
+			expect(commentButton).toBeEnabled();
 		});
 
 		it.each(["commit", "unstaged", "staged", "current_file"] as const)(
@@ -118,10 +118,10 @@ describe(DiffPanel, () => {
 			await fireEvent.mouseDown(gutterOf("export const a = 1;"));
 			await tick();
 
-			const commentBtn = screen.getByRole("button", {
+			const commentButton = screen.getByRole("button", {
 				name: /^Comment lines \(/,
 			}) as HTMLButtonElement;
-			expect(commentBtn).toBeEnabled();
+			expect(commentButton).toBeEnabled();
 		});
 
 		it("asks before switching a dirty comment to a new range, and keeps the comment when the user cancels", async () => {

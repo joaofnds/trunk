@@ -169,29 +169,29 @@ export class VersionCredits {
 			if (credits.status === "refused") return credits;
 
 			return { status: "credited", first, last, changes: credits.changes };
-		} catch (e) {
-			const message = reasonOf(e);
-			const listRefused = e instanceof IgnoreListRefused;
+		} catch (error) {
+			const message = reasonOf(error);
+			const listRefused = error instanceof IgnoreListRefused;
 			return { status: "failed", first, last, message, listRefused };
 		}
 	}
 }
 
 export function joined(
-	a: ShownLines["lines"],
-	b: ShownLines["lines"],
+	one: ShownLines["lines"],
+	other: ShownLines["lines"],
 ): ShownLines["lines"] {
 	return {
-		first: Math.min(a.first, b.first),
-		last: Math.max(a.last, b.last),
+		first: Math.min(one.first, other.first),
+		last: Math.max(one.last, other.last),
 	};
 }
 
 export function sameCreditedVersion(
-	a: CreditedVersion,
-	b: CreditedVersion,
+	one: CreditedVersion,
+	other: CreditedVersion,
 ): boolean {
-	return readKey(a) === readKey(b);
+	return readKey(one) === readKey(other);
 }
 
 function readKey({

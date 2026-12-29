@@ -40,7 +40,7 @@ fn restoring_the_pinned_block_restores_the_resolved_line() {
 #[test]
 fn a_pinned_file_that_will_not_read_keeps_its_threads_marker_and_line() {
     let repo = repo_with_a_comment_on_bravo();
-    let file = repo.ctx.repo_path().join("a.txt");
+    let file = repo.context.repo_path().join("a.txt");
     std::fs::set_permissions(file, Permissions::from_mode(0o000)).unwrap();
 
     let changed = repo.recompute_stale();

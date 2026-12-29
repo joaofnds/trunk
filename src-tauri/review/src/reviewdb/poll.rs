@@ -107,19 +107,19 @@ fn start(
     ticker: impl Ticker,
     on_change: impl Fn() + Send + 'static,
 ) -> Option<JoinHandle<()>> {
-    let conn = match connect(data_dir) {
-        Ok(conn) => conn,
+    let connection = match connect(data_dir) {
+        Ok(connection) => connection,
         Err(error) => {
             eprintln!("review poll: cannot open {}: {error}", data_dir.display());
             return None;
         }
     };
 
-    let baseline = Seen::baseline(&conn);
+    let baseline = Seen::baseline(&connection);
     ticker.baseline_read();
 
     Some(std::thread::spawn(move || {
-        run(&conn, baseline, &ticker, on_change);
+        run(&connection, baseline, &ticker, on_change);
     }))
 }
 
@@ -128,9 +128,9 @@ fn connect(data_dir: &Path) -> Result<Connection, TrunkError> {
     Connection::open(data_dir.join(DB_FILE)).map_err(sqlite_error)
 }
 
-fn run(conn: &Connection, mut seen: Seen, ticker: &impl Ticker, on_change: impl Fn()) {
+fn run(connection: &Connection, mut seen: Seen, ticker: &impl Ticker, on_change: impl Fn()) {
     while ticker.wait() {
-        match seen.look_again(conn) {
+        match seen.look_again(connection) {
             Ok(ControlFlow::Break(())) => return,
             Ok(ControlFlow::Continue(Moved::Revision)) => on_change(),
             Ok(ControlFlow::Continue(Moved::Nothing)) | Err(_) => {}
@@ -151,25 +151,28 @@ enum Moved {
 }
 
 impl Seen {
-    fn baseline(conn: &Connection) -> Self {
+    fn baseline(connection: &Connection) -> Self {
         Self {
-            data_version: data_version(conn).unwrap_or(0),
-            revision: revision_or_start(conn),
+            data_version: data_version(connection).unwrap_or(0),
+            revision: revision_or_start(connection),
         }
     }
 
-    fn look_again(&mut self, conn: &Connection) -> Result<ControlFlow<(), Moved>, TrunkError> {
-        if schema::user_version(conn)? > schema::CURRENT_VERSION {
+    fn look_again(
+        &mut self,
+        connection: &Connection,
+    ) -> Result<ControlFlow<(), Moved>, TrunkError> {
+        if schema::user_version(connection)? > schema::CURRENT_VERSION {
             return Ok(ControlFlow::Break(()));
         }
 
-        let data_version = data_version(conn)?;
+        let data_version = data_version(connection)?;
         if data_version == self.data_version {
             return Ok(ControlFlow::Continue(Moved::Nothing));
         }
 
         self.data_version = data_version;
-        let before = std::mem::replace(&mut self.revision, revision_or_start(conn));
+        let before = std::mem::replace(&mut self.revision, revision_or_start(connection));
 
         Ok(ControlFlow::Continue(if self.revision == before {
             Moved::Nothing
@@ -182,11 +185,12 @@ impl Seen {
 /// A store not yet migrated far enough to carry `store_meta` has had no revision-bumping
 /// write, so it reads as the revision a new store starts at, and a store created empty
 /// announces nothing.
-fn revision_or_start(conn: &Connection) -> i64 {
-    revision(conn).unwrap_or(0)
+fn revision_or_start(connection: &Connection) -> i64 {
+    revision(connection).unwrap_or(0)
 }
 
-fn data_version(conn: &Connection) -> Result<i64, TrunkError> {
-    conn.pragma_query_value(None, "data_version", |row| row.get(0))
+fn data_version(connection: &Connection) -> Result<i64, TrunkError> {
+    connection
+        .pragma_query_value(None, "data_version", |row| row.get(0))
         .map_err(sqlite_error)
 }

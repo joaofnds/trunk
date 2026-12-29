@@ -21,12 +21,12 @@ use trunk_git::error::TrunkError;
 ///
 /// Returns the `SQLite` error when the write fails.
 pub(crate) fn mark_minted(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    conn.run(
+    connection.run(
         "INSERT INTO snapshot_pins (repo_path, oid, anchored, minted_at)
          VALUES (?1, ?2, 0, ?3)
          ON CONFLICT(repo_path, oid) DO UPDATE SET
@@ -48,12 +48,12 @@ pub(crate) fn mark_minted(
 ///
 /// Returns the `SQLite` error when the write fails.
 pub(crate) fn mark_anchored(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
     now: i64,
 ) -> Result<Anchored, TrunkError> {
-    let updated = conn.run(
+    let updated = connection.run(
         "UPDATE snapshot_pins SET anchored = 1 WHERE repo_path = ?1 AND oid = ?2",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
     )?;
@@ -61,7 +61,7 @@ pub(crate) fn mark_anchored(
         return Ok(Anchored::Marked);
     }
 
-    conn.run(
+    connection.run(
         "INSERT INTO snapshot_pins (repo_path, oid, anchored, minted_at)
          VALUES (?1, ?2, 1, ?3)",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid), now],
@@ -87,11 +87,11 @@ pub(crate) const IN_FLIGHT_GRACE_SECS: i64 = 24 * 60 * 60;
 ///
 /// Returns the `SQLite` error when the query fails.
 pub(crate) fn reclaimable(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     now: i64,
 ) -> Result<HashSet<CommitId>, TrunkError> {
-    let oids = conn.all(
+    let oids = connection.all(
         "SELECT oid FROM snapshot_pins
              WHERE repo_path = ?1 AND (anchored = 1 OR minted_at < ?2)",
         rusqlite::params![repo_key(repo_path), now - IN_FLIGHT_GRACE_SECS],
@@ -110,7 +110,7 @@ pub(crate) fn reclaimable(
 ///
 /// Returns the `SQLite` error when a query or a write fails.
 pub(crate) fn reconcile(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     on_disk: &[CommitId],
     now: i64,
@@ -118,7 +118,7 @@ pub(crate) fn reconcile(
     let key = repo_key(repo_path);
     let refs: HashSet<CommitId> = on_disk.iter().copied().collect();
 
-    let recorded: HashSet<CommitId> = conn
+    let recorded: HashSet<CommitId> = connection
         .all(
             "SELECT oid FROM snapshot_pins WHERE repo_path = ?1",
             [&key],
@@ -128,7 +128,7 @@ pub(crate) fn reconcile(
         .collect();
 
     for &oid in refs.difference(&recorded) {
-        mark_minted(conn, repo_path, oid, now)?;
+        mark_minted(connection, repo_path, oid, now)?;
     }
 
     // Drop only rows for refs that were already gone when the walk ran and are
@@ -137,22 +137,22 @@ pub(crate) fn reconcile(
     // about a pin an in-flight submit is holding.
     let mut vanished = Vec::new();
     for &oid in recorded.difference(&refs) {
-        if !minted_since(conn, repo_path, oid, now)? {
+        if !minted_since(connection, repo_path, oid, now)? {
             vanished.push(oid);
         }
     }
-    forget(conn, repo_path, &vanished)?;
+    forget(connection, repo_path, &vanished)?;
 
     Ok(())
 }
 
 fn minted_since(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
     since: i64,
 ) -> Result<bool, TrunkError> {
-    let minted: Option<i64> = conn.first(
+    let minted: Option<i64> = connection.first(
         "SELECT minted_at FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
@@ -166,11 +166,11 @@ fn minted_since(
 /// Returns the `SQLite` error when the query fails.
 #[cfg(test)]
 pub(crate) fn recorded(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
 ) -> Result<bool, TrunkError> {
-    conn.one(
+    connection.one(
         "SELECT EXISTS(SELECT 1 FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),
@@ -181,14 +181,14 @@ pub(crate) fn recorded(
 ///
 /// Returns the `SQLite` error when the write fails.
 pub(crate) fn forget(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oids: &[CommitId],
 ) -> Result<(), TrunkError> {
     let key = repo_key(repo_path);
 
     for &oid in oids {
-        conn.run(
+        connection.run(
             "DELETE FROM snapshot_pins WHERE repo_path = ?1 AND oid = ?2",
             rusqlite::params![&key, StoredCommit(oid)],
         )?;

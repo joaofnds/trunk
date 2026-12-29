@@ -52,7 +52,7 @@ impl Output {
     pub(crate) fn answer(&self, id: u64, answer: Result<Value, Value>) {
         self.send(&match answer {
             Ok(value) => json!({ "id": id, "ok": value }),
-            Err(error) => json!({ "id": id, "err": error }),
+            Err(error) => json!({ "id": id, "error": error }),
         });
     }
 

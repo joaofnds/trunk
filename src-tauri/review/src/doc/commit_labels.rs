@@ -14,13 +14,13 @@ pub(crate) struct CommitLabels {
 
 impl CommitLabels {
     pub(super) fn read(
-        conn: &Connection,
+        connection: &Connection,
         repo_path: &Path,
         review_id: &ReviewId,
     ) -> Result<Self, TrunkError> {
         Ok(Self {
-            commits: commits::list(conn, review_id)?,
-            snapshots: CommitSet::read(conn, repo_path, review_id)?.snapshots,
+            commits: commits::list(connection, review_id)?,
+            snapshots: CommitSet::read(connection, repo_path, review_id)?.snapshots,
         })
     }
 

@@ -66,11 +66,11 @@ fn branch_in_the_path_of(
     name: &BranchName,
 ) -> Result<Option<String>, TrunkError> {
     let ignore_case = setting::boolean(&repo.config()?, "core.ignorecase")?.unwrap_or(false);
-    let fold = |s: &str| {
+    let fold = |text: &str| {
         if ignore_case {
-            s.to_lowercase()
+            text.to_lowercase()
         } else {
-            s.to_owned()
+            text.to_owned()
         }
     };
     let name_key = fold(name.as_str());

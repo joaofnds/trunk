@@ -1,21 +1,21 @@
-export function pathYs(d: string): number[] {
-	const tokens = d.split(" ");
+export function pathYs(path: string): number[] {
+	const tokens = path.split(" ");
 	const ys: number[] = [];
-	let i = 0;
-	while (i < tokens.length) {
-		const command = tokens[i++];
+	let at = 0;
+	while (at < tokens.length) {
+		const command = tokens[at++];
 		if (command === "M") {
-			i++;
-			ys.push(Number(tokens[i++]));
+			at++;
+			ys.push(Number(tokens[at++]));
 		} else if (command === "V") {
-			ys.push(Number(tokens[i++]));
+			ys.push(Number(tokens[at++]));
 		} else if (command === "C") {
 			for (let point = 0; point < 3; point++) {
-				i++;
-				ys.push(Number(tokens[i++]));
+				at++;
+				ys.push(Number(tokens[at++]));
 			}
 		} else if (command === "H") {
-			i++;
+			at++;
 		} else {
 			throw new Error(`unexpected path command: ${command}`);
 		}
@@ -25,7 +25,7 @@ export function pathYs(d: string): number[] {
 }
 
 export function dashSpans(
-	d: string,
+	path: string,
 	centreX: number,
 	centreY: number,
 	radius: number,
@@ -37,14 +37,18 @@ export function dashSpans(
 		return Math.round(turn * radius * 100) / 100;
 	};
 
-	return d
+	return path
 		.split("M ")
 		.filter((subpath) => subpath !== "")
 		.map((subpath) => {
-			const [x0, y0, command, rx, ry, , largeArc, sweep, x1, y1] = subpath
+			const [x0, y0, command, radiusX, ry, , largeArc, sweep, x1, y1] = subpath
 				.trim()
 				.split(" ");
-			if (command !== "A" || Number(rx) !== radius || Number(ry) !== radius) {
+			if (
+				command !== "A" ||
+				Number(radiusX) !== radius ||
+				Number(ry) !== radius
+			) {
 				throw new Error(`not an arc of the ring: M ${subpath}`);
 			}
 

@@ -74,9 +74,9 @@ const MIDDLE_BUTTON: i64 = 2;
 
 pub(crate) fn mouse(webview: WebViewAddress, steps: Vec<MouseStep>) -> Result<Value> {
     for step in steps {
-        if let Err(e) = give(webview, step) {
+        if let Err(error) = give(webview, step) {
             HELD.store(0, Ordering::SeqCst);
-            return Err(e);
+            return Err(error);
         }
     }
     Ok(Value::Null)

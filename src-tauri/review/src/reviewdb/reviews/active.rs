@@ -9,8 +9,8 @@ use trunk_git::error::{Code, TrunkError};
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, TrunkError> {
-    conn.first(
+pub fn active(connection: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, TrunkError> {
+    connection.first(
         "SELECT review_id FROM active_review WHERE repo_path = ?1",
         [repo_key(repo_path)],
         |row| row.get(0),
@@ -22,15 +22,15 @@ pub fn active(conn: &Connection, repo_path: &Path) -> Result<Option<ReviewId>, T
 /// Returns `not_found` when `requested` names a review outside `repo_path`, and
 /// the `SQLite` error when a query fails.
 pub(crate) fn requested_or_active(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     requested: Option<&ReviewId>,
 ) -> Result<Option<ReviewId>, TrunkError> {
     let Some(id) = requested else {
-        return active(conn, repo_path);
+        return active(connection, repo_path);
     };
 
-    belongs_to(conn, repo_path, id)?;
+    belongs_to(connection, repo_path, id)?;
 
     Ok(Some(id.clone()))
 }
@@ -41,11 +41,11 @@ pub(crate) fn requested_or_active(
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn set_active(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     review_id: &ReviewId,
 ) -> Result<(), TrunkError> {
-    conn.run(
+    connection.run(
         "INSERT INTO active_review (repo_path, review_id) VALUES (?1, ?2)
          ON CONFLICT(repo_path) DO UPDATE SET review_id = excluded.review_id",
         rusqlite::params![repo_key(repo_path), review_id],
@@ -62,27 +62,27 @@ pub fn set_active(
 /// Returns the `SQLite` error when reading the pointer, creating the review, or
 /// writing the pointer back fails.
 pub fn ensure_active(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     now: i64,
 ) -> Result<ReviewId, TrunkError> {
-    if let Some(id) = active(conn, repo_path)? {
+    if let Some(id) = active(connection, repo_path)? {
         return Ok(id);
     }
 
-    create_active(conn, repo_path, now)
+    create_active(connection, repo_path, now)
 }
 
 /// # Errors
 ///
 /// Returns the `SQLite` error when creating the review or writing the pointer fails.
 pub fn create_active(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     now: i64,
 ) -> Result<ReviewId, TrunkError> {
-    let id = create(conn, repo_path, now)?;
-    set_active(conn, repo_path, &id)?;
+    let id = create(connection, repo_path, now)?;
+    set_active(connection, repo_path, &id)?;
 
     Ok(id)
 }
@@ -93,17 +93,17 @@ pub fn create_active(
 /// `archived` when the review is archived, and the `SQLite` error when a query
 /// or the write fails.
 pub fn set_active_checked(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     review_id: &ReviewId,
 ) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, review_id)?;
-    if get(conn, review_id)?.is_some_and(|review| review.archived) {
+    belongs_to(connection, repo_path, review_id)?;
+    if get(connection, review_id)?.is_some_and(|review| review.archived) {
         return Err(TrunkError::new(
             Code::Archived,
             "Unarchive this review before making it active",
         ));
     }
 
-    set_active(conn, repo_path, review_id)
+    set_active(connection, repo_path, review_id)
 }

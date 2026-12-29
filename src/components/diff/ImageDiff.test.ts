@@ -87,7 +87,7 @@ describe(ImageDiff, () => {
 				showImageDiff(anImage({ status }));
 
 				expect(
-					screen.getAllByRole("img").map((img) => img.getAttribute("alt")),
+					screen.getAllByRole("img").map((image) => image.getAttribute("alt")),
 				).toEqual([side]);
 			},
 		);

@@ -9,31 +9,32 @@ use crate::remote::fixtures::stops::{a_merge_stopped_at, a_rebase_stopped_at};
 
 #[test]
 fn pull_reports_autostash_conflict() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    ctx.repo()
+    track_upstream(&context, "origin", "main");
+    context
+        .repo()
         .config()
         .unwrap()
         .set_bool("rebase.autostash", true)
         .unwrap();
-    let remote = ctx.remote();
+    let remote = context.remote();
     remote.push().unwrap();
     commit_on_remote(
-        &bare_remote(&ctx, "origin"),
+        &bare_remote(&context, "origin"),
         "main",
         "file.txt",
         "remote content",
         "Remote commit",
     );
-    ctx.write("file.txt", "local content");
+    context.write("file.txt", "local content");
 
-    let err = remote.pull(Some(PullStrategy::Rebase)).unwrap_err();
+    let error = remote.pull(Some(PullStrategy::Rebase)).unwrap_err();
 
-    assert_eq!(err.code, Code::AutostashConflict);
+    assert_eq!(error.code, Code::AutostashConflict);
     let summaries: Vec<String> = remote
         .cached_graph()
         .expect("the graph is refreshed before the conflict is reported")
@@ -50,35 +51,35 @@ fn pull_reports_autostash_conflict() {
 
 #[test]
 fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conflict() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "base")
         .with_commit("Initial commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
-    ctx.write("file.txt", "stashed content");
-    ctx.stage_file("file.txt").unwrap();
-    ctx.stash_save("wip").unwrap();
-    ctx.write("file.txt", "committed content");
-    ctx.stage_file("file.txt").unwrap();
-    ctx.create_commit("Diverging commit", None).unwrap();
-    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
+    context.write("file.txt", "stashed content");
+    context.stage_file("file.txt").unwrap();
+    context.stash_save("wip").unwrap();
+    context.write("file.txt", "committed content");
+    context.stage_file("file.txt").unwrap();
+    context.create_commit("Diverging commit", None).unwrap();
+    context.stash_pop(context.top_stash_oid()).unwrap();
     assert!(
-        has_unmerged_paths(&ctx.repo()).unwrap(),
+        has_unmerged_paths(&context.repo()).unwrap(),
         "setup precondition: the pop leaves conflicted paths behind"
     );
 
-    let err = remote.pull(None).unwrap_err();
+    let error = remote.pull(None).unwrap_err();
 
     assert_eq!(
-        err.code,
+        error.code,
         Code::RemoteError,
         "git refuses to pull at all over an unmerged index"
     );
     assert_ne!(
-        err.code,
+        error.code,
         Code::AutostashConflict,
         "a conflict the pull did not cause must never be reported as one it did"
     );
@@ -86,31 +87,31 @@ fn pull_over_a_preexisting_stash_pop_conflict_is_not_blamed_as_an_autostash_conf
 
 #[test]
 fn merge_pull_that_conflicts_names_the_conflict() {
-    let ctx = diverged_on_file_txt("false");
-    ctx.set_config(&[("pull.rebase", "false")]);
+    let context = diverged_on_file_txt("false");
+    context.set_config(&[("pull.rebase", "false")]);
 
-    let pulled = ctx.remote().pull(None).unwrap();
+    let pulled = context.remote().pull(None).unwrap();
 
-    assert_eq!(pulled.outcome, a_merge_stopped_at(&ctx, "origin/main"));
+    assert_eq!(pulled.outcome, a_merge_stopped_at(&context, "origin/main"));
 }
 
 #[test]
 fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
-    let ctx = diverged_on_file_txt("false");
-    ctx.set_config(&[("advice.mergeConflict", "false")]);
+    let context = diverged_on_file_txt("false");
+    context.set_config(&[("advice.mergeConflict", "false")]);
 
-    let pulled = ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
+    let pulled = context.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(pulled.outcome, a_rebase_stopped_at(&ctx, "main"));
+    assert_eq!(pulled.outcome, a_rebase_stopped_at(&context, "main"));
 }
 
 #[test]
 fn a_pull_refused_while_a_merge_is_stopped_on_a_conflict_is_no_new_conflict() {
-    let ctx = diverged_on_file_txt("false");
-    ctx.set_config(&[("pull.rebase", "false")]);
-    ctx.remote().pull(None).unwrap();
+    let context = diverged_on_file_txt("false");
+    context.set_config(&[("pull.rebase", "false")]);
+    context.remote().pull(None).unwrap();
 
-    let err = ctx.remote().pull(None).unwrap_err();
+    let error = context.remote().pull(None).unwrap_err();
 
-    assert_eq!(err.code, Code::RemoteError);
+    assert_eq!(error.code, Code::RemoteError);
 }

@@ -84,10 +84,12 @@ export class HistoryPress {
 		try {
 			const answered = await this.#ask(target);
 			return answered.press.state.status === "refused" ? null : answered;
-		} catch (e) {
-			if (e instanceof TrunkError && e.code === "version_changed") return null;
+		} catch (error) {
+			if (error instanceof TrunkError && error.code === "version_changed") {
+				return null;
+			}
 
-			throw e;
+			throw error;
 		}
 	}
 
@@ -102,8 +104,8 @@ export class HistoryPress {
 	async #answer(target: PressTarget): Promise<AnsweredPress> {
 		try {
 			return await this.#ask(target);
-		} catch (e) {
-			const message = errorMessage(e, FAILURES[target.kind]);
+		} catch (error) {
+			const message = errorMessage(error, FAILURES[target.kind]);
 			return {
 				press: { target, state: { status: "failed", message } },
 				change: null,
@@ -168,24 +170,26 @@ function startScope(start: PressStart): HistoryScope {
 	return { ...file, lines: start.lines };
 }
 
-function sameTarget(a: PressTarget, b: PressTarget): boolean {
-	if (!sameHistory(a.shown, b.shown)) return false;
+function sameTarget(one: PressTarget, other: PressTarget): boolean {
+	if (!sameHistory(one.shown, other.shown)) return false;
 
-	if (a.kind === "file" || b.kind === "file") return a.kind === b.kind;
+	if (one.kind === "file" || other.kind === "file") {
+		return one.kind === other.kind;
+	}
 
 	return (
-		a.shown.side.type === b.shown.side.type &&
-		a.shown.lines.first === b.shown.lines.first &&
-		a.shown.lines.last === b.shown.lines.last &&
-		a.shown.shownId === b.shown.shownId &&
-		a.shown.ignoreWhitespace === b.shown.ignoreWhitespace
+		one.shown.side.type === other.shown.side.type &&
+		one.shown.lines.first === other.shown.lines.first &&
+		one.shown.lines.last === other.shown.lines.last &&
+		one.shown.shownId === other.shown.shownId &&
+		one.shown.ignoreWhitespace === other.shown.ignoreWhitespace
 	);
 }
 
 /** A file's staged and unstaged versions stand above one history. */
-function sameHistory(a: ShownFile, b: ShownFile): boolean {
-	const aOid = a.side.type === "commit" ? a.side.oid : null;
-	const bOid = b.side.type === "commit" ? b.side.oid : null;
+function sameHistory(one: ShownFile, other: ShownFile): boolean {
+	const oneOid = one.side.type === "commit" ? one.side.oid : null;
+	const otherOid = other.side.type === "commit" ? other.side.oid : null;
 
-	return aOid === bOid && a.path === b.path;
+	return oneOid === otherOid && one.path === other.path;
 }

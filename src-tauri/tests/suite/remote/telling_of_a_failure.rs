@@ -4,9 +4,9 @@ use crate::remote::fixtures::divergence::diverged_on_file_txt;
 
 #[test]
 fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
-    let ctx = diverged_on_file_txt("false");
-    ctx.set_config(&[("pull.rebase", "false")]);
-    let remote = ctx.remote();
+    let context = diverged_on_file_txt("false");
+    context.set_config(&[("pull.rebase", "false")]);
+    let remote = context.remote();
     let changes = remote.announced_changes();
 
     remote.pull(None).unwrap();
@@ -14,7 +14,7 @@ fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            repo: ctx.path().clone(),
+            repo: context.path().clone(),
             change: WhatChanged::Command { revision: None }
         })
     );
@@ -22,11 +22,12 @@ fn a_pull_that_stops_on_a_conflict_tells_the_windows_what_it_left() {
 
 #[test]
 fn a_fetch_one_remote_failed_tells_the_windows_what_the_others_brought() {
-    let ctx = diverged_on_file_txt("false");
-    ctx.repo()
+    let context = diverged_on_file_txt("false");
+    context
+        .repo()
         .remote("gone", "/nowhere/this-remote-is-gone.git")
         .unwrap();
-    let remote = ctx.remote();
+    let remote = context.remote();
     let changes = remote.announced_changes();
 
     remote.fetch().unwrap_err();
@@ -34,7 +35,7 @@ fn a_fetch_one_remote_failed_tells_the_windows_what_the_others_brought() {
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            repo: ctx.path().clone(),
+            repo: context.path().clone(),
             change: WhatChanged::Command { revision: None }
         })
     );

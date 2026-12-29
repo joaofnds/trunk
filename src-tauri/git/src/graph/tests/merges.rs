@@ -73,10 +73,10 @@ fn no_ghost_lanes_after_merge() {
 
     let feature_col = row(&commits, "F1").column;
     let c0 = row(&commits, "C0");
-    let ghost_c0 = c0.edges.iter().any(|e| {
-        e.from_column == feature_col
-            && e.to_column == feature_col
-            && matches!(e.edge_type, EdgeType::Straight)
+    let ghost_c0 = c0.edges.iter().any(|edge| {
+        edge.from_column == feature_col
+            && edge.to_column == feature_col
+            && matches!(edge.edge_type, EdgeType::Straight)
     });
     assert!(
         !ghost_c0,
@@ -95,10 +95,10 @@ fn no_ghost_lanes_criss_cross() {
 
     let b1_col = row(&commits, "B1").column;
     let root_found = row(&commits, "Root");
-    let ghost = root_found.edges.iter().any(|e| {
-        e.from_column == b1_col
-            && e.to_column == b1_col
-            && matches!(e.edge_type, EdgeType::Straight)
+    let ghost = root_found.edges.iter().any(|edge| {
+        edge.from_column == b1_col
+            && edge.to_column == b1_col
+            && matches!(edge.edge_type, EdgeType::Straight)
     });
     assert!(
         !ghost,
@@ -161,10 +161,10 @@ fn branch_fork_topology() {
         b0.column
     );
 
-    let b0_has_straight = b0.edges.iter().any(|e| {
-        matches!(e.edge_type, EdgeType::Straight)
-            && e.from_column == b0.column
-            && e.to_column == b0.column
+    let b0_has_straight = b0.edges.iter().any(|edge| {
+        matches!(edge.edge_type, EdgeType::Straight)
+            && edge.from_column == b0.column
+            && edge.to_column == b0.column
     });
     assert!(
         b0_has_straight,
@@ -182,10 +182,10 @@ fn branch_fork_topology() {
         b0.edges
     );
 
-    let c1_has_fork_out = c1f.edges.iter().any(|e| {
-        matches!(e.edge_type, EdgeType::ForkRight)
-            && e.from_column == c1f.column
-            && e.to_column == b0.column
+    let c1_has_fork_out = c1f.edges.iter().any(|edge| {
+        matches!(edge.edge_type, EdgeType::ForkRight)
+            && edge.from_column == c1f.column
+            && edge.to_column == b0.column
     });
     assert!(
         c1_has_fork_out,

@@ -1,14 +1,14 @@
 use crate::common::context::TestContext;
 
 pub(crate) struct Divergence {
-    pub ctx: TestContext,
+    pub context: TestContext,
     pub main: String,
     pub feature: String,
 }
 
 impl Divergence {
     pub(crate) fn new() -> Self {
-        let ctx = TestContext::builder()
+        let context = TestContext::builder()
             .with_file("a.txt", "one\n")
             .with_commit("root")
             .with_branch("feature")
@@ -19,9 +19,13 @@ impl Divergence {
             .with_file("a.txt", "two\n")
             .with_commit("main edits a.txt")
             .build();
-        let main = ctx.resolve_ref("main").unwrap();
-        let feature = ctx.resolve_ref("feature").unwrap();
+        let main = context.resolve_ref("main").unwrap();
+        let feature = context.resolve_ref("feature").unwrap();
 
-        Self { ctx, main, feature }
+        Self {
+            context,
+            main,
+            feature,
+        }
     }
 }

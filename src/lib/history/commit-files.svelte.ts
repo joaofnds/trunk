@@ -54,12 +54,12 @@ export class CommitFiles {
 			if (read !== this.#reads) return;
 
 			this.#state = { status: "ready", files };
-		} catch (e) {
+		} catch (error) {
 			if (read !== this.#reads) return;
 
 			this.#state = {
 				status: "failed",
-				message: errorMessage(e, "Could not list the commit's files"),
+				message: errorMessage(error, "Could not list the commit's files"),
 			};
 		}
 	}

@@ -7,35 +7,40 @@ use crate::common::context::TestContext;
 use crate::host::fixtures::application::boot;
 
 pub(super) fn with_a_staged_file() -> TestContext {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("First")
         .with_remote("origin")
         .with_branch("topic")
         .build();
-    ctx.write("b.txt", "two");
-    ctx.stage_file("b.txt").unwrap();
+    context.write("b.txt", "two");
+    context.stage_file("b.txt").unwrap();
 
-    ctx
+    context
 }
 
-pub(super) fn open(ctx: &TestContext) -> Headless {
+pub(super) fn open(context: &TestContext) -> Headless {
     let host = boot(WatcherState::disabled());
-    invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(
+        host.caller(),
+        "open_repo",
+        json!({ "path": context.path() }),
+    )
+    .unwrap();
 
     host
 }
 
-pub(super) fn commit(caller: &Caller, ctx: &TestContext) -> Result<Value, Value> {
+pub(super) fn commit(caller: &Caller, context: &TestContext) -> Result<Value, Value> {
     invoke(
         caller,
         "create_commit",
-        json!({ "path": ctx.path(), "subject": "Second" }),
+        json!({ "path": context.path(), "subject": "Second" }),
     )
 }
 
-pub(super) fn break_the_graph_in(ctx: &TestContext, hook: &str) {
-    let branch = ctx.repo_path().join(".git/refs/heads/broken");
+pub(super) fn break_the_graph_in(context: &TestContext, hook: &str) {
+    let branch = context.repo_path().join(".git/refs/heads/broken");
     let absent = "1".repeat(40);
-    ctx.install_hook(hook, &format!("echo {absent} > '{}'", branch.display()));
+    context.install_hook(hook, &format!("echo {absent} > '{}'", branch.display()));
 }

@@ -9,8 +9,8 @@ use crate::thread_state::ThreadState;
 #[test]
 fn a_member_keeps_its_position_on_the_rewritten_copy_under_its_new_subject() {
     let repo = on_a_sibling_from_the_same_second();
-    let base = member(repo.ctx.id_of("HEAD~2"), "base");
-    let local = member(repo.ctx.id_of("HEAD"), "local adds four");
+    let base = member(repo.context.id_of("HEAD~2"), "base");
+    let local = member(repo.context.id_of("HEAD"), "local adds four");
     let review = repo.review_of(&[local, base.clone()]);
     let reworded = repo.reword_as("local writes four");
 
@@ -25,7 +25,7 @@ fn a_member_keeps_its_position_on_the_rewritten_copy_under_its_new_subject() {
 #[test]
 fn a_member_whose_copy_is_already_a_member_leaves_the_set() {
     let repo = behind_upstream();
-    let local = member(repo.ctx.id_of("HEAD"), "local adds four");
+    let local = member(repo.context.id_of("HEAD"), "local adds four");
     let replayed = member(repo.pull_with_rebase(), "local adds four");
     let review = repo.review_of(&[local, replayed.clone()]);
 
@@ -37,7 +37,7 @@ fn a_member_whose_copy_is_already_a_member_leaves_the_set() {
 #[test]
 fn another_clones_set_stays_as_it_was() {
     let repo = on_a_sibling_from_the_same_second();
-    let local = member(repo.ctx.id_of("HEAD"), "local adds four");
+    let local = member(repo.context.id_of("HEAD"), "local adds four");
     let ours = repo.review_of(std::slice::from_ref(&local));
     let theirs = repo.beside().review_of(std::slice::from_ref(&local));
     let reworded = repo.reword_as("local writes four");
@@ -51,12 +51,12 @@ fn another_clones_set_stays_as_it_was() {
 #[test]
 fn a_fix_claim_names_the_rewritten_copy_of_the_commit_it_named() {
     let repo = behind_upstream();
-    let fix = repo.ctx.id_of("HEAD");
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD~1"), 1);
+    let fix = repo.context.id_of("HEAD");
+    let id = repo.comment_on_line(repo.context.id_of("HEAD~1"), 1);
     repo.store
-        .write(|tx| {
+        .write(|transaction| {
             reviewdb::threads::set_state_at_commit(
-                tx,
+                transaction,
                 &repo.canonical,
                 &id,
                 ThreadState::Addressed,

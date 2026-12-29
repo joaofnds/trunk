@@ -147,11 +147,11 @@ fn base() -> String {
 
 fn edits() -> String {
     (1..=40)
-        .map(|i| match i {
+        .map(|number| match number {
             2 => "line 2   \n".to_owned(),
             21 => "REAL line 21\n".to_owned(),
             39 => "REAL line 39\n".to_owned(),
-            _ => format!("line {i}\n"),
+            _ => format!("line {number}\n"),
         })
         .collect()
 }

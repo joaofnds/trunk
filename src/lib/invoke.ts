@@ -90,9 +90,9 @@ function send<Command extends CommandName>(
 	return span(`invoke:${cmd}`, async () => {
 		try {
 			return await invoke<CommandReplies[Command]>(cmd, args);
-		} catch (e: unknown) {
+		} catch (error: unknown) {
 			const repository = typeof args?.path === "string" ? args.path : null;
-			throw asTrunkError(e, { cmd, repository });
+			throw asTrunkError(error, { cmd, repository });
 		}
 	});
 }

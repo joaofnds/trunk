@@ -168,12 +168,12 @@ describe("perf", () => {
 		enablePerf({ sink, scheduler: clock });
 
 		await span("diff.openCommitFile", (observation) => {
-			observation.attr("path", "src/huge.ts");
-			observation.attr("lines", 89_999);
+			observation.attribute("path", "src/huge.ts");
+			observation.attribute("lines", 89_999);
 		});
 		await flushPerf();
 
-		expect(sink.raw()[0].attrs).toEqual({
+		expect(sink.raw()[0].attributes).toEqual({
 			path: "src/huge.ts",
 			lines: 89_999,
 		});
@@ -185,23 +185,25 @@ describe("perf", () => {
 
 		await expect(
 			span("diff.openCommitFile", (observation) => {
-				observation.attr("path", "src/huge.ts");
+				observation.attribute("path", "src/huge.ts");
 				throw new Error("boom");
 			}),
 		).rejects.toThrow("boom");
 		await flushPerf();
 
-		expect(sink.raw()[0].attrs).toEqual({ path: "src/huge.ts" });
+		expect(sink.raw()[0].attributes).toEqual({ path: "src/huge.ts" });
 	});
 
 	it("carries the attributes a synchronous measure recorded", async () => {
 		const sink = new FakePerfSink();
 		enablePerf({ sink, scheduler: clock });
 
-		measure("diff.buildRows", (observation) => observation.attr("rows", 12));
+		measure("diff.buildRows", (observation) =>
+			observation.attribute("rows", 12),
+		);
 		await flushPerf();
 
-		expect(sink.raw()[0].attrs).toEqual({ rows: 12 });
+		expect(sink.raw()[0].attributes).toEqual({ rows: 12 });
 	});
 
 	it("leaves a sample with no attributes free of an empty bag", async () => {
@@ -211,7 +213,7 @@ describe("perf", () => {
 		measure("diff.buildRows", () => "rows");
 		await flushPerf();
 
-		expect("attrs" in sink.raw()[0]).toBe(false);
+		expect("attributes" in sink.raw()[0]).toBe(false);
 	});
 
 	it("takes attributes on a directly recorded duration", async () => {
@@ -221,13 +223,13 @@ describe("perf", () => {
 		record("diff.render", 4, { rows: 25 });
 		await flushPerf();
 
-		expect(sink.raw()[0].attrs).toEqual({ rows: 25 });
+		expect(sink.raw()[0].attributes).toEqual({ rows: 25 });
 	});
 
 	it("accepts an attribute while instrumentation is off", () => {
 		expect(
 			measure("diff.buildRows", (observation) => {
-				observation.attr("rows", 12);
+				observation.attribute("rows", 12);
 				return "rows";
 			}),
 		).toBe("rows");

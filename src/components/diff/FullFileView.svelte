@@ -60,15 +60,15 @@ function comment() {
 	if (!selection.empty) props.commands.comment(selection.lines);
 }
 
-function commentFromKeys(e: KeyboardEvent) {
+function commentFromKeys(event: KeyboardEvent) {
 	if (!props.keysActive || focusInEditable(document.activeElement)) return;
 
-	if (keyChord(e) !== "c" || !commentable) return;
+	if (keyChord(event) !== "c" || !commentable) return;
 
 	// The run a held press is dragging is not final until the release.
 	if (actionIndex === null || selection.held) return;
 
-	e.preventDefault();
+	event.preventDefault();
 	comment();
 }
 
@@ -76,8 +76,8 @@ function gripOf({ line, flatIndex }: LineRow): LineGrip | null {
 	if (line.new_lineno === null) return null;
 
 	return {
-		onmousedown: (e) => selection.press(flatIndex, e),
-		onclick: (e) => selection.select(flatIndex, e),
+		onmousedown: (event) => selection.press(flatIndex, event),
+		onclick: (event) => selection.select(flatIndex, event),
 	};
 }
 

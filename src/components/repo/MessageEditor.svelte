@@ -9,18 +9,18 @@ let isOpen = $state(false);
 let title = $state("");
 let text = $state("");
 const blank = $derived(text.trim() === "");
-let resolveFn: ((value: string | null) => void) | null = null;
+let resolveMessage: ((value: string | null) => void) | null = null;
 
 export function open(toEdit: MessageToEdit): Promise<string | null> {
 	// Resolve any in-flight promise before reassigning the slot, or a
 	// second open() leaks the first resolver and the caller awaits forever.
-	resolveFn?.(null);
+	resolveMessage?.(null);
 	title = toEdit.title;
 	text = toEdit.message;
 	isOpen = true;
 
 	return new Promise((resolve) => {
-		resolveFn = resolve;
+		resolveMessage = resolve;
 	});
 }
 
@@ -28,8 +28,8 @@ function close(result: string | null) {
 	if (!isOpen) return;
 
 	isOpen = false;
-	const resolver = resolveFn;
-	resolveFn = null;
+	const resolver = resolveMessage;
+	resolveMessage = null;
 	resolver?.(result);
 }
 
@@ -41,10 +41,10 @@ function handleCancel() {
 	close(null);
 }
 
-function handleKeydown(e: KeyboardEvent) {
-	if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+function handleKeydown(event: KeyboardEvent) {
+	if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
 
-	e.preventDefault();
+	event.preventDefault();
 	handleSubmit();
 }
 

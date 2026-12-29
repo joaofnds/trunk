@@ -44,25 +44,25 @@ pub(crate) fn over_an_edit(before: &str, after: &str) -> ReviewRepo {
 
 impl ReviewRepo {
     pub(crate) fn git(&self, args: &[&str]) {
-        git(self.ctx.repo_path(), args);
+        git(self.context.repo_path(), args);
     }
 
     pub(crate) fn pull_with_rebase(&self) -> CommitId {
         self.git(&["pull", "--rebase", "--quiet"]);
 
-        self.ctx.id_of("HEAD")
+        self.context.id_of("HEAD")
     }
 
     pub(crate) fn reword_as(&self, subject: &str) -> CommitId {
         self.git(&["commit", "--quiet", "--amend", "-m", subject]);
 
-        self.ctx.id_of("HEAD")
+        self.context.id_of("HEAD")
     }
 
     pub(crate) fn amend(&self) -> CommitId {
         self.git(&["commit", "--quiet", "--amend", "--no-edit"]);
 
-        self.ctx.id_of("HEAD")
+        self.context.id_of("HEAD")
     }
 
     pub(crate) fn amend_as(&self, author: &str) {
@@ -89,7 +89,7 @@ impl ReviewRepo {
     }
 
     pub(crate) fn amend_adding(&self, file: &str) -> CommitId {
-        self.ctx.write(file, "another file\n");
+        self.context.write(file, "another file\n");
         self.git(&["add", file]);
 
         self.amend()
@@ -97,7 +97,7 @@ impl ReviewRepo {
 
     pub(crate) fn copy_onto_a_branch_adding(&self, commit: CommitId, file: &str) {
         self.git(&["checkout", "--quiet", "-b", file, "HEAD~1"]);
-        self.ctx.write(file, "another file\n");
+        self.context.write(file, "another file\n");
         self.git(&["add", file]);
         self.git(&["commit", "--quiet", "--message", file]);
         self.git(&["cherry-pick", &commit.to_string()]);

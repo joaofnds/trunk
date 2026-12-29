@@ -6,11 +6,11 @@ use crate::markdown::{MarkdownDiffRequest, diff_markdown_blocks};
 pub(super) fn trunk_rendered() -> Value {
     let document = |word: &str, step: &str, cell: &str, call: &str| {
         let list = (0..20)
-            .map(|i| {
-                if i == 9 {
+            .map(|index| {
+                if index == 9 {
                     format!("- item {step}")
                 } else {
-                    format!("- item {i}")
+                    format!("- item {index}")
                 }
             })
             .collect::<Vec<_>>()

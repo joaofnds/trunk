@@ -22,18 +22,18 @@ export async function mergeBranch({
 		if (result.kind === "up_to_date") tellNothingToDo(branch);
 
 		if (result.kind === "ready") {
-			const msg = await openMessageEditor({
+			const message = await openMessageEditor({
 				title: "Merge Commit Message",
 				message: result.message,
 			});
 			// Returning without continuing leaves the merge in progress on purpose, since
 			// the user resumes or aborts it from the operation banner.
-			if (msg == null) return;
+			if (message == null) return;
 
-			await safeInvoke("merge_continue", { path: repoPath, message: msg });
+			await safeInvoke("merge_continue", { path: repoPath, message: message });
 		}
-	} catch (e) {
-		reportErrorToast(e, "Could not merge the branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not merge the branch");
 	}
 }
 
@@ -50,8 +50,8 @@ export async function rebaseBranch({
 			ontoBranch: onto.refName,
 		});
 		if (ended.kind === "up_to_date") tellNothingToDo(onto);
-	} catch (e) {
-		reportErrorToast(e, "Could not rebase the branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not rebase the branch");
 	}
 }
 

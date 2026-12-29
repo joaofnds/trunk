@@ -125,9 +125,9 @@ function runTo(pressed: SourceLine, from: SourceLine): SourceLine[] {
 	const first = Math.min(from.index, pressed.index);
 	const last = Math.max(from.index, pressed.index);
 
-	return Array.from({ length: last - first + 1 }, (_, i) => ({
+	return Array.from({ length: last - first + 1 }, (_, index) => ({
 		side,
 		region,
-		index: first + i,
+		index: first + index,
 	}));
 }

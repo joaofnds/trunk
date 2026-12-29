@@ -23,7 +23,7 @@ interface Props {
 const { side, row, first, resolution, held, onshowbase }: Props = $props();
 
 const name = $derived(MERGE_SIDE_NAME[side]);
-const region = $derived(row.regionIdx);
+const region = $derived(row.regionIndex);
 const progress = $derived(resolution.progress(side, region));
 const all = $derived(progress.taken > 0 && progress.taken === progress.total);
 const some = $derived(progress.taken > 0 && !all);
@@ -41,7 +41,7 @@ function toggle() {
 		tone="muted"
 		indent="var(--space-3)"
 		data-conflict-header={region}
-		aria-label="Take conflict {row.conflictNum} from {name.long}"
+		aria-label="Take conflict {row.conflictNumber} from {name.long}"
 		aria-pressed={some ? "mixed" : all}
 		disabled={held}
 		onclick={toggle}
@@ -51,9 +51,9 @@ function toggle() {
 				<Button
 					size="sm"
 					variant="ghost"
-					aria-label="Show merge base for conflict {row.conflictNum}"
+					aria-label="Show merge base for conflict {row.conflictNumber}"
 					tooltip="Show merge base"
-					onclick={(e) => onshowbase(e.currentTarget)}
+					onclick={(event) => onshowbase(event.currentTarget)}
 					>Base</Button
 				>
 			{/if}
@@ -62,7 +62,7 @@ function toggle() {
 					size="sm"
 					variant="ghost"
 					{held}
-					aria-label="Remove {name.short} from conflict {row.conflictNum}"
+					aria-label="Remove {name.short} from conflict {row.conflictNumber}"
 					onclick={toggle}
 					>Remove</Button
 				>
@@ -73,7 +73,7 @@ function toggle() {
 					{held}
 					aria-label="{some
 						? `Take Rest of ${name.short}`
-						: `Take ${name.short}`} for conflict {row.conflictNum}"
+						: `Take ${name.short}`} for conflict {row.conflictNumber}"
 					onclick={toggle}
 				>
 					{#if some}
@@ -90,7 +90,7 @@ function toggle() {
 		>
 			<span
 				class="inline-flex h-control-sm items-center whitespace-nowrap text-callout font-semibold text-text"
-				>Conflict {row.conflictNum}</span
+				>Conflict {row.conflictNumber}</span
 			>
 			{#if all}
 				<StatusPill tone="done"><StateGlyph state="done" />Taken</StatusPill>

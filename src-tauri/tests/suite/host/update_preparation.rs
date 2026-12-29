@@ -70,19 +70,19 @@ fn the_webview_cannot_bypass_preparation_through_window_state_persistence() {
 
 #[test]
 fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
     let host = boot(WatcherState::disabled());
     let (app, caller) = (host.app(), host.caller());
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(caller, "open_repo", json!({ "path": context.path() })).unwrap();
     let activity = app.state::<trunk_lib::activity::ActivityState>();
     // The open leaves the other worktree state's layout running, and preparation
     // waits for it.
     let token = activity.begin_drain().unwrap();
     invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
-    assert!(graph_revision(app, &ctx).is_some());
+    assert!(graph_revision(app, &context).is_some());
     let (repo_events, repositories) = std::sync::mpsc::channel();
     app.listen_any("repo-changed", move |event| {
         repo_events
@@ -101,10 +101,10 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
     activity.cancel_prepare(&token).unwrap();
     trunk_lib::resume_after_update(app.handle()).unwrap();
 
-    assert_eq!(graph_revision(app, &ctx), None);
+    assert_eq!(graph_revision(app, &context), None);
     assert_eq!(
         repositories.try_recv().unwrap(),
-        trunk_lib::repo_changed::RepoChanged::whole_repo(ctx.path().clone())
+        trunk_lib::repo_changed::RepoChanged::whole_repo(context.path().clone())
     );
     assert_eq!(reviews.try_recv(), Ok(()));
 }

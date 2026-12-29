@@ -101,7 +101,7 @@ fn a_reply_splices_the_commands_json_unchanged() {
 
 #[test]
 fn a_command_error_is_written_as_json_in_a_string() {
-    let reply = err(
+    let reply = failure(
         7,
         &json!({ "code": "not_found", "message": "no such\nbranch" }),
     );
@@ -114,7 +114,7 @@ fn a_command_error_is_written_as_json_in_a_string() {
 
 #[test]
 fn a_rejection_in_plain_words_carries_those_words() {
-    let reply = err(7, &json!("Could not list the folder"));
+    let reply = failure(7, &json!("Could not list the folder"));
 
     assert_eq!(
         parsed(&reply),
@@ -180,7 +180,7 @@ fn an_event_splices_its_payload_unchanged() {
 fn no_message_holds_a_raw_newline() {
     let messages = [
         hello("/Users/a\nda", &Limits::SHIPPED),
-        err(1, &json!("two\nlines")),
+        failure(1, &json!("two\nlines")),
         raw(1, 2, "text/plain"),
         refused(
             Some(1),

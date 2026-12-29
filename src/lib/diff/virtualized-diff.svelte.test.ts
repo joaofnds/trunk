@@ -24,11 +24,15 @@ const onLineEleven = new ThreadBuilder({ id: aThreadId("t1") })
 
 describe(VirtualizedDiff, () => {
 	it("publishes code geometry before the live conversation reports a height", () => {
-		const { vd } = mountVirtualizedDiff({ comments: [onLineEleven] });
+		const { vd: virtualized } = mountVirtualizedDiff({
+			comments: [onLineEleven],
+		});
 
-		expect(vd.ready).toBe(true);
-		expect(vd.heights).toContainEqual(expect.stringMatching(/^comment:/));
-		expect(vd.isReady()).toBe(false);
+		expect(virtualized.ready).toBe(true);
+		expect(virtualized.heights).toContainEqual(
+			expect.stringMatching(/^comment:/),
+		);
+		expect(virtualized.isReady()).toBe(false);
 	});
 
 	it("refuses to wrap on a proportional font", () => {
@@ -38,10 +42,10 @@ describe(VirtualizedDiff, () => {
 			measure: wideLetterW(990),
 		});
 
-		const { vd } = mountVirtualizedDiff({ wordWrap: true });
+		const { vd: virtualized } = mountVirtualizedDiff({ wordWrap: true });
 
-		expect(vd.pane.metrics?.monospace).toBe(false);
-		expect(vd.wrapActive).toBe(false);
+		expect(virtualized.pane.metrics?.monospace).toBe(false);
+		expect(virtualized.wrapActive).toBe(false);
 	});
 
 	it("gives the two layouts different column budgets for the same pane", () => {
@@ -53,79 +57,84 @@ describe(VirtualizedDiff, () => {
 	});
 
 	it("wraps a file shown whole into the pane less its one number column", () => {
-		const { vd } = mountVirtualizedDiff({ layout: "inline", numberColumns: 1 });
+		const { vd: virtualized } = mountVirtualizedDiff({
+			layout: "inline",
+			numberColumns: 1,
+		});
 
-		expect(vd.availableColumns).toBe(91);
+		expect(virtualized.availableColumns).toBe(91);
 	});
 
 	it("reports the marker width in ch from the model's marker columns", () => {
-		const { vd } = mountVirtualizedDiff({ comments: [onLineEleven] });
+		const { vd: virtualized } = mountVirtualizedDiff({
+			comments: [onLineEleven],
+		});
 
-		expect(vd.markerW).toBe("3ch");
+		expect(virtualized.markerW).toBe("3ch");
 	});
 
 	it("reports the gutter width in ch from the model's gutter columns", () => {
-		const { vd } = mountVirtualizedDiff();
+		const { vd: virtualized } = mountVirtualizedDiff();
 
-		expect(vd.gutterW).toBe("3ch");
+		expect(virtualized.gutterW).toBe("3ch");
 	});
 
 	describe("while the blame column shows", () => {
 		it("wraps the code into the pane less the column", () => {
-			const { vd } = mountVirtualizedDiff({
+			const { vd: virtualized } = mountVirtualizedDiff({
 				layout: "inline",
 				blameColumn: true,
 			});
 
 			// The 87 columns the pane holds without it, less the column's 24.
-			expect(vd.availableColumns).toBe(63);
+			expect(virtualized.availableColumns).toBe(63);
 		});
 
 		it("widens every inline row by the column", () => {
-			const { vd } = mountVirtualizedDiff({ blameColumn: true });
+			const { vd: virtualized } = mountVirtualizedDiff({ blameColumn: true });
 
 			// The 242px the rows take without it, and 24 columns at 9px.
-			expect(vd.contentWidth).toBe(`${242 + 24 * 9}px`);
+			expect(virtualized.contentWidth).toBe(`${242 + 24 * 9}px`);
 		});
 
 		it("takes the split column evenly from the two halves", () => {
-			const { vd } = mountVirtualizedDiff({
+			const { vd: virtualized } = mountVirtualizedDiff({
 				layout: "split",
 				blameColumn: true,
 			});
 
-			expect(vd.availableColumns).toBe(37);
+			expect(virtualized.availableColumns).toBe(37);
 		});
 
 		it("pans each split half as far as the column narrows it", () => {
-			const { vd } = mountVirtualizedDiff({
+			const { vd: virtualized } = mountVirtualizedDiff({
 				layout: "split",
 				blameColumn: true,
 			});
 
-			expect(vd.contentWidth).toBe(`calc(${208 + 32}px + 50cqi)`);
+			expect(virtualized.contentWidth).toBe(`calc(${208 + 32}px + 50cqi)`);
 		});
 
 		it("reports the split column's width in pixels", () => {
-			const { vd } = mountVirtualizedDiff({
+			const { vd: virtualized } = mountVirtualizedDiff({
 				layout: "split",
 				blameColumn: true,
 			});
 
-			expect(vd.blameW).toBe("64px");
+			expect(virtualized.blameW).toBe("64px");
 		});
 
 		it("reports the column's width in pixels", () => {
-			const { vd } = mountVirtualizedDiff({ blameColumn: true });
+			const { vd: virtualized } = mountVirtualizedDiff({ blameColumn: true });
 
-			expect(vd.blameW).toBe(`${24 * 9}px`);
+			expect(virtualized.blameW).toBe(`${24 * 9}px`);
 		});
 	});
 
 	it("builds every height from character arithmetic", () => {
-		const { vd } = mountVirtualizedDiff();
+		const { vd: virtualized } = mountVirtualizedDiff();
 
-		expect(vd.heights).toEqual([18, 18, 18, 18, 18]);
+		expect(virtualized.heights).toEqual([18, 18, 18, 18, 18]);
 	});
 
 	it("measures what building the heights was about", async () => {
@@ -154,10 +163,10 @@ describe(VirtualizedDiff, () => {
 			height: 400,
 			measure: onceChosen("monospace", wideSpans(1800)),
 		});
-		const { vd } = mountVirtualizedDiff();
+		const { vd: virtualized } = mountVirtualizedDiff();
 
 		await drawPageIn({ monospace: "Wide" });
 
-		expect(vd.contentWidth).toBe(`${(242 - 35) * 2 + 35}px`);
+		expect(virtualized.contentWidth).toBe(`${(242 - 35) * 2 + 35}px`);
 	});
 });

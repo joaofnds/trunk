@@ -76,12 +76,13 @@ fn targets(
     repo_path: &Path,
     review_id: Option<&ReviewId>,
 ) -> Result<Vec<(ThreadId, Target)>, TrunkError> {
-    let threads = store.read(|conn| {
-        let Some(review_id) = reviews::requested_or_active(conn, repo_path, review_id)? else {
+    let threads = store.read(|connection| {
+        let Some(review_id) = reviews::requested_or_active(connection, repo_path, review_id)?
+        else {
             return Ok(Vec::new());
         };
 
-        threads::list_for_review(conn, &review_id, Channel::Human)
+        threads::list_for_review(connection, &review_id, Channel::Human)
     })?;
 
     Ok(threads

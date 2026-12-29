@@ -128,9 +128,9 @@ mod a_flag_is_never_taken_as_a_missing_positional {
 
 #[test]
 fn threads_rejects_a_state_outside_the_matrix() {
-    let err = try_parse(&["threads", "3F7K", "--state", "pending"]).unwrap_err();
+    let error = try_parse(&["threads", "3F7K", "--state", "pending"]).unwrap_err();
 
-    assert!(err.to_string().contains("pending"), "got {err}");
+    assert!(error.to_string().contains("pending"), "got {error}");
 }
 
 #[test]

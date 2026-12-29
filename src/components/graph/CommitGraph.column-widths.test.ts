@@ -116,14 +116,14 @@ describe(CommitGraph, () => {
 		});
 
 		it("is kept in one after a drag in the other, both open", async () => {
-			const a = await openReadGraph({ repoPath: "/repo/a" });
-			const b = await openReadGraph({ repoPath: "/repo/b" });
-			await dragColumn(b.container, "ref", 40);
-			const dragged = columnWidth(b.container, "ref");
+			const first = await openReadGraph({ repoPath: "/repo/a" });
+			const second = await openReadGraph({ repoPath: "/repo/b" });
+			await dragColumn(second.container, "ref", 40);
+			const dragged = columnWidth(second.container, "ref");
 
-			await dragColumn(a.container, "ref", 60);
+			await dragColumn(first.container, "ref", 60);
 
-			const again = await reopened(b, "/repo/b");
+			const again = await reopened(second, "/repo/b");
 			expect(columnWidth(again, "ref")).toBe(dragged);
 		});
 	});

@@ -2,16 +2,16 @@
  *  "Meta+Shift+w", "Ctrl+Tab". Single-character keys are lowercased, and
  *  symbols stay as the layout reports them, so Cmd+Shift+= arrives as
  *  "Meta+Shift++" on a US layout. */
-export function keyChord(e: KeyboardEvent): string {
+export function keyChord(event: KeyboardEvent): string {
 	const held: string[] = [];
-	if (e.metaKey) held.push("Meta");
-	if (e.ctrlKey) held.push("Ctrl");
-	if (e.altKey) held.push("Alt");
-	if (e.shiftKey) held.push("Shift");
+	if (event.metaKey) held.push("Meta");
+	if (event.ctrlKey) held.push("Ctrl");
+	if (event.altKey) held.push("Alt");
+	if (event.shiftKey) held.push("Shift");
 
-	if (isModifierName(e.key)) return held.join("+");
+	if (isModifierName(event.key)) return held.join("+");
 
-	return [...held, normalizeKey(e.key)].join("+");
+	return [...held, normalizeKey(event.key)].join("+");
 }
 
 /** An input method takes Enter, Escape and the arrows to choose and confirm the
@@ -67,10 +67,10 @@ export function onMac(): boolean {
 
 /** Cmd on macOS, where Ctrl+A, E, B, F, K and the rest move and delete in a
  *  text field, and Ctrl or the system key elsewhere. */
-export function shortcutModifier(e: KeyboardEvent): boolean {
-	if (onMac()) return e.metaKey;
+export function shortcutModifier(event: KeyboardEvent): boolean {
+	if (onMac()) return event.metaKey;
 
-	return e.ctrlKey || e.metaKey;
+	return event.ctrlKey || event.metaKey;
 }
 
 export function keyName(key: string): string {

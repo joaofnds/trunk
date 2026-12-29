@@ -102,15 +102,16 @@ async function comparePixels([baseline, capture, tolerance, flatRun]: readonly [
 	const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
 	const out = context.createImageData(width, height);
 	let pixels = 0;
-	for (let i = 0; i < before.length; i += 4) {
-		const levels = moved(i);
-		const differs = levels > tolerance || (levels > 0 && flat(i));
+	for (let index = 0; index < before.length; index += 4) {
+		const levels = moved(index);
+		const differs = levels > tolerance || (levels > 0 && flat(index));
 		if (differs) pixels++;
-		const grey = (before[i] + before[i + 1] + before[i + 2]) / 12 + 191;
-		out.data[i] = differs ? 255 : grey;
-		out.data[i + 1] = differs ? 0 : grey;
-		out.data[i + 2] = differs ? 0 : grey;
-		out.data[i + 3] = 255;
+		const grey =
+			(before[index] + before[index + 1] + before[index + 2]) / 12 + 191;
+		out.data[index] = differs ? 255 : grey;
+		out.data[index + 1] = differs ? 0 : grey;
+		out.data[index + 2] = differs ? 0 : grey;
+		out.data[index + 3] = 255;
 	}
 	context.putImageData(out, 0, 0);
 

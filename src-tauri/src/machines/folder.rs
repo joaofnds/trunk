@@ -87,10 +87,11 @@ impl Folder {
             .iter()
             .filter_map(|subfolder| entry(&folder, subfolder))
             .collect();
-        entries.sort_by(|a, b| {
-            b.modified
-                .cmp(&a.modified)
-                .then_with(|| a.path.cmp(&b.path))
+        entries.sort_by(|one, other| {
+            other
+                .modified
+                .cmp(&one.modified)
+                .then_with(|| one.path.cmp(&other.path))
         });
         entries.truncate(MOST);
 

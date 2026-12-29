@@ -28,7 +28,7 @@ impl ReviewRepo {
             &self.store,
             &self.canonical,
             &doc,
-            &CheckoutPaths::of(&self.ctx.repo()),
+            &CheckoutPaths::of(&self.context.repo()),
             &Environment::default(),
         )
     }

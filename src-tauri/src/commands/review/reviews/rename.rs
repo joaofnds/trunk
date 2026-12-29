@@ -17,7 +17,9 @@ pub(crate) async fn rename_review<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| reviews::rename(tx, repo, &review_id, &title, now_secs()))
+            store.write(|transaction| {
+                reviews::rename(transaction, repo, &review_id, &title, now_secs())
+            })
         })
         .await
 }

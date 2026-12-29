@@ -53,14 +53,14 @@ fn names_the_pull_safety_copy_in_the_json_the_frontend_reads() {
 
 #[test]
 fn carries_the_libgit2_message_through() {
-    let err: TrunkError = git2::Error::new(
+    let error: TrunkError = git2::Error::new(
         git2::ErrorCode::Conflict,
         git2::ErrorClass::Checkout,
         "1 conflict prevents checkout",
     )
     .into();
 
-    assert_eq!(err.message, "1 conflict prevents checkout");
+    assert_eq!(error.message, "1 conflict prevents checkout");
 }
 
 #[test]

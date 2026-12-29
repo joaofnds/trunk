@@ -46,9 +46,9 @@ function travel(event: KeyboardEvent, from: number) {
 </script>
 
 <div role="radiogroup" aria-label={label} class="flex gap-2">
-	{#each choices as choice, i (choice.value)}
+	{#each choices as choice, index (choice.value)}
 		<input
-			bind:this={radios[i]}
+			bind:this={radios[index]}
 			type="radio"
 			name={setName}
 			tabindex={0}
@@ -57,7 +57,7 @@ function travel(event: KeyboardEvent, from: number) {
 			checked={choice.value === value}
 			style:--lane={choice.color}
 			onchange={() => onselect(choice.value)}
-			onkeydown={(event) => travel(event, i)}
+			onkeydown={(event) => travel(event, index)}
 		>
 	{/each}
 </div>

@@ -80,11 +80,11 @@ const VISUAL_TAGS: &[&str] = &["<img", "<hr", "<input"];
 pub(super) fn visible(html: &str) -> Vec<String> {
     let mut text = String::new();
     let mut in_tag = false;
-    for c in without_fold_notes(html).chars() {
-        match c {
+    for character in without_fold_notes(html).chars() {
+        match character {
             '<' => in_tag = true,
             '>' => in_tag = false,
-            _ if !in_tag => text.push(c),
+            _ if !in_tag => text.push(character),
             _ => {}
         }
     }

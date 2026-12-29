@@ -59,9 +59,9 @@ fn record_webview<R: Runtime>(webview: &Webview<R>) {
 
         let _ = WEBVIEW.set(native::WebViewAddress(platform.inner().expose_provenance()));
     });
-    if let Err(e) = recorded {
+    if let Err(error) = recorded {
         eprintln!(
-            "drive: the webview could not be reached, so snapshots fail and the page stops drawing while covered: {e}"
+            "drive: the webview could not be reached, so snapshots fail and the page stops drawing while covered: {error}"
         );
     }
 }
@@ -69,10 +69,10 @@ fn record_webview<R: Runtime>(webview: &Webview<R>) {
 fn keep_clear_of_the_user<R: Runtime>(window: &Window<R>) {
     let target = window.clone();
     let kept = window.run_on_main_thread(move || match target.ns_window() {
-        Ok(ptr) => {
+        Ok(pointer) => {
             // SAFETY: tauri hands out the window's live NSWindow, and this
             // closure runs on the main thread AppKit requires.
-            let ns_window: &objc2_app_kit::NSWindow = unsafe { &*ptr.cast() };
+            let ns_window: &objc2_app_kit::NSWindow = unsafe { &*pointer.cast() };
             ns_window.orderBack(None);
             ns_window.setIgnoresMouseEvents(true);
         }

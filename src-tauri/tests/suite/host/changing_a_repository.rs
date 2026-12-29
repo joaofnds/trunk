@@ -14,26 +14,29 @@ mod when_the_graph_will_not_read_after_the_change {
 
     #[test]
     fn a_commit_answers_that_it_landed() {
-        let ctx = with_a_staged_file();
-        break_the_graph_in(&ctx, "post-commit");
-        let host = open(&ctx);
+        let context = with_a_staged_file();
+        break_the_graph_in(&context, "post-commit");
+        let host = open(&context);
 
-        let committed = commit(host.caller(), &ctx);
+        let committed = commit(host.caller(), &context);
 
-        assert_eq!(ctx.get_head_commit_message().unwrap().message, "Second\n");
+        assert_eq!(
+            context.get_head_commit_message().unwrap().message,
+            "Second\n"
+        );
         assert_eq!(committed, Ok(Value::Null));
     }
 
     #[test]
     fn a_push_answers_that_it_landed() {
-        let ctx = with_a_staged_file();
-        break_the_graph_in(&ctx, "pre-push");
-        let host = open(&ctx);
+        let context = with_a_staged_file();
+        break_the_graph_in(&context, "pre-push");
+        let host = open(&context);
 
         let pushed = invoke(
             host.caller(),
             "publish_branch",
-            json!({ "path": ctx.path(), "remote": "origin", "branch": "topic" }),
+            json!({ "path": context.path(), "remote": "origin", "branch": "topic" }),
         );
 
         assert_eq!(pushed, Ok(Value::Null));
@@ -41,17 +44,17 @@ mod when_the_graph_will_not_read_after_the_change {
 
     #[test]
     fn the_window_hears_of_the_change_with_no_graph_to_show_for_it() {
-        let ctx = with_a_staged_file();
-        break_the_graph_in(&ctx, "post-commit");
-        let host = open(&ctx);
+        let context = with_a_staged_file();
+        break_the_graph_in(&context, "post-commit");
+        let host = open(&context);
         let changes = announced_changes(host.app());
 
-        let _ = commit(host.caller(), &ctx);
+        let _ = commit(host.caller(), &context);
 
         assert_eq!(
             changes.try_recv().unwrap(),
             RepoChanged {
-                repo: ctx.path().clone(),
+                repo: context.path().clone(),
                 change: WhatChanged::Command { revision: None }
             }
         );
@@ -60,26 +63,26 @@ mod when_the_graph_will_not_read_after_the_change {
 
 #[test]
 fn the_window_hears_of_what_a_pick_left_when_it_stopped_on_a_conflict() {
-    let (ctx, side) = diverged_on_one_line();
-    let host = open(&ctx);
+    let (context, side) = diverged_on_one_line();
+    let host = open(&context);
     let changes = announced_changes(host.app());
 
     let picked = invoke(
         host.caller(),
         "cherry_pick",
-        json!({ "path": ctx.path(), "oid": side }),
+        json!({ "path": context.path(), "oid": side }),
     );
 
     assert_eq!(
         picked,
         Ok(json!({ "kind": "stopped", "operation": "cherry_pick", "commit": side }))
     );
-    let revision = graph_revision(host.app(), &ctx);
+    let revision = graph_revision(host.app(), &context);
     assert!(revision.is_some());
     assert_eq!(
         changes.try_recv(),
         Ok(RepoChanged {
-            repo: ctx.path().clone(),
+            repo: context.path().clone(),
             change: WhatChanged::Command { revision }
         })
     );
@@ -87,15 +90,15 @@ fn the_window_hears_of_what_a_pick_left_when_it_stopped_on_a_conflict() {
 
 #[test]
 fn a_commit_that_lands_after_its_repository_closed_answers_that_it_landed() {
-    let ctx = with_a_staged_file();
-    let hook = PausedHook::install(&ctx, "pre-commit");
-    let host = open(&ctx);
+    let context = with_a_staged_file();
+    let hook = PausedHook::install(&context, "pre-commit");
+    let host = open(&context);
     let caller = host.caller();
 
     let committed = std::thread::scope(|scope| {
-        let running = scope.spawn(|| commit(caller, &ctx));
+        let running = scope.spawn(|| commit(caller, &context));
         hook.wait_until_started();
-        invoke(caller, "close_repo", json!({ "path": ctx.path() })).unwrap();
+        invoke(caller, "close_repo", json!({ "path": context.path() })).unwrap();
         hook.let_go();
 
         running.join().unwrap()
@@ -108,19 +111,19 @@ fn a_commit_that_lands_after_its_repository_closed_answers_that_it_landed() {
 /// hook is let go only once the branch is hidden.
 #[test]
 fn a_branch_is_hidden_while_a_commit_waits_for_its_hook() {
-    let ctx = with_a_staged_file();
-    let hook = PausedHook::install(&ctx, "pre-commit");
-    let host = open(&ctx);
+    let context = with_a_staged_file();
+    let hook = PausedHook::install(&context, "pre-commit");
+    let host = open(&context);
     let caller = host.caller();
 
     let hidden = std::thread::scope(|scope| {
-        let running = scope.spawn(|| commit(caller, &ctx));
+        let running = scope.spawn(|| commit(caller, &context));
         hook.wait_until_started();
         let hidden = invoke(
             caller,
             "set_ref_visibility",
             json!({
-                "path": ctx.path(),
+                "path": context.path(),
                 "visibility": { "hiddenRefs": ["refs/heads/topic"] },
                 "loaded": 200
             }),

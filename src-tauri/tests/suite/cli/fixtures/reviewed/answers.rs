@@ -8,7 +8,7 @@ const NOBODYS_ID: &str = "ZZZZZZZZ";
 
 impl Reviewed {
     pub(crate) fn printed_by(&self, args: &[&str]) -> String {
-        printed(review_cli(&self.ctx, args))
+        printed(review_cli(&self.context, args))
     }
 
     pub(crate) fn printed_as_json_by(&self, args: &[&str]) -> Vec<Value> {
@@ -28,7 +28,7 @@ impl Reviewed {
 
     /// A refusal exits 1, since 2 is for a command it could not read.
     pub(crate) fn refusal_of(&self, args: &[&str]) -> String {
-        let answer = review_cli(&self.ctx, args);
+        let answer = review_cli(&self.context, args);
         let refusal = String::from_utf8(answer.stderr).unwrap();
         assert_eq!(answer.status.code(), Some(1), "{refusal}");
         assert_eq!(String::from_utf8(answer.stdout).unwrap(), "");

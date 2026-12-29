@@ -6,7 +6,7 @@ import type {
 import { DASH, DOT_RADIUS, LANE_WIDTH } from "./graph-constants.js";
 
 export interface OverlayPath {
-	readonly d: string;
+	readonly svgPath: string;
 	readonly colorIndex: number;
 	readonly dashed: boolean;
 	readonly minRow: number;
@@ -42,12 +42,12 @@ export function buildOverlayPaths(
 	const context = makePathContext(rowHeight);
 	const nodeByRow = new Map(data.nodes.map((node) => [node.y, node]));
 
-	return data.connections.map((conn) => ({
-		d: pathOf(conn, nodeByRow, context),
-		colorIndex: conn.colorIndex,
-		dashed: conn.dashed,
-		minRow: Math.min(conn.childY, conn.parentY),
-		maxRow: Math.max(conn.childY, conn.parentY),
+	return data.connections.map((connection) => ({
+		svgPath: pathOf(connection, nodeByRow, context),
+		colorIndex: connection.colorIndex,
+		dashed: connection.dashed,
+		minRow: Math.min(connection.childY, connection.parentY),
+		maxRow: Math.max(connection.childY, connection.parentY),
 	}));
 }
 
@@ -63,24 +63,30 @@ interface Route {
 }
 
 function pathOf(
-	conn: OverlayConnection,
+	connection: OverlayConnection,
 	nodeByRow: ReadonlyMap<number, OverlayNode>,
 	{ cx, cy }: PathContext,
 ): string {
-	const child = nodeAt(nodeByRow, { column: conn.childX, row: conn.childY });
-	const parent = nodeAt(nodeByRow, { column: conn.parentX, row: conn.parentY });
+	const child = nodeAt(nodeByRow, {
+		column: connection.childX,
+		row: connection.childY,
+	});
+	const parent = nodeAt(nodeByRow, {
+		column: connection.parentX,
+		row: connection.parentY,
+	});
 	const route: Route = {
-		childX: cx(conn.childX),
-		childY: cy(conn.childY),
-		parentX: cx(conn.parentX),
-		parentY: cy(conn.parentY),
-		columnSign: Math.sign(conn.parentX - conn.childX),
-		rowSign: Math.sign(conn.parentY - conn.childY),
+		childX: cx(connection.childX),
+		childY: cy(connection.childY),
+		parentX: cx(connection.parentX),
+		parentY: cy(connection.parentY),
+		columnSign: Math.sign(connection.parentX - connection.childX),
+		rowSign: Math.sign(connection.parentY - connection.childY),
 		childGap: stopsShortOfMarker(child) ? MARKER_GAP : 0,
 		parentGap: stopsShortOfMarker(parent) ? MARKER_GAP : 0,
 	};
 
-	if (conn.childX === conn.parentX) return straightPath(route);
+	if (connection.childX === connection.parentX) return straightPath(route);
 
 	return child?.mark === "merge" ? mergePath(route) : forkPath(route);
 }
@@ -140,12 +146,12 @@ function forkPath(route: Route): string {
  *  platform's own measure of the curve, which differs between platforms by
  *  enough to move them a pixel. The dash is stretched or shrunk so a whole
  *  number goes round, or the last would touch the first. */
-export function wipMarkerPath(cx: number, cy: number, r: number): string {
-	const circumference = 2 * Math.PI * r;
+export function wipMarkerPath(cx: number, cy: number, radius: number): string {
+	const circumference = 2 * Math.PI * radius;
 	const dashCount = Math.round(circumference / (2 * DASH));
 	const dash = circumference / (2 * dashCount);
 
-	const ring = { cx, cy, r };
+	const ring = { cx, cy, radius };
 	const arcs: string[] = [];
 	for (let i = 0; i < dashCount; i++) {
 		arcs.push(ringArc(ring, { from: 2 * i * dash, length: dash }));
@@ -157,22 +163,22 @@ export function wipMarkerPath(cx: number, cy: number, r: number): string {
 interface Ring {
 	readonly cx: number;
 	readonly cy: number;
-	readonly r: number;
+	readonly radius: number;
 }
 
 function ringArc(
 	ring: Ring,
 	{ from, length }: { readonly from: number; readonly length: number },
 ): string {
-	return `M ${ringPoint(ring, from)} A ${ring.r} ${ring.r} 0 0 1 ${ringPoint(ring, from + length)}`;
+	return `M ${ringPoint(ring, from)} A ${ring.radius} ${ring.radius} 0 0 1 ${ringPoint(ring, from + length)}`;
 }
 
 /** To a thousandth of a pixel, since the render goldens hold these
  *  coordinates and the last digits of `Math.cos` and `Math.sin` differ
  *  between JavaScript runtimes. */
-function ringPoint({ cx, cy, r }: Ring, along: number): string {
-	const x = cx + r * Math.cos(along / r);
-	const y = cy + r * Math.sin(along / r);
+function ringPoint({ cx, cy, radius }: Ring, along: number): string {
+	const x = cx + radius * Math.cos(along / radius);
+	const y = cy + radius * Math.sin(along / radius);
 
 	return `${Math.round(x * 1000) / 1000} ${Math.round(y * 1000) / 1000}`;
 }

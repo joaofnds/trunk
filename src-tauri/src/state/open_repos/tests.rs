@@ -7,9 +7,9 @@ use super::*;
 fn an_unregistered_path_is_not_open() {
     let open = OpenRepos::default();
 
-    let err = open.path_for(&"/not/a/registered/repo".into()).unwrap_err();
+    let error = open.path_for(&"/not/a/registered/repo".into()).unwrap_err();
 
-    assert_eq!(err.code, Code::NotOpen);
+    assert_eq!(error.code, Code::NotOpen);
 }
 
 #[test]

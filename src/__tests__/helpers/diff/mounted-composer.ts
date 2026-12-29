@@ -23,9 +23,12 @@ export function composerProps(
 	};
 }
 
-export function mountComposer(scheduler: FakeScheduler, p = composerProps()) {
+export function mountComposer(
+	scheduler: FakeScheduler,
+	props = composerProps(),
+) {
 	return render(CommentComposer, {
-		props: p,
+		props: props,
 		context: clockContext(scheduler),
 	});
 }

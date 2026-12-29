@@ -1,7 +1,7 @@
 import type { StagingHost } from "./staging-host.js";
 import { fileRow, folderRow } from "./staging-panel.js";
 
-export function discardSrc(host: StagingHost) {
+export function discardSource(host: StagingHost) {
 	return host.chooseOn(folderRow("src (2)"), "Discard All (2)");
 }
 

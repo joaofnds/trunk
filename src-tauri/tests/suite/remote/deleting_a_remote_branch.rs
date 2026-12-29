@@ -10,10 +10,10 @@ use graph_refs::refs_in_graph;
 
 #[test]
 fn delete_remote_branch_removes_the_branch_from_its_remote_and_the_graph() {
-    let ctx = repo_on_main();
-    let bare = bare_remote(&ctx, "origin");
-    branch_on_remote(&ctx, "feature");
-    let remote = ctx.remote();
+    let context = repo_on_main();
+    let bare = bare_remote(&context, "origin");
+    branch_on_remote(&context, "feature");
+    let remote = context.remote();
 
     remote.delete_remote_branch("origin/feature").unwrap();
 
@@ -28,18 +28,18 @@ fn delete_remote_branch_removes_the_branch_from_its_remote_and_the_graph() {
 
 #[test]
 fn delete_remote_branch_removes_a_branch_of_a_remote_whose_name_has_a_slash() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_remote("team/fork")
         .build();
-    let bare = bare_remote(&ctx, "team/fork");
+    let bare = bare_remote(&context, "team/fork");
     git(
-        ctx.repo_path(),
+        context.repo_path(),
         &["push", "team/fork", "HEAD:refs/heads/feature"],
     );
 
-    let remote = ctx.remote();
+    let remote = context.remote();
 
     remote.delete_remote_branch("team/fork/feature").unwrap();
 
@@ -52,46 +52,52 @@ fn delete_remote_branch_removes_a_branch_of_a_remote_whose_name_has_a_slash() {
 
 #[test]
 fn delete_remote_branch_removes_a_branch_a_refspec_writes_under_remotes() {
-    let ctx = repo_on_main();
-    let bare = bare_remote(&ctx, "origin");
+    let context = repo_on_main();
+    let bare = bare_remote(&context, "origin");
     git(
-        ctx.repo_path(),
+        context.repo_path(),
         &[
             "config",
             "remote.origin.fetch",
             "+refs/heads/*:remotes/origin/*",
         ],
     );
-    branch_on_remote(&ctx, "feature");
+    branch_on_remote(&context, "feature");
 
-    ctx.remote().delete_remote_branch("origin/feature").unwrap();
+    context
+        .remote()
+        .delete_remote_branch("origin/feature")
+        .unwrap();
 
     assert!(!has_branch(&bare, "feature"));
 }
 
 #[test]
 fn delete_remote_branch_removes_a_branch_its_remote_no_longer_fetches() {
-    let ctx = repo_on_main();
-    let bare = bare_remote(&ctx, "origin");
-    branch_on_remote(&ctx, "feature");
+    let context = repo_on_main();
+    let bare = bare_remote(&context, "origin");
+    branch_on_remote(&context, "feature");
     git(
-        ctx.repo_path(),
+        context.repo_path(),
         &["remote", "set-branches", "origin", "main"],
     );
 
-    ctx.remote().delete_remote_branch("origin/feature").unwrap();
+    context
+        .remote()
+        .delete_remote_branch("origin/feature")
+        .unwrap();
 
     assert!(!has_branch(&bare, "feature"));
 }
 
 #[test]
 fn delete_remote_branch_removes_the_branch_a_renaming_refspec_reads() {
-    let ctx = repo_on_main();
-    let bare = bare_remote(&ctx, "origin");
-    branch_on_remote(&ctx, "team/feature");
-    branch_on_remote(&ctx, "feature");
+    let context = repo_on_main();
+    let bare = bare_remote(&context, "origin");
+    branch_on_remote(&context, "team/feature");
+    branch_on_remote(&context, "feature");
     git(
-        ctx.repo_path(),
+        context.repo_path(),
         &[
             "config",
             "remote.origin.fetch",
@@ -99,7 +105,10 @@ fn delete_remote_branch_removes_the_branch_a_renaming_refspec_reads() {
         ],
     );
 
-    ctx.remote().delete_remote_branch("origin/feature").unwrap();
+    context
+        .remote()
+        .delete_remote_branch("origin/feature")
+        .unwrap();
 
     assert!(!has_branch(&bare, "team/feature"));
     assert!(has_branch(&bare, "feature"));
@@ -107,15 +116,15 @@ fn delete_remote_branch_removes_the_branch_a_renaming_refspec_reads() {
 
 #[test]
 fn delete_remote_branch_refuses_a_branch_of_no_configured_remote() {
-    let ctx = repo_on_main();
-    let bare = bare_remote(&ctx, "origin");
-    branch_on_remote(&ctx, "feature");
+    let context = repo_on_main();
+    let bare = bare_remote(&context, "origin");
+    branch_on_remote(&context, "feature");
 
-    let err = ctx
+    let error = context
         .remote()
         .delete_remote_branch("elsewhere/feature")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::InvalidRef);
+    assert_eq!(error.code, Code::InvalidRef);
     assert!(has_branch(&bare, "feature"));
 }

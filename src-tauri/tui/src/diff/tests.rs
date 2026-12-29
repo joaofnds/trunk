@@ -76,8 +76,8 @@ fn a_file_whose_name_is_not_utf_8_shows_its_diff() {
 #[test]
 fn a_renamed_file_shows_only_the_lines_its_move_changed() {
     let (_dir, repo) = fixture();
-    let lines = (1..=20).fold(String::new(), |mut lines, n| {
-        writeln!(lines, "line {n}").unwrap();
+    let lines = (1..=20).fold(String::new(), |mut lines, number| {
+        writeln!(lines, "line {number}").unwrap();
         lines
     });
     commit_files(&repo, &[("old", Some(&lines))], "first");
@@ -155,8 +155,8 @@ fn a_staged_diff_whose_head_will_not_read_fails() {
 #[test]
 fn a_staged_rename_shows_only_the_lines_its_move_changed() {
     let (dir, repo) = fixture();
-    let lines = (1..=20).fold(String::new(), |mut lines, n| {
-        writeln!(lines, "line {n}").unwrap();
+    let lines = (1..=20).fold(String::new(), |mut lines, number| {
+        writeln!(lines, "line {number}").unwrap();
         lines
     });
     commit_files(&repo, &[("old", Some(&lines))], "first");

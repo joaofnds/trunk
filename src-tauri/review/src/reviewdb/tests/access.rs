@@ -28,7 +28,7 @@ mod when_a_newer_trunk_upgraded_an_open_store {
 
         let refused = repo
             .store
-            .write(|tx| reviews::create(tx, &repo.canonical, 1_000))
+            .write(|transaction| reviews::create(transaction, &repo.canonical, 1_000))
             .unwrap_err();
 
         assert_eq!(refused.code, Code::StoreNewer);
@@ -40,7 +40,7 @@ mod when_a_newer_trunk_upgraded_an_open_store {
     fn the_poll_ends() {
         let repo = upgraded_elsewhere();
         let (ticker, driver) = ManualTicker::new();
-        let poll = spawn_ticked(repo.ctx.data_dir(), ticker, || {});
+        let poll = spawn_ticked(repo.context.data_dir(), ticker, || {});
 
         let still_running = driver.run_cycle();
 
@@ -72,7 +72,7 @@ mod beside_a_session_file_from_before_the_store {
         repo.autosave_a_draft();
         repo.snapshot("edited", 1_000);
 
-        let left = fs::read_to_string(repo.ctx.data_dir().join(FILE)).unwrap();
+        let left = fs::read_to_string(repo.context.data_dir().join(FILE)).unwrap();
         assert_eq!(left, SESSION);
     }
 }

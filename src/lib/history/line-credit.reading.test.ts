@@ -151,14 +151,14 @@ describe(LineCredit, () => {
 
 	describe("how many files it remembers", () => {
 		const files = ["a.ts", "b.ts", "c.ts"].map((path) => changedFile([], path));
-		const [a, b, c] = files;
+		const [first, second, third] = files;
 
 		it("is as many as its capacity", async () => {
 			const reader = new CreditedReader({ capacity: 2 });
-			await reader.credit.choose(a, line, "new");
-			await reader.credit.choose(b, line, "new");
+			await reader.credit.choose(first, line, "new");
+			await reader.credit.choose(second, line, "new");
 
-			await reader.credit.choose(a, line, "new");
+			await reader.credit.choose(first, line, "new");
 
 			expect(reader.authors.asked.map(({ path }) => path)).toEqual([
 				"a.ts",
@@ -168,11 +168,11 @@ describe(LineCredit, () => {
 
 		it("leaves out the one read longest ago", async () => {
 			const reader = new CreditedReader({ capacity: 2 });
-			await reader.credit.choose(a, line, "new");
-			await reader.credit.choose(b, line, "new");
-			await reader.credit.choose(c, line, "new");
+			await reader.credit.choose(first, line, "new");
+			await reader.credit.choose(second, line, "new");
+			await reader.credit.choose(third, line, "new");
 
-			await reader.credit.choose(a, line, "new");
+			await reader.credit.choose(first, line, "new");
 
 			expect(reader.authors.asked.map(({ path }) => path)).toEqual([
 				"a.ts",

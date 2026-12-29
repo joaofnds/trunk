@@ -40,7 +40,8 @@ export function stubVirtualListLayout({
 	stubLayout({
 		width,
 		height: viewportHeight,
-		measure: (el) => measureByRole(el, viewportHeight, rowHeight, width),
+		measure: (element) =>
+			measureByRole(element, viewportHeight, rowHeight, width),
 	});
 }
 
@@ -52,33 +53,35 @@ export function stubVirtualListLayout({
  * itself puts on each item wrapper.
  */
 function measureByRole(
-	el: Element,
+	element: Element,
 	viewportHeight: number,
 	rowHeight: number,
 	width: number,
 ): Partial<LayoutBox> | undefined {
-	if (el.matches("[data-original-index]")) return { height: rowHeight, width };
-
-	if (el.matches(LIST_ROWS)) {
-		return { height: el.childElementCount * rowHeight, width };
+	if (element.matches("[data-original-index]")) {
+		return { height: rowHeight, width };
 	}
 
-	if (el.matches(`${LIST_VIEWPORT}, ${LIST_FRAME}`)) {
+	if (element.matches(LIST_ROWS)) {
+		return { height: element.childElementCount * rowHeight, width };
+	}
+
+	if (element.matches(`${LIST_VIEWPORT}, ${LIST_FRAME}`)) {
 		return { height: viewportHeight, width };
 	}
 
 	// The content element is as tall as the list made it: it carries an inline
 	// `height` the list computes from the row height and the item count, and
 	// reporting the viewport's height there would hide every overflow.
-	if (el.matches(LIST_CONTENT)) {
-		return { height: inlineHeight(el) ?? viewportHeight, width };
+	if (element.matches(LIST_CONTENT)) {
+		return { height: inlineHeight(element) ?? viewportHeight, width };
 	}
 
 	return undefined;
 }
 
-function inlineHeight(el: Element): number | undefined {
-	const declared = (el as HTMLElement).style?.height;
+function inlineHeight(element: Element): number | undefined {
+	const declared = (element as HTMLElement).style?.height;
 	if (!declared?.endsWith("px")) return undefined;
 
 	const parsed = Number.parseFloat(declared);

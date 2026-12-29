@@ -32,8 +32,8 @@ fn a_review_is_deleted_where_the_sweep_after_it_fails() {
     let repo = Stored::new();
     repo.comment(repo.snapshot("edited"));
     let review = repo.reviews().remove(0).id;
-    let driver = repo.ctx.review();
-    std::fs::remove_dir_all(repo.ctx.repo_path().join(".git")).unwrap();
+    let driver = repo.context.review();
+    std::fs::remove_dir_all(repo.context.repo_path().join(".git")).unwrap();
 
     driver.delete_review(&review).unwrap();
 

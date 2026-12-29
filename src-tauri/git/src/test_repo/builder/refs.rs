@@ -21,8 +21,8 @@ pub(super) fn conflict(repo: &git2::Repository, branch: &str) {
 
 pub(super) fn tag(repo: &git2::Repository, name: &str) {
     let head = repo.head().unwrap().peel_to_commit().unwrap();
-    let obj = head.as_object();
-    repo.tag_lightweight(name, obj, false).unwrap();
+    let object = head.as_object();
+    repo.tag_lightweight(name, object, false).unwrap();
 }
 
 pub(super) fn remote(repo: &git2::Repository, root: &Path, name: &str) {
@@ -34,14 +34,16 @@ pub(super) fn remote(repo: &git2::Repository, root: &Path, name: &str) {
 }
 
 pub(super) fn tracking(repo: &git2::Repository, remote: &str, branch: &str) {
-    let mut cfg = repo.config().unwrap();
-    cfg.set_str(&format!("branch.{branch}.remote"), remote)
+    let mut config = repo.config().unwrap();
+    config
+        .set_str(&format!("branch.{branch}.remote"), remote)
         .unwrap();
-    cfg.set_str(
-        &format!("branch.{branch}.merge"),
-        &format!("refs/heads/{branch}"),
-    )
-    .unwrap();
+    config
+        .set_str(
+            &format!("branch.{branch}.merge"),
+            &format!("refs/heads/{branch}"),
+        )
+        .unwrap();
 }
 
 pub(super) fn pushed(repo: &git2::Repository, remote: &str, branch: &str) {

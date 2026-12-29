@@ -19,7 +19,7 @@ use trunk_lib::repo_path::RepoPath;
 use trunk_lib::state::{PublishedGraphs, RepoState, RunningOp};
 
 pub(crate) struct RemoteDriver<'a> {
-    ctx: &'a TestContext,
+    context: &'a TestContext,
     application: Headless,
 }
 
@@ -31,7 +31,7 @@ impl TestContext {
         app.state::<PublishedGraphs>().open_session(self.path());
 
         RemoteDriver {
-            ctx: self,
+            context: self,
             application,
         }
     }
@@ -57,7 +57,7 @@ impl RemoteDriver<'_> {
                 pulled = &mut pull => return pulled,
                 _ = reached => {}
             }
-            let process = running.lock().unwrap().cancel(self.ctx.path());
+            let process = running.lock().unwrap().cancel(self.context.path());
             if let Some(process) = process {
                 process.stop();
             }
@@ -114,7 +114,7 @@ impl RemoteDriver<'_> {
             let git = running
                 .lock()
                 .unwrap()
-                .cancel(self.ctx.path())
+                .cancel(self.context.path())
                 .expect("git is running where the test stopped it");
             release();
             wait_for_exit(git.pid);
@@ -175,7 +175,7 @@ impl RemoteDriver<'_> {
     ) -> Result<T, TrunkError> {
         let app = self.application.app();
         let activity = app.state::<ActivityState>().acquire()?;
-        let command = RemoteCommand::on(&activity, app.handle(), self.ctx.path())?;
+        let command = RemoteCommand::on(&activity, app.handle(), self.context.path())?;
 
         tauri::async_runtime::block_on(run(&command))
     }
@@ -204,7 +204,7 @@ impl RemoteDriver<'_> {
         self.application
             .app()
             .state::<PublishedGraphs>()
-            .snapshot(self.ctx.path())
+            .snapshot(self.context.path())
     }
 }
 

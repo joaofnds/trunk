@@ -57,9 +57,9 @@ pub(super) struct Build<'a> {
 impl<'a> Build<'a> {
     pub(super) fn start(root: &'a Path) -> Self {
         let repo = git2::Repository::init(root).expect("failed to init repo");
-        let mut cfg = repo.config().expect("failed to get config");
-        cfg.set_str("user.name", "Test User").unwrap();
-        cfg.set_str("user.email", "test@example.com").unwrap();
+        let mut config = repo.config().expect("failed to get config");
+        config.set_str("user.name", "Test User").unwrap();
+        config.set_str("user.email", "test@example.com").unwrap();
         repo.set_head("refs/heads/main").unwrap();
 
         Self {
@@ -149,7 +149,7 @@ impl<'a> Build<'a> {
     }
 
     fn commit(&mut self, message: &str, secs: Option<i64>) {
-        let sig = secs.map_or_else(|| self.clock.next_day(), pinned_signature);
+        let signature = secs.map_or_else(|| self.clock.next_day(), pinned_signature);
         let mut index = self.repo.index().unwrap();
         for change in self.pending.drain(..) {
             match change {
@@ -160,13 +160,13 @@ impl<'a> Build<'a> {
 
         let parent = self.unwritten_tip.or_else(|| born_head(&self.repo));
         let tree = index.write_tree().unwrap();
-        let tip = commit_tree(&self.repo, tree, parent.as_slice(), &sig, message);
+        let tip = commit_tree(&self.repo, tree, parent.as_slice(), &signature, message);
 
         self.unwritten_tip = Some(tip);
     }
 
     fn merge(&mut self, branch: &str) {
-        let sig = self.clock.next_day();
+        let signature = self.clock.next_day();
         let repo = &self.repo;
         let branch_ref = repo.find_branch(branch, git2::BranchType::Local).unwrap();
         let theirs = branch_ref.get().peel_to_commit().unwrap();
@@ -180,25 +180,32 @@ impl<'a> Build<'a> {
         let tree = repo.find_tree(merged.write_tree_to(repo).unwrap()).unwrap();
 
         let message = format!("Merge branch '{branch}'");
-        repo.commit(Some("HEAD"), &sig, &sig, &message, &tree, &[&ours, &theirs])
-            .unwrap();
+        repo.commit(
+            Some("HEAD"),
+            &signature,
+            &signature,
+            &message,
+            &tree,
+            &[&ours, &theirs],
+        )
+        .unwrap();
     }
 
     fn stash(&mut self, message: Option<&str>) {
-        let sig = self.clock.next_day();
+        let signature = self.clock.next_day();
         let marker = self.root.join(".stash_marker");
         if !marker.exists() {
-            self.commit_stash_marker(&marker, &sig);
+            self.commit_stash_marker(&marker, &signature);
         }
 
         std::fs::write(&marker, format!("modified-{}", self.stashes)).unwrap();
         self.stashes += 1;
         self.repo
-            .stash_save(&sig, message.unwrap_or("stash"), None)
+            .stash_save(&signature, message.unwrap_or("stash"), None)
             .unwrap();
     }
 
-    fn commit_stash_marker(&self, marker: &Path, sig: &git2::Signature<'_>) {
+    fn commit_stash_marker(&self, marker: &Path, signature: &git2::Signature<'_>) {
         std::fs::write(marker, "initial").unwrap();
         let mut index = self.repo.index().unwrap();
         index.add_path(Path::new(".stash_marker")).unwrap();
@@ -206,19 +213,25 @@ impl<'a> Build<'a> {
 
         let parent = born_head(&self.repo);
         let tree = index.write_tree().unwrap();
-        let commit = commit_tree(&self.repo, tree, parent.as_slice(), sig, "Add stash marker");
+        let commit = commit_tree(
+            &self.repo,
+            tree,
+            parent.as_slice(),
+            signature,
+            "Add stash marker",
+        );
         write_branch(&self.repo, commit);
     }
 
     fn remote_commit(&mut self, commit: &RemoteCommit) {
-        let sig = self.clock.next_day();
+        let signature = self.clock.next_day();
         let bare =
             git2::Repository::open(self.root.join(format!("{}.git", commit.remote))).unwrap();
         let refname = format!("refs/heads/{}", commit.branch);
         let tip = bare.refname_to_id(&refname).unwrap();
         let file = (commit.path.as_str(), Some(commit.content.as_str()));
 
-        let pushed = commit_beside(&bare, &[tip], &[file], &sig, &commit.message);
+        let pushed = commit_beside(&bare, &[tip], &[file], &signature, &commit.message);
         bare.reference(&refname, pushed, true, "push").unwrap();
     }
 }

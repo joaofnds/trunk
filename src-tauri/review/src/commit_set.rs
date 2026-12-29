@@ -39,18 +39,18 @@ pub struct ReviewCommit {
 
 impl CommitSet {
     pub(crate) fn read(
-        conn: &Connection,
+        connection: &Connection,
         repo_path: &Path,
         review: &ReviewId,
     ) -> Result<Self, TrunkError> {
-        let picked = commits::list(conn, review)?;
-        let threaded = commits::threaded(conn, review)?;
+        let picked = commits::list(connection, review)?;
+        let threaded = commits::threaded(connection, review)?;
 
         // The repo holds only its current pair of snapshots, but a thread keeps an older
         // one alive, and the mint record still names it.
-        let mut snapshots = snapshots::get(conn, repo_path)?.oids();
+        let mut snapshots = snapshots::get(connection, repo_path)?.oids();
         for &oid in &threaded {
-            if minted::was_minted(conn, repo_path, oid)? {
+            if minted::was_minted(connection, repo_path, oid)? {
                 snapshots.push(oid);
             }
         }

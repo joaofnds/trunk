@@ -78,14 +78,14 @@ pub(crate) fn report(expected: &str, actual: &str) -> String {
 
         writeln!(out, "  {}", want.0).unwrap();
         let longest = want.1.len().max(got.1.len());
-        for i in 0..longest {
-            let (w, g) = (want.1.get(i), got.1.get(i));
-            if w != g {
+        for index in 0..longest {
+            let (wanted, gotten) = (want.1.get(index), got.1.get(index));
+            if wanted != gotten {
                 writeln!(
                     out,
                     "    expected: {}\n    actual:   {}",
-                    w.map_or("<none>", String::as_str),
-                    g.map_or("<none>", String::as_str)
+                    wanted.map_or("<none>", String::as_str),
+                    gotten.map_or("<none>", String::as_str)
                 )
                 .unwrap();
             }

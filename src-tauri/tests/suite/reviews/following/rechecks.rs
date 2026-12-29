@@ -10,20 +10,20 @@ use crate::reviews::fixtures::stored::Stored;
 fn a_thread_written_on_a_commit_that_already_left_the_graph_follows_on_the_next_recheck() {
     let repo = Stored::behind_upstream();
     let written_on = repo.pull_with_rebase_after_a_comment();
-    let review = repo.ctx.review();
+    let review = repo.context.review();
     review.wait_for_background_work();
     let late = repo.comment_on_the_fourth_line(written_on);
 
     review.refresh_staleness().unwrap();
 
-    assert_eq!(repo.commit_of(&late), repo.ctx.id_of("HEAD"));
+    assert_eq!(repo.commit_of(&late), repo.context.id_of("HEAD"));
 }
 
 #[test]
 fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
     let repo = Stored::behind_upstream();
     let written_on = repo.pull_with_rebase_after_a_comment();
-    let review = repo.ctx.review();
+    let review = repo.context.review();
     review.wait_for_background_work();
     let late = repo.comment_on_the_fourth_line(written_on);
     let announced = review.announcements();
@@ -33,13 +33,13 @@ fn the_narrower_ref_recheck_announces_the_follow_it_makes() {
     announced
         .try_recv()
         .expect("the ref recheck returned before announcing its follow");
-    assert_eq!(repo.commit_of(&late), repo.ctx.id_of("HEAD"));
+    assert_eq!(repo.commit_of(&late), repo.context.id_of("HEAD"));
 }
 
 #[test]
 fn a_follow_decided_on_a_graph_older_than_the_published_one_moves_nothing() {
     let repo = Stored::behind_upstream();
-    let review = repo.ctx.review();
+    let review = repo.context.review();
     let before_the_pull = review.published_graph();
     repo.pull_with_rebase_after_a_comment();
     review.refresh_graph();
@@ -57,7 +57,7 @@ mod when_a_follow_fails {
     #[test]
     fn the_recheck_still_clears_a_stale_marker() {
         let repo = Stored::behind_upstream();
-        let written_on = repo.ctx.id_of("HEAD");
+        let written_on = repo.context.id_of("HEAD");
         let thread = repo.comment_on_the_fourth_line(written_on);
         mark_stale(&repo.store, &thread);
         behind_the_stores_back(
@@ -66,7 +66,7 @@ mod when_a_follow_fails {
         );
         repo.pull_with_rebase();
 
-        repo.ctx.review().refresh_staleness().unwrap();
+        repo.context.review().refresh_staleness().unwrap();
 
         behind_the_stores_back(
             &repo,
@@ -92,10 +92,10 @@ fn a_commit_only_a_hidden_branch_reaches_keeps_its_threads_beside_its_cherry_pic
             .checkout("main")
             .build(),
     );
-    let on_side = repo.ctx.id_of("side");
-    git(repo.ctx.repo_path(), &["cherry-pick", "side"]);
+    let on_side = repo.context.id_of("side");
+    git(repo.context.repo_path(), &["cherry-pick", "side"]);
     let thread = repo.comment_on_the_fourth_line(on_side);
-    let review = repo.ctx.review();
+    let review = repo.context.review();
     review.hide_ref("refs/heads/side");
 
     review.refresh_staleness().unwrap();

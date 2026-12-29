@@ -20,8 +20,8 @@ const numbered = $derived(lines.painted !== null);
 	class="pointer-events-none overflow-hidden pt-1 select-none"
 >
 	<div class="relative" style:transform="translateY({-scrollTop}px)">
-		{#each lines.heights as height, i}
-			{@const source = lines.sources?.[i] ?? null}
+		{#each lines.heights as height, index}
+			{@const source = lines.sources?.[index] ?? null}
 			<div
 				class="flex"
 				data-testid="output-line"
@@ -29,7 +29,7 @@ const numbered = $derived(lines.painted !== null);
 				style:height="{height}px"
 			>
 				<span class="gutter flex text-text-muted"
-					><span class="number pr-2 text-right">{i + 1}</span
+					><span class="number pr-2 text-right">{index + 1}</span
 					><span class="mark"
 						>{#if source === "ours"}
 							<ChevronLeft size={12} />

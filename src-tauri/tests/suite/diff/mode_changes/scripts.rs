@@ -13,12 +13,12 @@ pub(super) fn one_script() -> TestContext {
 }
 
 pub(super) fn made_executable() -> TestContext {
-    let ctx = one_script();
-    ctx.make_executable("run.sh");
-    ctx.stage_file("run.sh").unwrap();
-    commit_files(&ctx.repo(), &[]);
+    let context = one_script();
+    context.make_executable("run.sh");
+    context.stage_file("run.sh").unwrap();
+    commit_files(&context.repo(), &[]);
 
-    ctx
+    context
 }
 
 impl TestContext {

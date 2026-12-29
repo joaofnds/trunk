@@ -38,11 +38,11 @@ fn a_shared_start(repo: &mut Repo) {
 }
 
 /// Replacing the tree wholesale is what makes the commit's tree the recorded snapshot.
-fn snapshot(repo: &mut Repo, label: &str, on: i64, msg: &str) {
+fn snapshot(repo: &mut Repo, label: &str, on: i64, message: &str) {
     empty_worktree(repo.path());
     copy_tree(&content().join(label), repo.path());
     repo.add_all();
-    repo.commit(FIXTURE.on_day(on), msg);
+    repo.commit(FIXTURE.on_day(on), message);
 }
 
 fn content() -> PathBuf {

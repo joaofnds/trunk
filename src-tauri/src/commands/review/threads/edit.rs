@@ -17,7 +17,7 @@ pub(crate) async fn edit_thread<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| threads::edit(tx, repo, &id, &text, now_secs()))
+            store.write(|transaction| threads::edit(transaction, repo, &id, &text, now_secs()))
         })
         .await
 }

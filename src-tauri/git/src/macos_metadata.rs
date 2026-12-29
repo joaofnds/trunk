@@ -26,7 +26,7 @@ impl Drop for Acl {
 
 impl Acl {
     fn read(file: &File) -> io::Result<Option<Self>> {
-        let Some(ptr) = NonNull::new(unsafe { acl_get_fd(file.as_raw_fd()) }) else {
+        let Some(pointer) = NonNull::new(unsafe { acl_get_fd(file.as_raw_fd()) }) else {
             let error = io::Error::last_os_error();
             if error.kind() == io::ErrorKind::NotFound {
                 return Ok(None);
@@ -35,7 +35,7 @@ impl Acl {
             return Err(error);
         };
 
-        Ok(Some(Self(ptr)))
+        Ok(Some(Self(pointer)))
     }
 
     fn empty() -> io::Result<Self> {
@@ -138,8 +138,8 @@ impl FileAccess {
             // An omitted ACL leaves the destination's ACL intact. Supply an
             // explicit empty ACL so applying this snapshot also clears one.
             let empty = Acl::empty()?;
-            let ptr = empty.0.as_ptr();
-            if unsafe { filesec_set_property(sec, FILESEC_ACL, (&raw const ptr).cast()) } != 0 {
+            let pointer = empty.0.as_ptr();
+            if unsafe { filesec_set_property(sec, FILESEC_ACL, (&raw const pointer).cast()) } != 0 {
                 return Err(io::Error::last_os_error());
             }
 

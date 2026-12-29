@@ -23,10 +23,10 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 		code.setAttribute("aria-multiline", "true");
 		code.setAttribute("aria-label", "Code");
 
-		function handle(e: KeyboardEvent) {
-			if (e.target !== code || !take(keyChord(e), keys)) return;
+		function handle(event: KeyboardEvent) {
+			if (event.target !== code || !take(keyChord(event), keys)) return;
 
-			e.preventDefault();
+			event.preventDefault();
 			code.toggleAttribute("data-keyed", true);
 		}
 

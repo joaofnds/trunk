@@ -6,7 +6,7 @@ const LINE_HEIGHT = 15;
  *  that shows it is, since jsdom lays out neither. `clientWidth` rounds to a whole pixel,
  *  as a browser's does. The text's width goes when the running test ends. */
 export function layOutText(
-	el: HTMLElement,
+	element: HTMLElement,
 	textWidth: number,
 	boxWidth: number,
 ): void {
@@ -15,8 +15,9 @@ export function layOutText(
 		"getBoundingClientRect",
 		() => new DOMRect(0, 0, textWidth, LINE_HEIGHT),
 	);
-	el.getBoundingClientRect = () => new DOMRect(0, 0, boxWidth, LINE_HEIGHT);
-	Object.defineProperty(el, "clientWidth", {
+	element.getBoundingClientRect = () =>
+		new DOMRect(0, 0, boxWidth, LINE_HEIGHT);
+	Object.defineProperty(element, "clientWidth", {
 		value: Math.round(boxWidth),
 		configurable: true,
 	});

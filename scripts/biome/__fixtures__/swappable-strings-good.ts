@@ -9,6 +9,6 @@ export function repeated(text: string, times: number, end: string): string {
 	return text.repeat(times) + end;
 }
 
-export function byName(a: string, b: string): number {
-	return a.localeCompare(b);
+export function byName(one: string, other: string): number {
+	return one.localeCompare(other);
 }

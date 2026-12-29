@@ -241,8 +241,8 @@ export class StoppedOperation {
 		this.#running = step;
 		try {
 			await work();
-		} catch (e) {
-			reportErrorToast(e, failure);
+		} catch (error) {
+			reportErrorToast(error, failure);
 		} finally {
 			this.#running = null;
 			await this.view.onsettled();

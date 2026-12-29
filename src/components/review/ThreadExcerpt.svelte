@@ -35,7 +35,7 @@ const code: CodeText = () =>
 		class:comment-card-diff-dim={dimmed}
 	>
 		<div class="py-1">
-			{#each shown as line, i (i)}
+			{#each shown as line, index (index)}
 				<div
 					data-testid="excerpt-line"
 					class={[
@@ -55,13 +55,13 @@ const code: CodeText = () =>
 					<span
 						class="diff-content cursor-text"
 						data-code-line
-						data-row={i}
-						{@attach selectionBand(i)}
+						data-row={index}
+						{@attach selectionBand(index)}
 						><span
 							data-testid="excerpt-code"
 							class="min-w-0 overflow-clip text-ellipsis"
 							>{#if line.spans.length > 0}
-								{#each line.spans as span, j (j)}
+								{#each line.spans as span, spanIndex (spanIndex)}
 									<span class={span.syntax_class}
 										>{line.content.slice(span.start, span.end)}</span
 									>

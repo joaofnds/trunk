@@ -113,10 +113,10 @@ export class MergeEditHistory {
 			? this.#changes.slice(0, this.#made).reverse().map(inverse)
 			: this.#changes.slice(this.#made);
 		let output = previous;
-		for (const [i, step] of steps.entries()) {
+		for (const [index, step] of steps.entries()) {
 			output = made(step, output);
 			if (output.replace(/\r\n?/g, "\n") === value) {
-				this.#made += undoes ? -(i + 1) : i + 1;
+				this.#made += undoes ? -(index + 1) : index + 1;
 				return output;
 			}
 		}

@@ -12,7 +12,7 @@ use trunk_review::test_review::Comment;
 use crate::common::context::TestContext;
 
 pub(crate) struct Stored {
-    pub(crate) ctx: TestContext,
+    pub(crate) context: TestContext,
     pub(crate) store: Store,
     pub(crate) canonical: PathBuf,
 }
@@ -27,12 +27,12 @@ impl Stored {
         )
     }
 
-    pub(crate) fn over(ctx: TestContext) -> Self {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let canonical = ctx.repo_path().canonicalize().unwrap();
+    pub(crate) fn over(context: TestContext) -> Self {
+        let store = reviewdb::open(context.data_dir()).unwrap();
+        let canonical = context.repo_path().canonicalize().unwrap();
 
         Self {
-            ctx,
+            context,
             store,
             canonical,
         }
@@ -46,16 +46,16 @@ impl Stored {
 
     pub(crate) fn reviews(&self) -> Vec<Review> {
         self.store
-            .read(|conn| reviewdb::reviews::list(conn, &self.canonical))
+            .read(|connection| reviewdb::reviews::list(connection, &self.canonical))
             .unwrap()
     }
 
     pub(crate) fn review_left_for_another(&self) -> (ReviewId, ReviewId) {
-        self.comment(self.ctx.id_of("HEAD"));
+        self.comment(self.context.id_of("HEAD"));
         let left = self.reviews().remove(0).id;
         let active = self
             .store
-            .write(|tx| reviewdb::reviews::create_active(tx, &self.canonical, 0))
+            .write(|transaction| reviewdb::reviews::create_active(transaction, &self.canonical, 0))
             .unwrap();
 
         (left, active)
@@ -65,12 +65,12 @@ impl Stored {
         let elsewhere = self.canonical.join("elsewhere");
 
         self.store
-            .write(|tx| reviewdb::reviews::create(tx, &elsewhere, 1_000))
+            .write(|transaction| reviewdb::reviews::create(transaction, &elsewhere, 1_000))
             .unwrap()
     }
 
     pub(crate) fn snapshot(&self, content: &str) -> CommitId {
-        self.ctx.write("a.txt", content);
+        self.context.write("a.txt", content);
 
         snapshot_pins::ensure(&self.store, &self.canonical, SnapshotKind::Workdir, 1_000).unwrap()
     }
@@ -79,7 +79,7 @@ impl Stored {
         let stranded = self.snapshot("edit 1");
         let thread = self.comment(stranded);
         self.store
-            .write(|tx| reviewdb::threads::delete(tx, &self.canonical, &thread))
+            .write(|transaction| reviewdb::threads::delete(transaction, &self.canonical, &thread))
             .unwrap();
         self.snapshot("edit 2");
 
@@ -87,7 +87,7 @@ impl Stored {
     }
 
     pub(crate) fn is_pinned(&self, snapshot: CommitId) -> bool {
-        self.ctx
+        self.context
             .repo()
             .find_reference(&format!("refs/trunk/review-snapshots/{snapshot}"))
             .is_ok()

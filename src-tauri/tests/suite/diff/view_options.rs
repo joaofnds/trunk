@@ -18,19 +18,21 @@ mod around_an_edit {
 
     #[test]
     fn an_unstaged_diff_draws_as_many_lines_as_asked() {
-        let ctx = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
+        let context = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
 
-        let diff = ctx.diff_unstaged_with_options("a.txt", &ONE_LINE).unwrap();
+        let diff = context
+            .diff_unstaged_with_options("a.txt", &ONE_LINE)
+            .unwrap();
 
         assert_eq!(drawn(&diff), " 4\n-5\n+five\n 6\n");
     }
 
     #[test]
     fn a_commits_diff_draws_as_many_lines_as_asked() {
-        let ctx = committed_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
+        let context = committed_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
 
-        let diff = ctx
-            .diff_commit_file_with_options(&head_oid(&ctx), "a.txt", &ONE_LINE)
+        let diff = context
+            .diff_commit_file_with_options(&head_oid(&context), "a.txt", &ONE_LINE)
             .unwrap();
 
         assert_eq!(drawn(&diff), " 4\n-5\n+five\n 6\n");
@@ -38,13 +40,13 @@ mod around_an_edit {
 
     #[test]
     fn an_unstaged_diff_draws_the_whole_file_when_asked() {
-        let ctx = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
+        let context = uncommitted_edit("a.txt", NINE_LINES, FIFTH_CHANGED);
         let whole = DiffRequestOptions {
             show_full_file: true,
             ..Default::default()
         };
 
-        let diff = ctx.diff_unstaged_with_options("a.txt", &whole).unwrap();
+        let diff = context.diff_unstaged_with_options("a.txt", &whole).unwrap();
 
         assert_eq!(drawn(&diff), " 1\n 2\n 3\n 4\n-5\n+five\n 6\n 7\n 8\n 9\n");
     }
@@ -61,27 +63,31 @@ mod an_edit_of_whitespace_alone {
 
     #[test]
     fn is_drawn_unless_asked_otherwise() {
-        let ctx = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
+        let context = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
 
-        let diff = ctx.diff_unstaged("a.txt").unwrap();
+        let diff = context.diff_unstaged("a.txt").unwrap();
 
         assert_eq!(drawn(&diff), "-return 0;\n+    return 0;\n");
     }
 
     #[test]
     fn draws_nothing_where_a_line_is_indented() {
-        let ctx = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
+        let context = uncommitted_edit("a.txt", "return 0;\n", "    return 0;\n");
 
-        let diff = ctx.diff_unstaged_with_options("a.txt", &IGNORING).unwrap();
+        let diff = context
+            .diff_unstaged_with_options("a.txt", &IGNORING)
+            .unwrap();
 
         assert_eq!(drawn(&diff), "");
     }
 
     #[test]
     fn draws_nothing_where_the_words_are_spaced_anew() {
-        let ctx = uncommitted_edit("a.txt", "hello world\n", "hello  world  \n");
+        let context = uncommitted_edit("a.txt", "hello world\n", "hello  world  \n");
 
-        let diff = ctx.diff_unstaged_with_options("a.txt", &IGNORING).unwrap();
+        let diff = context
+            .diff_unstaged_with_options("a.txt", &IGNORING)
+            .unwrap();
 
         assert_eq!(drawn(&diff), "");
     }
@@ -156,29 +162,31 @@ mod whitespace_changes_left_out {
 
     #[test]
     fn count_none_where_the_diff_draws_whitespace() {
-        let ctx = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
+        let context = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
 
-        let diff = ctx.diff_unstaged("a.txt").unwrap();
+        let diff = context.diff_unstaged("a.txt").unwrap();
 
         assert_eq!(diff.hidden_whitespace_changes, 0);
     }
 
     #[test]
     fn are_counted_in_what_is_staged() {
-        let ctx = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
-        ctx.stage_file("a.txt").unwrap();
+        let context = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
+        context.stage_file("a.txt").unwrap();
 
-        let diff = ctx.diff_staged_with_options("a.txt", &IGNORING).unwrap();
+        let diff = context
+            .diff_staged_with_options("a.txt", &IGNORING)
+            .unwrap();
 
         assert_eq!(diff.hidden_whitespace_changes, 1);
     }
 
     #[test]
     fn are_counted_in_a_commit() {
-        let ctx = committed_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
+        let context = committed_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
 
-        let diff = ctx
-            .diff_commit_file_with_options(&head_oid(&ctx), "a.txt", &IGNORING)
+        let diff = context
+            .diff_commit_file_with_options(&head_oid(&context), "a.txt", &IGNORING)
             .unwrap();
 
         assert_eq!(diff.hidden_whitespace_changes, 1);
@@ -186,13 +194,13 @@ mod whitespace_changes_left_out {
 
     #[test]
     fn are_counted_where_the_whole_file_is_drawn() {
-        let ctx = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
+        let context = uncommitted_edit("a.txt", NINE_LINES, SPACED_AND_REWRITTEN);
         let whole = DiffRequestOptions {
             show_full_file: true,
             ..IGNORING
         };
 
-        let diff = ctx.diff_unstaged_with_options("a.txt", &whole).unwrap();
+        let diff = context.diff_unstaged_with_options("a.txt", &whole).unwrap();
 
         assert_eq!(diff.hidden_whitespace_changes, 1);
     }

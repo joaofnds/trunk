@@ -15,7 +15,7 @@ impl Reviewed {
 
     pub(crate) fn comment_in(&self, review: &ReviewId, comment: Comment) -> ThreadId {
         self.store
-            .write(|tx| threads::insert(tx, review, comment.into(), 500))
+            .write(|transaction| threads::insert(transaction, review, comment.into(), 500))
             .unwrap()
     }
 

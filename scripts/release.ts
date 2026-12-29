@@ -34,9 +34,9 @@ function versionOf(version: string): Version {
 	};
 }
 
-function order(a: string, b: string): number {
-	const left = versionOf(a);
-	const right = versionOf(b);
+function order(one: string, other: string): number {
+	const left = versionOf(one);
+	const right = versionOf(other);
 
 	return (
 		left.major - right.major ||

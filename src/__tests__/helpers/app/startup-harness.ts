@@ -184,7 +184,7 @@ export class StartupHarness {
 	}
 
 	async advanceFetches(count: number): Promise<void> {
-		for (let i = 0; i < count; i += 1) {
+		for (let index = 0; index < count; index += 1) {
 			this.clock.advanceBy(60_000);
 			await repliesShown();
 		}

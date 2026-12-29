@@ -167,15 +167,15 @@ export class CommitSelection {
 
 	async #readFile(path: FileKey) {
 		await span("diff.openCommitFile", async (observation) => {
-			observation.attr("path", path);
+			observation.attribute("path", path);
 			const loaded = await this.diff.reload(path);
 			if (!loaded) return;
 
 			let lines = 0;
 			for (const hunk of loaded.diff?.hunks ?? []) lines += hunk.lines.length;
 
-			observation.attr("lines", lines);
-			observation.attr("fullFile", String(loaded.options.showFullFile));
+			observation.attribute("lines", lines);
+			observation.attribute("fullFile", String(loaded.options.showFullFile));
 		});
 	}
 

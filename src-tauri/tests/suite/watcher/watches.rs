@@ -50,12 +50,12 @@ pub(super) fn watch_live(
 pub(super) fn repo_changed_events<R: tauri::Runtime>(
     handle: &tauri::AppHandle<R>,
 ) -> Receiver<String> {
-    let (tx, rx) = mpsc::channel();
+    let (sender, receiver) = mpsc::channel();
     handle.listen("repo-changed", move |event| {
-        let _ = tx.send(event.payload().to_owned());
+        let _ = sender.send(event.payload().to_owned());
     });
 
-    rx
+    receiver
 }
 
 #[expect(

@@ -55,8 +55,8 @@ export class ConflictedFiles {
 				path: this.repo,
 				filePath: path,
 			});
-		} catch (e) {
-			reportErrorToast(e, "Could not read the conflict");
+		} catch (error) {
+			reportErrorToast(error, "Could not read the conflict");
 			return false;
 		}
 	}
@@ -82,8 +82,8 @@ export class ConflictedFiles {
 				});
 				this.picks.forget(this.#placeOf(path));
 				return true;
-			} catch (e) {
-				reportUnsaved(path, e);
+			} catch (error) {
+				reportUnsaved(path, error);
 				return false;
 			}
 		});
@@ -112,8 +112,8 @@ export class ConflictedFiles {
 				path: this.repo,
 				filePaths: paths,
 			});
-		} catch (e) {
-			reportErrorToast(e, failure);
+		} catch (error) {
+			reportErrorToast(error, failure);
 			return null;
 		}
 	}

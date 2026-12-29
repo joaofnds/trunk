@@ -44,7 +44,7 @@ pub struct StoreEvents {
 
 impl StoreEvents {
     #[must_use]
-    pub fn recv(&self) -> Option<StoreEvent> {
+    pub fn receive(&self) -> Option<StoreEvent> {
         self.receiver.recv().ok()
     }
 }
@@ -74,7 +74,8 @@ static SUBSCRIBER_SEQ: AtomicU64 = AtomicU64::new(0);
 /// Returns the `SQLite` error when the store will not open, `io_error` when the ring
 /// directory cannot be created, and `watch` when the socket will not bind.
 pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
-    let conn = Connection::open(data_dir.join(super::DB_FILE)).map_err(super::sqlite_error)?;
+    let connection =
+        Connection::open(data_dir.join(super::DB_FILE)).map_err(super::sqlite_error)?;
 
     let ring_dir = doorbell::ring_dir(data_dir);
     std::fs::create_dir_all(&ring_dir)?;
@@ -86,22 +87,22 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
     let listener = UnixListener::bind(&socket_path)
         .map_err(|e| TrunkError::new(Code::Watch, e.to_string()))?;
 
-    let last_revision = Arc::new(Mutex::new(super::revision(&conn).ok()));
+    let last_revision = Arc::new(Mutex::new(super::revision(&connection).ok()));
     #[cfg(test)]
     let baseline = Arc::clone(&last_revision);
     let (sender, receiver) = mpsc::channel();
     #[cfg(test)]
-    let (synced_tx, synced) = mpsc::channel();
+    let (synced_sender, synced) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
 
     let listening = Listening {
-        conn,
+        connection,
         listener,
         stop: Arc::clone(&stop),
         last_revision,
         events: sender,
         #[cfg(test)]
-        synced: synced_tx,
+        synced: synced_sender,
     };
     let thread = std::thread::spawn(move || listening.run());
 
@@ -118,7 +119,7 @@ pub fn subscribe(data_dir: &Path) -> Result<StoreEvents, TrunkError> {
 }
 
 struct Listening {
-    conn: Connection,
+    connection: Connection,
     listener: UnixListener,
     stop: Arc<AtomicBool>,
     last_revision: Arc<Mutex<Option<i64>>>,
@@ -149,8 +150,8 @@ impl Listening {
     }
 
     fn announce_if_moved(&self) -> ControlFlow<()> {
-        match schema::version_guard(&self.conn) {
-            Err(e) if e.code == Code::StoreNewer => {
+        match schema::version_guard(&self.connection) {
+            Err(error) if error.code == Code::StoreNewer => {
                 let _ = self.events.send(StoreEvent::Refused);
                 return ControlFlow::Break(());
             }
@@ -160,7 +161,7 @@ impl Listening {
             Ok(()) => {}
         }
 
-        let revision = super::revision(&self.conn).ok();
+        let revision = super::revision(&self.connection).ok();
         let previous = std::mem::replace(&mut *self.last_revision.lock().unwrap(), revision);
 
         if let Some(revision) = revision

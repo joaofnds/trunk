@@ -39,8 +39,8 @@ fn a_deleted_thread_takes_its_replies_with_it() {
 #[test]
 fn each_thread_lists_only_its_own_replies() {
     let repo = ReviewRepo::empty();
-    let (a, b) = (repo.comment("thread a"), repo.comment("thread b"));
-    let (on_a, on_b) = (repo.reply(&a), repo.reply(&b));
+    let (first_thread, second_thread) = (repo.comment("thread a"), repo.comment("thread b"));
+    let (on_a, on_b) = (repo.reply(&first_thread), repo.reply(&second_thread));
 
     let listed: Vec<Vec<ReplyId>> = repo
         .threads()
@@ -109,7 +109,7 @@ mod shown_to_the_user {
         let (repo, thread) = a_sent_thread(ThreadState::Open);
         let reply = repo.reply(&thread);
         repo.store
-            .write(|tx| tx.run("UPDATE replies SET seen = 0", []))
+            .write(|transaction| transaction.run("UPDATE replies SET seen = 0", []))
             .unwrap();
 
         let changed = repo.mark_seen(&[reply]);

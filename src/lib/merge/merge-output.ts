@@ -29,10 +29,10 @@ export function mergedOutput(
 	taken: TakenLines,
 ): string {
 	return regions
-		.flatMap((region, i) =>
+		.flatMap((region, index) =>
 			region.type === "merged"
 				? region.mergedLines
-				: Array.from(takenFrom(region, i, taken), (line) => line.text),
+				: Array.from(takenFrom(region, index, taken), (line) => line.text),
 		)
 		.join("\n");
 }
@@ -79,16 +79,16 @@ export function outputLayout(
 ): OutputLayout {
 	const sources: OutputSource[] = [];
 	const seams: OutputSeam[] = [];
-	regions.forEach((region, i) => {
+	regions.forEach((region, index) => {
 		if (region.type === "merged") {
 			for (const _ of region.mergedLines) sources.push(null);
 			return;
 		}
 
-		if (!taken.resolves(i, regions)) {
-			seams.push({ region: i, line: sources.length });
+		if (!taken.resolves(index, regions)) {
+			seams.push({ region: index, line: sources.length });
 		}
-		for (const line of takenFrom(region, i, taken)) sources.push(line.side);
+		for (const line of takenFrom(region, index, taken)) sources.push(line.side);
 	});
 
 	return { sources, seams };
@@ -103,8 +103,8 @@ export function outputLineStarts(text: string): number[] | null {
 	const rows = text.split("\n");
 	let next = 0;
 	const starts = [next];
-	rows.forEach((row, i) => {
-		const last = i === rows.length - 1;
+	rows.forEach((row, index) => {
+		const last = index === rows.length - 1;
 		const body = !last && row.endsWith("\r") ? row.slice(0, -1) : row;
 		next += body.split("\r").length;
 		starts.push(next);

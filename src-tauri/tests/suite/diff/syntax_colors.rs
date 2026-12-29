@@ -71,9 +71,11 @@ mod when_a_hunk_starts_inside_a_string {
 
     #[test]
     fn a_commits_diff_is_colored_by_the_whole_file() {
-        let ctx = committed_edit("sql.rs", BEFORE, &after());
+        let context = committed_edit("sql.rs", BEFORE, &after());
 
-        let diff = ctx.diff_commit_file(&head_oid(&ctx), "sql.rs").unwrap();
+        let diff = context
+            .diff_commit_file(&head_oid(&context), "sql.rs")
+            .unwrap();
 
         assert_colored_by_the_whole_file(&diff.hunks[0].lines);
     }
@@ -88,10 +90,10 @@ mod when_a_hunk_starts_inside_a_string {
 
 #[test]
 fn an_untracked_file_is_highlighted_from_disk() {
-    let ctx = one_commit();
-    ctx.write("new_mod.rs", "let x = 1;\n");
+    let context = one_commit();
+    context.write("new_mod.rs", "let x = 1;\n");
 
-    let diff = ctx.diff_unstaged("new_mod.rs").unwrap();
+    let diff = context.diff_unstaged("new_mod.rs").unwrap();
 
     let line = &diff.hunks[0].lines[0];
     assert!(has_syntax(line, "syn-keyword"), "{line:?}");
@@ -99,13 +101,13 @@ fn an_untracked_file_is_highlighted_from_disk() {
 
 #[test]
 fn highlights_worktree_lines_after_git_cleans_crlf() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file(".gitattributes", "*.rs text eol=crlf\n")
         .with_commit("Configure line endings")
         .build();
-    ctx.write("src.rs", "let x = 1;\r\n");
+    context.write("src.rs", "let x = 1;\r\n");
 
-    let diff = ctx.diff_unstaged("src.rs").unwrap();
+    let diff = context.diff_unstaged("src.rs").unwrap();
 
     let line = &diff.hunks[0].lines[0];
     assert_eq!(line.content, "let x = 1;\n");
@@ -114,14 +116,14 @@ fn highlights_worktree_lines_after_git_cleans_crlf() {
 
 #[test]
 fn highlights_worktree_lines_after_git_cleans_an_expanded_id() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file(".gitattributes", "*.rs ident\n")
         .with_file("src.rs", "// $Id$\n\n\n\n\nlet x = 1;\n")
         .with_commit("Configure identifier expansion")
         .build();
-    ctx.write("src.rs", "// $Id: abc $\n\n\n\n\nlet x = 2;\n");
+    context.write("src.rs", "// $Id: abc $\n\n\n\n\nlet x = 2;\n");
 
-    let diff = ctx.diff_unstaged("src.rs").unwrap();
+    let diff = context.diff_unstaged("src.rs").unwrap();
 
     let line = diff.hunks[0].lines.last().unwrap();
     assert_eq!(line.content, "let x = 2;\n");
@@ -130,13 +132,13 @@ fn highlights_worktree_lines_after_git_cleans_an_expanded_id() {
 
 #[test]
 fn highlights_a_worktree_file_git_attributes_treat_as_text() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file(".gitattributes", "*.rs diff\n")
         .with_commit("Request text diffs")
         .build();
-    ctx.write("src.rs", "// \0\nlet x = 1;\n");
+    context.write("src.rs", "// \0\nlet x = 1;\n");
 
-    let diff = ctx.diff_unstaged("src.rs").unwrap();
+    let diff = context.diff_unstaged("src.rs").unwrap();
 
     let line = &diff.hunks[0].lines[1];
     assert!(has_syntax(line, "syn-keyword"));
@@ -145,13 +147,13 @@ fn highlights_a_worktree_file_git_attributes_treat_as_text() {
 #[cfg(unix)]
 #[test]
 fn excludes_a_symlink_target_from_unstaged_highlighting() {
-    let ctx = TestContext::new_empty();
-    let target = ctx.data_dir().join("outside.rs");
+    let context = TestContext::new_empty();
+    let target = context.data_dir().join("outside.rs");
     std::fs::write(&target, "fn outside() {}\n").unwrap();
-    std::os::unix::fs::symlink(&target, ctx.repo_path().join("link.rs")).unwrap();
+    std::os::unix::fs::symlink(&target, context.repo_path().join("link.rs")).unwrap();
 
     let (diff, sides) = trunk_lib::file_diff::unstaged_diff_for_highlighting(
-        &ctx.repo(),
+        &context.repo(),
         "link.rs",
         &DiffRequestOptions::default(),
     )

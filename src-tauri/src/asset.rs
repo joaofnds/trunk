@@ -26,18 +26,18 @@ impl Asset {
     pub(crate) fn parse(uri: &str) -> Result<Self, TrunkError> {
         let url =
             tauri::Url::parse(uri).map_err(|e| TrunkError::new(Code::BadUri, e.to_string()))?;
-        let (mut repo, mut rev_tok, mut path) = (None, None, None);
-        for (k, v) in url.query_pairs() {
-            match k.as_ref() {
-                "repo" => repo = Some(RepoPath::from(v.into_owned())),
-                "rev" => rev_tok = Some(v.into_owned()),
-                "path" => path = Some(v.into_owned()),
+        let (mut repo, mut rev_token, mut path) = (None, None, None);
+        for (name, value) in url.query_pairs() {
+            match name.as_ref() {
+                "repo" => repo = Some(RepoPath::from(value.into_owned())),
+                "rev" => rev_token = Some(value.into_owned()),
+                "path" => path = Some(value.into_owned()),
                 _ => {}
             }
         }
         let repo = repo.ok_or_else(|| TrunkError::new(Code::BadUri, "missing repo"))?;
         let rev = RevSpec::from_url_token(
-            &rev_tok.ok_or_else(|| TrunkError::new(Code::BadUri, "missing rev"))?,
+            &rev_token.ok_or_else(|| TrunkError::new(Code::BadUri, "missing rev"))?,
         )?;
         let path = path.ok_or_else(|| TrunkError::new(Code::BadUri, "missing path"))?;
 

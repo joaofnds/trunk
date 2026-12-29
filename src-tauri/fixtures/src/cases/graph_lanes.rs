@@ -40,26 +40,26 @@ struct Lane {
 }
 
 impl Lane {
-    fn commit(&mut self, on: i64, msg: &str) {
+    fn commit(&mut self, on: i64, message: &str) {
         self.repo
-            .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
+            .write(&format!("{}.txt", slug(message)), &format!("{message}\n"));
         self.repo.add_all();
-        self.repo.commit(QA_FIXTURE.on_day(on), msg);
+        self.repo.commit(QA_FIXTURE.on_day(on), message);
     }
 
-    fn commit_split(&mut self, author_day: i64, committer_day: i64, msg: &str) {
+    fn commit_split(&mut self, author_day: i64, committer_day: i64, message: &str) {
         self.repo
-            .write(&format!("{}.txt", slug(msg)), &format!("{msg}\n"));
+            .write(&format!("{}.txt", slug(message)), &format!("{message}\n"));
         self.repo.add_all();
         self.repo.commit_split(
             QA_FIXTURE.on_day(author_day),
             QA_FIXTURE.on_day(committer_day),
-            msg,
+            message,
         );
     }
 
-    fn stash(&mut self, on: i64, msg: &str) {
-        self.repo.stash(QA_FIXTURE.on_day(on), msg);
+    fn stash(&mut self, on: i64, message: &str) {
+        self.repo.stash(QA_FIXTURE.on_day(on), message);
     }
 
     fn add_remote(&mut self, remote: &str) {
@@ -73,8 +73,8 @@ impl Lane {
     }
 }
 
-fn slug(msg: &str) -> String {
-    msg.replace(' ', "-")
+fn slug(message: &str) -> String {
+    message.replace(' ', "-")
 }
 
 fn build(out: &Path) {

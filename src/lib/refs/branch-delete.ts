@@ -44,8 +44,10 @@ export async function deleteBranch(
 ): Promise<DeleteOutcome> {
 	try {
 		return await askThenDelete(repoPath, branchName);
-	} catch (e) {
-		if (!(e instanceof TrunkError) || !ASK_AGAIN.has(e.code)) throw e;
+	} catch (error) {
+		if (!(error instanceof TrunkError) || !ASK_AGAIN.has(error.code)) {
+			throw error;
+		}
 
 		return await askThenDelete(repoPath, branchName);
 	}
@@ -82,17 +84,17 @@ async function askThenDelete(
 			branchName,
 			worktree: prompt.kind === "remove" ? prompt.removal : null,
 		});
-	} catch (e) {
+	} catch (error) {
 		// The message names worktree paths and the files left behind, which the
 		// repository chose, so it is flattened like the question was.
-		if (!(e instanceof TrunkError)) throw e;
+		if (!(error instanceof TrunkError)) throw error;
 
 		throw new TrunkError(
 			{
-				code: e.code,
-				message: forDisplay(refusedText(e, prompt), MAX_MESSAGE_CHARS),
+				code: error.code,
+				message: forDisplay(refusedText(error, prompt), MAX_MESSAGE_CHARS),
 			},
-			{ cause: e },
+			{ cause: error },
 		);
 	}
 

@@ -158,9 +158,9 @@ fn stash_inline_with_topic_branch() {
 fn stash_branches_right_when_worktree_dirty() {
     let commits = rule_inputs::commits("stash-tip-dirty-tracked");
 
-    let (stash_idx, parent_idx) = stash_and_parent(&commits);
-    let stash = &commits[stash_idx];
-    let parent = &commits[parent_idx];
+    let (stash_index, parent_index) = stash_and_parent(&commits);
+    let stash = &commits[stash_index];
+    let parent = &commits[parent_index];
     assert_eq!(
         stash.column, 1,
         "dirty worktree should push the stash off the WIP column, got col {}",
@@ -193,9 +193,9 @@ fn stash_branches_right_when_worktree_dirty() {
 fn stash_branches_right_when_only_untracked() {
     let commits = rule_inputs::commits("stash-tip-untracked");
 
-    let (stash_idx, _) = stash_and_parent(&commits);
+    let (stash_index, _) = stash_and_parent(&commits);
     assert_eq!(
-        commits[stash_idx].column, 1,
+        commits[stash_index].column, 1,
         "an untracked file alone is dirty; status options must include untracked"
     );
 }
@@ -204,9 +204,9 @@ fn stash_branches_right_when_only_untracked() {
 fn stash_branches_right_when_only_staged() {
     let commits = rule_inputs::commits("stash-tip-staged");
 
-    let (stash_idx, _) = stash_and_parent(&commits);
+    let (stash_index, _) = stash_and_parent(&commits);
     assert_eq!(
-        commits[stash_idx].column, 1,
+        commits[stash_index].column, 1,
         "a staged-only change is dirty; the mask must include the INDEX_* bits"
     );
 }
@@ -215,9 +215,9 @@ fn stash_branches_right_when_only_staged() {
 fn stash_stays_inline_when_worktree_clean() {
     let commits = rule_inputs::commits("stash-tip-clean");
 
-    let (stash_idx, parent_idx) = stash_and_parent(&commits);
-    let stash = &commits[stash_idx];
-    let parent = &commits[parent_idx];
+    let (stash_index, parent_index) = stash_and_parent(&commits);
+    let stash = &commits[stash_index];
+    let parent = &commits[parent_index];
     assert_eq!(
         stash.column, 0,
         "clean worktree should keep the stash inline"

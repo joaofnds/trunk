@@ -6,16 +6,16 @@ use bulk_commits::{bulk_file, commit_many_on_remote};
 
 #[test]
 fn a_pull_brings_the_remotes_commit_into_the_graph() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
     commit_on_remote(
-        &bare_remote(&ctx, "origin"),
+        &bare_remote(&context, "origin"),
         "main",
         "upstream.txt",
         "from the remote",
@@ -40,17 +40,22 @@ fn a_pull_brings_the_remotes_commit_into_the_graph() {
 
 #[test]
 fn pull_completes_when_the_diffstat_outgrows_the_stdout_pipe_buffer() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
-    commit_many_on_remote(&bare_remote(&ctx, "origin"), "main", 1000, "Bulk import");
+    commit_many_on_remote(
+        &bare_remote(&context, "origin"),
+        "main",
+        1000,
+        "Bulk import",
+    );
 
     remote.pull(None).unwrap();
 
-    assert!(ctx.repo_path().join(bulk_file(999)).exists());
+    assert!(context.repo_path().join(bulk_file(999)).exists());
 }

@@ -36,12 +36,12 @@ pub(crate) fn trunk_review(args: &[&str], data_dir: &Path) -> Output {
     trunk_review_in(data_dir, args, data_dir)
 }
 
-pub(crate) fn review_cli(ctx: &TestContext, args: &[&str]) -> Output {
-    trunk_review_in(ctx.repo_path(), args, ctx.data_dir())
+pub(crate) fn review_cli(context: &TestContext, args: &[&str]) -> Output {
+    trunk_review_in(context.repo_path(), args, context.data_dir())
 }
 
-pub(crate) fn spawn_review(ctx: &TestContext, args: &[&str], stdin: Stdio) -> Child {
-    command(ctx.repo_path(), &under_review(args), ctx.data_dir())
+pub(crate) fn spawn_review(context: &TestContext, args: &[&str], stdin: Stdio) -> Child {
+    command(context.repo_path(), &under_review(args), context.data_dir())
         .stdin(stdin)
         .spawn()
         .expect("failed to spawn the trunk binary")

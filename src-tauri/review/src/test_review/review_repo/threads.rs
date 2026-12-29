@@ -31,7 +31,7 @@ impl ReviewRepo {
     /// Whether that review is the active one or not.
     pub(crate) fn comment_in(&self, review: &ReviewId, comment: Comment) -> ThreadId {
         self.store
-            .write(|tx| threads::insert(tx, review, comment.into(), 1_000))
+            .write(|transaction| threads::insert(transaction, review, comment.into(), 1_000))
             .unwrap()
     }
 
@@ -62,7 +62,7 @@ impl ReviewRepo {
 
     pub(crate) fn threads_shown_to(&self, reader: Channel, review: &ReviewId) -> Vec<ThreadId> {
         self.store
-            .read(|conn| threads::list_for_review(conn, review, reader))
+            .read(|connection| threads::list_for_review(connection, review, reader))
             .unwrap()
             .into_iter()
             .map(|thread| thread.id)
@@ -77,13 +77,15 @@ impl ReviewRepo {
         };
 
         self.store
-            .write(|tx| threads::set_state(tx, &self.canonical, thread, state, from, now))
+            .write(|transaction| {
+                threads::set_state(transaction, &self.canonical, thread, state, from, now)
+            })
             .unwrap();
     }
 
     pub(crate) fn edit_comment(&self, thread: &ThreadId, text: &str, now: i64) {
         self.store
-            .write(|tx| threads::edit(tx, &self.canonical, thread, text, now))
+            .write(|transaction| threads::edit(transaction, &self.canonical, thread, text, now))
             .unwrap();
     }
 
@@ -93,7 +95,7 @@ impl ReviewRepo {
 
     pub(crate) fn delete_thread(&self, id: &ThreadId) {
         self.store
-            .write(|tx| threads::delete(tx, &self.canonical, id))
+            .write(|transaction| threads::delete(transaction, &self.canonical, id))
             .unwrap();
     }
 }

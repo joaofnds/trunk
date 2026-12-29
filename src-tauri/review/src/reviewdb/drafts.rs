@@ -35,13 +35,18 @@ pub fn autosave(
     draft: &Draft,
     now: i64,
 ) -> Result<(), TrunkError> {
-    store.write_quiet(|tx| save(tx, repo_path, draft, now))
+    store.write_quiet(|transaction| save(transaction, repo_path, draft, now))
 }
 
-fn save(conn: &Connection, repo_path: &Path, draft: &Draft, now: i64) -> Result<(), TrunkError> {
+fn save(
+    connection: &Connection,
+    repo_path: &Path,
+    draft: &Draft,
+    now: i64,
+) -> Result<(), TrunkError> {
     let cols = columns_of(draft);
 
-    conn.run(
+    connection.run(
         &format!(
             "INSERT INTO drafts (repo_path, body, {}, updated_at, whole_file)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
@@ -90,8 +95,8 @@ fn columns_of(draft: &Draft) -> Columns<'_> {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkError> {
-    conn.first(
+pub fn get(connection: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkError> {
+    connection.first(
         "SELECT body, whole_file, NULLIF(commit_oid, '') AS commit_oid,
              file_path, source, side, start_line, end_line
          FROM drafts WHERE repo_path = ?1 AND anchor_kind = 'diff'",
@@ -116,11 +121,11 @@ pub fn get(conn: &Connection, repo_path: &Path) -> Result<Option<Draft>, TrunkEr
 ///
 /// Returns the `SQLite` error when the write fails.
 pub fn discard(store: &Store, repo_path: &Path) -> Result<(), TrunkError> {
-    store.write_quiet(|tx| delete(tx, repo_path))
+    store.write_quiet(|transaction| delete(transaction, repo_path))
 }
 
-pub(crate) fn delete(conn: &Connection, repo_path: &Path) -> Result<(), TrunkError> {
-    conn.run(
+pub(crate) fn delete(connection: &Connection, repo_path: &Path) -> Result<(), TrunkError> {
+    connection.run(
         "DELETE FROM drafts WHERE repo_path = ?1",
         [repo_key(repo_path)],
     )?;

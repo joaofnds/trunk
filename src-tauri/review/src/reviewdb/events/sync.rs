@@ -9,7 +9,7 @@ const ATTEMPTS: usize = 512;
 
 impl StoreEvents {
     #[must_use]
-    pub(crate) fn try_recv(&self) -> Option<StoreEvent> {
+    pub(crate) fn try_receive(&self) -> Option<StoreEvent> {
         self.receiver.try_recv().ok()
     }
 

@@ -56,11 +56,11 @@ impl DiffStat {
     pub fn of_working_tree(repo: &Repository) -> Result<Self, TrunkError> {
         let staged = diff::staged_diff(repo, &DiffRequestOptions::default())?;
 
-        let mut unstaged_opts = diff::new_diff_options();
-        unstaged_opts.include_untracked(true);
-        unstaged_opts.recurse_untracked_dirs(true);
-        unstaged_opts.show_untracked_content(true);
-        let unstaged = index_to_working_tree(repo, &mut unstaged_opts)?;
+        let mut unstaged_options = diff::new_diff_options();
+        unstaged_options.include_untracked(true);
+        unstaged_options.recurse_untracked_dirs(true);
+        unstaged_options.show_untracked_content(true);
+        let unstaged = index_to_working_tree(repo, &mut unstaged_options)?;
 
         let index = repo.index()?;
         let mut changed_paths = HashSet::new();

@@ -80,7 +80,7 @@ pub(crate) fn normalize(raw: &str) -> String {
     raw.trim()
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '-')
-        .map(|c| match c.to_ascii_uppercase() {
+        .map(|character| match character.to_ascii_uppercase() {
             'I' | 'L' => '1',
             'O' => '0',
             other => other,
@@ -89,7 +89,7 @@ pub(crate) fn normalize(raw: &str) -> String {
 }
 
 fn mint_unique_with(
-    conn: &Connection,
+    connection: &Connection,
     table: &'static str,
     mut next: impl FnMut() -> String,
 ) -> Result<String, TrunkError> {
@@ -97,7 +97,7 @@ fn mint_unique_with(
 
     loop {
         let candidate = next();
-        if conn.first(&sql, [&candidate], |_| Ok(()))?.is_none() {
+        if connection.first(&sql, [&candidate], |_| Ok(()))?.is_none() {
             return Ok(candidate);
         }
     }

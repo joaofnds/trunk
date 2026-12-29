@@ -8,7 +8,7 @@ interface Props {
 const { title }: Props = $props();
 </script>
 
-{#each titleRuns(title) as run, i (i)}
+{#each titleRuns(title) as run, index (index)}
 	{#if run.whole}
 		<span class="whitespace-nowrap">{run.text}</span>
 	{:else}

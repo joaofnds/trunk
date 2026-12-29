@@ -19,10 +19,14 @@ use trunk_git::error::{Code, TrunkError};
 ///
 /// Returns `not_found` when no visible thread matches, `ambiguous_id` when several do,
 /// and the `SQLite` error when a query fails.
-pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, TrunkError> {
+pub fn thread(connection: &Connection, canonical: &Path, raw: &str) -> Result<Thread, TrunkError> {
     let mut candidates = Vec::new();
-    for review in visible_reviews(conn, canonical)? {
-        candidates.extend(threads::list_for_review(conn, &review.id, Channel::Agent)?);
+    for review in visible_reviews(connection, canonical)? {
+        candidates.extend(threads::list_for_review(
+            connection,
+            &review.id,
+            Channel::Agent,
+        )?);
     }
 
     Candidates {
@@ -36,17 +40,17 @@ pub fn thread(conn: &Connection, canonical: &Path, raw: &str) -> Result<Thread, 
 /// # Errors
 ///
 /// As [`thread`].
-pub fn review(conn: &Connection, canonical: &Path, raw: &str) -> Result<Review, TrunkError> {
+pub fn review(connection: &Connection, canonical: &Path, raw: &str) -> Result<Review, TrunkError> {
     Candidates {
         noun: "review",
-        all: visible_reviews(conn, canonical)?,
+        all: visible_reviews(connection, canonical)?,
         id_of: |review: &Review| review.id.as_str(),
     }
     .named(raw)
 }
 
-fn visible_reviews(conn: &Connection, canonical: &Path) -> Result<Vec<Review>, TrunkError> {
-    let mut reviews = reviews::list(conn, canonical)?;
+fn visible_reviews(connection: &Connection, canonical: &Path) -> Result<Vec<Review>, TrunkError> {
+    let mut reviews = reviews::list(connection, canonical)?;
     reviews.retain(|review| review.visible_to_agent);
 
     Ok(reviews)

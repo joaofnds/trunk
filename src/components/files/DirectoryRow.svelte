@@ -22,7 +22,7 @@ interface Props {
 	filtering: boolean;
 	ontoggle: () => void;
 	staging: RowStaging | null;
-	oncontextmenu: ((e: MouseEvent) => void) | null;
+	oncontextmenu: ((event: MouseEvent) => void) | null;
 	commentTallies: TallyMap;
 	isLoading: boolean;
 }
@@ -50,16 +50,16 @@ const marked = $derived(
 
 // WebKit leaves a clicked button unfocused, and the focus is what sends Enter
 // and Space to this directory instead of to the list's cursor.
-function toggle(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
-	e.currentTarget.focus({ preventScroll: true });
+function toggle(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+	event.currentTarget.focus({ preventScroll: true });
 	ontoggle();
 }
 
-function openMenu(e: MouseEvent) {
+function openMenu(event: MouseEvent) {
 	if (!oncontextmenu) return;
 
-	e.preventDefault();
-	oncontextmenu(e);
+	event.preventDefault();
+	oncontextmenu(event);
 }
 </script>
 

@@ -9,8 +9,8 @@ pub(super) fn one_file() -> TestContext {
         .build()
 }
 
-pub(super) fn commit_as_a_link(ctx: &TestContext) -> String {
-    let repo = ctx.repo();
+pub(super) fn commit_as_a_link(context: &TestContext) -> String {
+    let repo = context.repo();
     stage_link(&repo, "a.txt", "elsewhere");
     commit_files(&repo, &[]);
 

@@ -76,12 +76,12 @@ fn put_back(
         "branch: put back after a failed rename",
     ) {
         Ok(_) => error,
-        Err(e) => TrunkError::new(
+        Err(undo_error) => TrunkError::new(
             error.code,
             format!(
                 "{}, and {old_ref} could not be put back at {tip}: {}",
                 error.message,
-                e.message()
+                undo_error.message()
             ),
         ),
     }

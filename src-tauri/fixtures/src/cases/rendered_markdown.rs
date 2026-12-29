@@ -40,13 +40,13 @@ impl Defect {
     }
 }
 
-fn write(repo: &mut Repo, rel: &str, content: &str) {
-    repo.write(rel, &format!("{content}\n"));
+fn write(repo: &mut Repo, path: &str, content: &str) {
+    repo.write(path, &format!("{content}\n"));
 }
 
-fn commit_all(repo: &mut Repo, on: i64, msg: &str) {
+fn commit_all(repo: &mut Repo, on: i64, message: &str) {
     repo.add_all();
-    repo.commit(FIXTURE.on_day(on), msg);
+    repo.commit(FIXTURE.on_day(on), message);
 }
 
 fn build(out: &Path) {

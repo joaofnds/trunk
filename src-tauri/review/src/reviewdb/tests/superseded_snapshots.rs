@@ -244,7 +244,7 @@ fn a_thread_on_a_commit_titled_like_a_snapshot_stays() {
             .with_commit("Uncommitted changes")
             .build(),
     );
-    let titled = repo.ctx.id_of("HEAD");
+    let titled = repo.context.id_of("HEAD");
     repo.comment_on(titled, 1_000);
 
     repo.snapshot(EDITED_ABOVE, 1_001);
@@ -256,12 +256,12 @@ fn a_thread_on_a_commit_titled_like_a_snapshot_stays() {
 fn an_older_snapshot_that_will_not_read_leaves_its_thread_and_the_new_one_in_place() {
     let (repo, unreadable) = a_thread_on_the_changed_line();
     let tree = repo
-        .ctx
+        .context
         .repo()
         .find_commit(unreadable.oid())
         .unwrap()
         .tree_id();
-    delete_loose_object(&repo.ctx.repo(), tree);
+    delete_loose_object(&repo.context.repo(), tree);
     repo.edit_file("b.txt", "edited");
 
     let newer = repo.snapshot_kind(SnapshotKind::Workdir, 1_001);

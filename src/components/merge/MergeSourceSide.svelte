@@ -69,7 +69,7 @@ const top = $derived(runs[0]?.start ?? 0);
 const bottom = $derived(runs.at(-1)?.end ?? 0);
 
 function keyOf(row: MergeSideRow): string {
-	return `${row.regionIdx}:${row.slot}`;
+	return `${row.regionIndex}:${row.slot}`;
 }
 
 function hiddenLabel(count: number): string {
@@ -129,7 +129,7 @@ function hiddenLabel(count: number): string {
 			{first}
 			tone="muted"
 			aria-label="Expand {label}"
-			onclick={(e) => panes.unfold(row, side, e.currentTarget)}
+			onclick={(event) => panes.unfold(row, side, event.currentTarget)}
 		>
 			<FoldChevron open={false} />
 			<span class="first-letter:uppercase">{label}</span>
@@ -140,7 +140,7 @@ function hiddenLabel(count: number): string {
 {#snippet lineText(line: SideLine, index: number)}
 	<MergeLineText
 		{line}
-		spans={spans?.[line.lineNum]}
+		spans={spans?.[line.lineNumber]}
 		{index}
 		wraps={rows.wraps}
 		wrapped={rows.wrapped}
@@ -151,12 +151,12 @@ function hiddenLabel(count: number): string {
 {#snippet contextLine(row: MergeSideRow, line: SideLine, index: number)}
 	<div
 		tabindex="-1"
-		data-context={`${row.regionIdx}-${row.slot}`}
+		data-context={`${row.regionIndex}-${row.slot}`}
 		class="flex shrink-0 bg-transparent"
 		style:height="{row.height}px"
 	>
 		<span class="sticky left-0 z-1 flex bg-bg">
-			<MergeLineNumber number={line.lineNum} />
+			<MergeLineNumber number={line.lineNumber} />
 			<span class="w-5 shrink-0"></span>
 		</span>
 		{@render lineText(line, index)}

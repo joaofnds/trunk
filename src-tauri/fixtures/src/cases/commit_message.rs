@@ -57,17 +57,17 @@ fn fixture_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-fn fixture_write(repo: &mut Repo, rel: &str, content: &str) {
-    repo.write(rel, &format!("{content}\n"));
+fn fixture_write(repo: &mut Repo, path: &str, content: &str) {
+    repo.write(path, &format!("{content}\n"));
 }
 
 fn fixture_scenario(repo: &mut Repo, text: &str) {
     repo.write("SCENARIO.md", &format!("{text}\n"));
 }
 
-fn fixture_commit(repo: &mut Repo, on: i64, msg: &str) {
+fn fixture_commit(repo: &mut Repo, on: i64, message: &str) {
     repo.add_all();
-    repo.commit(FIXTURE.on_day(on), msg);
+    repo.commit(FIXTURE.on_day(on), message);
 }
 
 fn build_02_ff_merge(out: &Path) {

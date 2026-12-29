@@ -43,10 +43,10 @@ export class ReviewDraftRecovery {
 	async #recover(view: ReviewDraftRecoveryView): Promise<void> {
 		try {
 			await recover(view);
-		} catch (failure) {
+		} catch (error) {
 			const message = "Could not restore the saved comment draft";
-			this.#error = errorMessage(failure, message);
-			reportErrorToast(failure, message);
+			this.#error = errorMessage(error, message);
+			reportErrorToast(error, message);
 		} finally {
 			this.#loaded = true;
 		}

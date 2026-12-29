@@ -49,7 +49,7 @@ impl Conversation {
     pub(crate) fn last_action(&self) -> Channel {
         self.repo
             .store
-            .read(|conn| threads::last_action(conn, &self.thread))
+            .read(|connection| threads::last_action(connection, &self.thread))
             .unwrap()
     }
 

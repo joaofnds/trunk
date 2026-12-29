@@ -40,8 +40,8 @@ const ranges = $derived.by(() => {
 });
 </script>
 
-{#each ranges as range, i (range.start)}
-	{text.slice(ranges[i - 1]?.end ?? 0, range.start)}<mark
+{#each ranges as range, index (range.start)}
+	{text.slice(ranges[index - 1]?.end ?? 0, range.start)}<mark
 		class={[
 			"text-accent-strong font-semibold",
 			range.space ? "bg-current/45 whitespace-pre" : "bg-transparent",

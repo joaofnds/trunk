@@ -165,8 +165,8 @@ export class RemoteState {
 	): Promise<RemoteNotice | Done> {
 		try {
 			return await this.runAs(kind, talk);
-		} catch (e: unknown) {
-			return { kind: "failed", operation: kind, error: asTrunkError(e) };
+		} catch (error: unknown) {
+			return { kind: "failed", operation: kind, error: asTrunkError(error) };
 		}
 	}
 }

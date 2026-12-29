@@ -32,6 +32,6 @@ pub(super) fn the_replaced_line() -> FileLines {
 /// A snapshot is reused while the working tree reads the same, so the edit is what takes a
 /// new one.
 pub(super) fn commit_and_edit_another_file(repo: &ReviewRepo, committed: &str) {
-    commit_files(&repo.ctx.repo(), &[("a.txt", Some(committed))]);
+    commit_files(&repo.context.repo(), &[("a.txt", Some(committed))]);
     repo.edit_file("b.txt", "edited");
 }

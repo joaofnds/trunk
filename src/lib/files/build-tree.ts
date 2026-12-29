@@ -230,10 +230,10 @@ function hitsAlong(chain: readonly GrowingDirectory[]): number[] {
 
 const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });
 
-function directoriesFirstByName(a: TreeNode, b: TreeNode): number {
-	if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
+function directoriesFirstByName(one: TreeNode, other: TreeNode): number {
+	if (one.type !== other.type) return one.type === "directory" ? -1 : 1;
 
-	return fileNameOrder.compare(a.name, b.name);
+	return fileNameOrder.compare(one.name, other.name);
 }
 
 export function filesIn(nodes: readonly TreeNode[]): FilteredFile[] {

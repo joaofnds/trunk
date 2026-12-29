@@ -1,7 +1,7 @@
 import { THUMB_CLASS } from "../../../lib/scroll/scrollbar-thumb.js";
 
-export function thumbFor(el: HTMLElement): HTMLDivElement | null {
-	const rect = el.getBoundingClientRect();
+export function thumbFor(element: HTMLElement): HTMLDivElement | null {
+	const rect = element.getBoundingClientRect();
 	const expectedRight = `${window.innerWidth - rect.right + 3}px`;
 
 	return (
@@ -11,8 +11,8 @@ export function thumbFor(el: HTMLElement): HTMLDivElement | null {
 	);
 }
 
-export function sidewaysThumbFor(el: HTMLElement): HTMLDivElement | null {
-	const rect = el.getBoundingClientRect();
+export function sidewaysThumbFor(element: HTMLElement): HTMLDivElement | null {
+	const rect = element.getBoundingClientRect();
 	const expectedBottom = `${window.innerHeight - rect.bottom + 3}px`;
 
 	return (
@@ -38,10 +38,10 @@ export function releasePointer() {
 	window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
 }
 
-export function pointerEnter(el: HTMLElement) {
-	el.dispatchEvent(new MouseEvent("pointerenter"));
+export function pointerEnter(element: HTMLElement) {
+	element.dispatchEvent(new MouseEvent("pointerenter"));
 }
 
-export function pointerLeave(el: HTMLElement) {
-	el.dispatchEvent(new MouseEvent("pointerleave"));
+export function pointerLeave(element: HTMLElement) {
+	element.dispatchEvent(new MouseEvent("pointerleave"));
 }

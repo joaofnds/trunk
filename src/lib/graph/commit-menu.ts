@@ -132,8 +132,8 @@ function reviewGroup(
 			safeInvoke(member ? "remove_review_commit" : "add_review_commit", {
 				path,
 				oid,
-			}).catch((e: unknown) =>
-				reportErrorToast(e, "Could not update the review"),
+			}).catch((error: unknown) =>
+				reportErrorToast(error, "Could not update the review"),
 			),
 	};
 	const baseOid = rangeBase.oid;
@@ -151,8 +151,8 @@ function reviewGroup(
 			action: async () => {
 				try {
 					await safeInvoke("seed_review_range", { path, baseOid, tipOid: oid });
-				} catch (e) {
-					reportErrorToast(e, "Could not add the range to the review");
+				} catch (error) {
+					reportErrorToast(error, "Could not add the range to the review");
 				} finally {
 					rangeBase.set(null);
 				}

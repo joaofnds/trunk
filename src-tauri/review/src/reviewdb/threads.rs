@@ -57,19 +57,19 @@ const SELECT: &str = "
 ///
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
 pub fn insert(
-    conn: &Connection,
+    connection: &Connection,
     review_id: &ReviewId,
     new: NewThread,
     now: i64,
 ) -> Result<ThreadId, TrunkError> {
-    let pending = new.delivery == Delivery::Hold || reviews::holds_batch(conn, review_id)?;
-    let id = ThreadId::mint(conn)?;
+    let pending = new.delivery == Delivery::Hold || reviews::holds_batch(connection, review_id)?;
+    let id = ThreadId::mint(connection)?;
     let cols = Columns::of(&new.target);
     let pin = new.target.content_pin();
     let whole_file = new.target.is_whole_file();
     let excerpt = if whole_file { None } else { new.cached_excerpt };
 
-    conn.run(
+    connection.run(
         &format!(
             "INSERT INTO threads (id, review_id, body, channel, state, stale, excerpt,
                                   {}, pin_block, pin_ordinal, resolved_start_line,
@@ -108,7 +108,7 @@ pub fn insert(
 /// Returns the `SQLite` error when the query fails or a row's state or channel is not
 /// one this build knows.
 pub fn list_for_review(
-    conn: &Connection,
+    connection: &Connection,
     review_id: &ReviewId,
     reader: Channel,
 ) -> Result<Vec<Thread>, TrunkError> {
@@ -120,26 +120,26 @@ pub fn list_for_review(
     // sort by a coin flip, and stay that way.
     let sql = format!("{SELECT} WHERE review_id = ?1 {visible} ORDER BY created_at, rowid");
 
-    conn.all(&sql, [review_id], read_thread)
+    connection.all(&sql, [review_id], read_thread)
 }
 
 /// # Errors
 ///
 /// Returns whatever reading the threads or their replies returns.
 pub fn list_with_replies(
-    conn: &Connection,
+    connection: &Connection,
     review_id: &ReviewId,
     reader: Channel,
 ) -> Result<Vec<(Thread, Vec<Reply>)>, TrunkError> {
-    let threads = list_for_review(conn, review_id, reader)?;
+    let threads = list_for_review(connection, review_id, reader)?;
     let thread_ids: Vec<ThreadId> = threads.iter().map(|t| t.id.clone()).collect();
-    let mut replies_by_thread = replies::list_for_threads(conn, &thread_ids, reader)?;
+    let mut replies_by_thread = replies::list_for_threads(connection, &thread_ids, reader)?;
 
     Ok(threads
         .into_iter()
-        .map(|t| {
-            let replies = replies_by_thread.remove(&t.id).unwrap_or_default();
-            (t, replies)
+        .map(|thread| {
+            let replies = replies_by_thread.remove(&thread.id).unwrap_or_default();
+            (thread, replies)
         })
         .collect())
 }
@@ -173,10 +173,10 @@ fn read_thread(row: &rusqlite::Row<'_>) -> rusqlite::Result<Thread> {
 /// Scoped by repo because one database holds every repo: without the `repo_path` clause
 /// another repo's thread would keep this repo's pin alive on an oid collision.
 pub(crate) fn anchored_oids(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
 ) -> Result<HashSet<CommitId>, TrunkError> {
-    let oids = conn.all(
+    let oids = connection.all(
         "SELECT DISTINCT commit_oid FROM threads
              WHERE commit_oid IS NOT NULL
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
@@ -193,13 +193,13 @@ pub(crate) fn anchored_oids(
 /// `not_editable` when the thread is agent-authored, and the `SQLite` error
 /// when a query or the write fails.
 pub fn edit(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ThreadId,
     text: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let channel: Option<Channel> = conn.first(
+    let channel: Option<Channel> = connection.first(
         "SELECT channel FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
@@ -212,7 +212,7 @@ pub fn edit(
 
     channel.require_editable()?;
 
-    conn.run(
+    connection.run(
         "UPDATE threads SET body = ?2, updated_at = ?3 WHERE id = ?1",
         rusqlite::params![id, text, now],
     )?;
@@ -223,8 +223,8 @@ pub fn edit(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &ThreadId) -> Result<(), TrunkError> {
-    conn.run(
+pub fn delete(connection: &Connection, repo_path: &Path, id: &ThreadId) -> Result<(), TrunkError> {
+    connection.run(
         "DELETE FROM threads WHERE id = ?1
          AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],

@@ -10,13 +10,13 @@ pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), Tru
         .ok_or_else(|| TrunkError::new(Code::BadPath, "target path has no parent dir"))?;
     fs::create_dir_all(dir)?;
 
-    let tmp_path = final_path.with_extension("json.tmp");
+    let temporary_path = final_path.with_extension("json.tmp");
     {
-        let mut f = File::create(&tmp_path)?;
-        f.write_all(json.as_bytes())?;
-        f.sync_all()?;
+        let mut file = File::create(&temporary_path)?;
+        file.write_all(json.as_bytes())?;
+        file.sync_all()?;
     }
-    fs::rename(&tmp_path, final_path)?;
+    fs::rename(&temporary_path, final_path)?;
 
     Ok(())
 }
@@ -24,10 +24,10 @@ pub(crate) fn atomic_write_json(final_path: &Path, json: &str) -> Result<(), Tru
 /// No sidecar is ever deleted.
 pub(crate) fn quarantine_corrupt(final_path: &Path) -> Result<(), TrunkError> {
     let mut corrupt = final_path.with_extension("json.corrupt");
-    let mut n = 2;
+    let mut attempt = 2;
     while corrupt.exists() {
-        corrupt = final_path.with_extension(format!("json.corrupt-{n}"));
-        n += 1;
+        corrupt = final_path.with_extension(format!("json.corrupt-{attempt}"));
+        attempt += 1;
     }
 
     Ok(fs::rename(final_path, corrupt)?)

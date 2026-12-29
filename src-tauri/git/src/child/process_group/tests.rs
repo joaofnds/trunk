@@ -7,12 +7,12 @@ use crate::test_repo::{by, commit_beside};
 
 #[test]
 fn a_stopped_git_removes_the_lock_files_it_holds() {
-    let temp = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init_bare(temp.path()).unwrap();
+    let temporary = tempfile::tempdir().unwrap();
+    let repo = git2::Repository::init_bare(temporary.path()).unwrap();
     let oid = commit_beside(&repo, &[], &[], &by("Mia", 100), "Initial");
     let mut child = Command::new("git")
         .args(["update-ref", "--stdin"])
-        .current_dir(temp.path())
+        .current_dir(temporary.path())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

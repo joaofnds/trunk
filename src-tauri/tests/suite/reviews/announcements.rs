@@ -5,8 +5,8 @@ use crate::reviews::fixtures::stored::Stored;
 
 #[test]
 fn a_new_comment_is_announced() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
 
     review.comment();
 
@@ -15,8 +15,8 @@ fn a_new_comment_is_announced() {
 
 #[test]
 fn a_new_reply_is_announced() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
     let thread = review.comment();
     review.forget_announcements();
 
@@ -27,8 +27,8 @@ fn a_new_reply_is_announced() {
 
 #[test]
 fn a_reply_seen_for_the_first_time_is_announced() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
     let reply = review.comment_an_agent_answers();
     review.forget_announcements();
 
@@ -42,8 +42,8 @@ mod when_a_reply_was_already_seen {
 
     #[test]
     fn marking_it_again_announces_nothing() {
-        let ctx = TestContext::new_empty();
-        let review = ctx.review();
+        let context = TestContext::new_empty();
+        let review = context.review();
         let replies = [review.comment_an_agent_answers()];
         review.mark_replies_seen(&replies).unwrap();
         review.forget_announcements();
@@ -56,7 +56,7 @@ mod when_a_reply_was_already_seen {
     #[test]
     fn marking_it_again_leaves_the_store_revision_other_windows_poll() {
         let repo = Stored::over(TestContext::new_empty());
-        let review = repo.ctx.review();
+        let review = repo.context.review();
         let replies = [review.comment_an_agent_answers()];
         review.mark_replies_seen(&replies).unwrap();
         let before = repo.store.read(reviewdb::revision).unwrap();

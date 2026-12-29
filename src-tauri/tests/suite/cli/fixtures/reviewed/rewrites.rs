@@ -7,13 +7,13 @@ use crate::cli::fixtures::reviewed::Reviewed;
 
 impl Reviewed {
     pub(crate) fn comment_on_the_fourth_line_of_head(&self) -> ThreadId {
-        let head = self.ctx.id_of("HEAD");
+        let head = self.context.id_of("HEAD");
 
         self.comment(Comment::saying("why four?").on_lines_in(head, "a.txt", 4..=4))
     }
 
     pub(crate) fn follow_rewritten_commits(&self) {
-        let repo = self.ctx.repo();
+        let repo = self.context.repo();
         let graph = graph::capture(&repo).unwrap();
 
         follow_while(

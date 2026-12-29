@@ -103,7 +103,7 @@ export function findTarget(): Searchable | null {
 		max={detailPane.max}
 		onstep={(delta) => detailPane.step(delta)}
 		ontoggle={() => detailPane.toggle()}
-		onmousedown={(e) => detailPane.startResize(e)}
+		onmousedown={(event) => detailPane.startResize(event)}
 	/>
 	<div
 		class="flex shrink-0 flex-col overflow-hidden"

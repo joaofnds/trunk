@@ -42,10 +42,11 @@ fn ref_label_color_index() {
         .collect();
     let rows: Vec<(&str, usize)> = commits
         .iter()
-        .flat_map(|c| {
-            c.refs
+        .flat_map(|commit| {
+            commit
+                .refs
                 .iter()
-                .map(|r| (r.short_name.as_str(), c.color_index))
+                .map(|r| (r.short_name.as_str(), commit.color_index))
         })
         .collect();
     assert_ne!(labels, []);

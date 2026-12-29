@@ -22,7 +22,7 @@ interface Props {
 	behind: number;
 	onclick: () => void;
 	ondblclick: (() => void) | undefined;
-	oncontextmenu: (e: MouseEvent) => void;
+	oncontextmenu: (event: MouseEvent) => void;
 	hidden: boolean;
 	ontogglevisibility: (() => void) | undefined;
 }
@@ -51,9 +51,9 @@ function rowTone(): RowTone {
 
 const tone = $derived(rowTone());
 
-function openMenu(e: MouseEvent) {
-	e.preventDefault();
-	oncontextmenu(e);
+function openMenu(event: MouseEvent) {
+	event.preventDefault();
+	oncontextmenu(event);
 }
 </script>
 

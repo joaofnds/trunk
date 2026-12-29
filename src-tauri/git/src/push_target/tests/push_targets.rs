@@ -11,8 +11,8 @@ pub(super) fn on_main() -> TestRepository {
         .build()
 }
 
-pub(super) fn read(ctx: &TestRepository) -> PushTarget {
-    PushTarget::read(&ctx.repo(), on_path).unwrap()
+pub(super) fn read(context: &TestRepository) -> PushTarget {
+    PushTarget::read(&context.repo(), on_path).unwrap()
 }
 
 pub(super) fn target(remote: &str, branch: &str) -> PushTarget {

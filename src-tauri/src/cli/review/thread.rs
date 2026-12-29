@@ -19,22 +19,25 @@ pub(super) fn thread(
     format: Format,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let text = store.read(|conn| {
-        let thread = visible::thread(conn, canonical, id)?;
-        let replies =
-            replies::list_for_threads(conn, std::slice::from_ref(&thread.id), Channel::Agent)?
-                .remove(&thread.id)
-                .unwrap_or_default();
+    let text = store.read(|connection| {
+        let thread = visible::thread(connection, canonical, id)?;
+        let replies = replies::list_for_threads(
+            connection,
+            std::slice::from_ref(&thread.id),
+            Channel::Agent,
+        )?
+        .remove(&thread.id)
+        .unwrap_or_default();
 
         match format {
             Format::Text => {
                 let review = thread.review_id.clone();
                 let state = thread.state;
-                let section = doc::render_thread_doc(conn, canonical, thread, replies)?;
+                let section = doc::render_thread_doc(connection, canonical, thread, replies)?;
                 Ok(with_trailer(&section, &review, state))
             }
             Format::Json => {
-                let last_action = threads::last_action(conn, &thread.id)?;
+                let last_action = threads::last_action(connection, &thread.id)?;
                 json::line(&ThreadChain::of(&thread, &replies, last_action))
             }
         }

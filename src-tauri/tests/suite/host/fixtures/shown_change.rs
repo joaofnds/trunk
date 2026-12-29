@@ -9,26 +9,31 @@ use crate::common::context::TestContext;
 const FILE: &str = "a.txt";
 
 pub(crate) struct ShownChange {
-    ctx: TestContext,
+    context: TestContext,
     host: Headless,
 }
 
 impl ShownChange {
     pub(crate) fn unstaged() -> Self {
-        let ctx = TestContext::builder()
+        let context = TestContext::builder()
             .with_file(FILE, "one\n")
             .with_commit("Initial commit")
             .build();
-        ctx.write(FILE, "one\ntwo\nthree\n");
+        context.write(FILE, "one\ntwo\nthree\n");
         let host = boot(WatcherState::disabled());
-        invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+        invoke(
+            host.caller(),
+            "open_repo",
+            json!({ "path": context.path() }),
+        )
+        .unwrap();
 
-        Self { ctx, host }
+        Self { context, host }
     }
 
     pub(crate) fn staged() -> Self {
         let change = Self::unstaged();
-        change.ctx.stage_file(FILE).unwrap();
+        change.context.stage_file(FILE).unwrap();
 
         change
     }
@@ -49,18 +54,18 @@ impl ShownChange {
     }
 
     pub(crate) fn staged_content(&self) -> String {
-        self.ctx.staged_content(FILE)
+        self.context.staged_content(FILE)
     }
 
     pub(crate) fn content(&self) -> String {
-        std::fs::read_to_string(self.ctx.repo_path().join(FILE)).unwrap()
+        std::fs::read_to_string(self.context.repo_path().join(FILE)).unwrap()
     }
 
     /// The view shows no context, so an action that leaves its options out looks for
     /// another hunk and finds none.
     fn call(&self, command: &str, args: Value) -> Value {
         let mut args = args;
-        args["path"] = json!(self.ctx.path());
+        args["path"] = json!(self.context.path());
         args["filePath"] = json!(FILE);
         args["options"] = json!({ "contextLines": 0 });
 

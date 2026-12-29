@@ -6,7 +6,7 @@ use std::path::Path;
 use super::{Repo, Signature};
 
 impl Repo {
-    pub fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) -> Oid {
+    pub fn merge(&mut self, signature: Signature, message: &str, heads: &[&str]) -> Oid {
         let ours = self.head_commit().expect("a merge needs a HEAD commit");
         let theirs: Vec<Commit> = heads.iter().map(|head| self.resolve(head)).collect();
         let mut tree = ours.tree().expect("read the HEAD tree");
@@ -40,14 +40,14 @@ impl Repo {
         }
         let mut parents = vec![&ours];
         parents.extend(theirs.iter());
-        let signature = sig.to_git2();
+        let signature = signature.to_git2();
         let merge = self
             .repo
             .commit(
                 Some("HEAD"),
                 &signature,
                 &signature,
-                &format!("{msg}\n"),
+                &format!("{message}\n"),
                 &tree,
                 &parents,
             )
@@ -92,10 +92,10 @@ impl Repo {
     /// Returns [`MergeDidNotConflict`] when the merge went through.
     pub fn merge_stopped(
         &mut self,
-        msg: Option<&str>,
+        message: Option<&str>,
         branch: &str,
     ) -> Result<(), MergeDidNotConflict> {
-        if msg.is_none() {
+        if message.is_none() {
             self.refuse_unspelled_merge_subject(branch);
         }
         let conflicted = self.start_merge(branch);
@@ -105,13 +105,13 @@ impl Repo {
             });
         }
 
-        let subject = msg.map_or_else(|| format!("Merge branch '{branch}'"), str::to_owned);
+        let subject = message.map_or_else(|| format!("Merge branch '{branch}'"), str::to_owned);
         std::fs::write(
             self.repo.path().join("MERGE_MSG"),
-            merge_msg(&subject, &conflicted),
+            merge_message(&subject, &conflicted),
         )
         .expect("write MERGE_MSG");
-        let mode = if msg.is_some() { "no-ff" } else { "" };
+        let mode = if message.is_some() { "no-ff" } else { "" };
         std::fs::write(self.repo.path().join("MERGE_MODE"), mode).expect("write MERGE_MODE");
 
         Ok(())
@@ -199,22 +199,22 @@ impl Repo {
     /// `git checkout -m -- <rel>; git add -- <rel>; git reset -- <rel>` under
     /// `merge.conflictstyle diff3`: the file is rewritten with diff3 markers,
     /// staged, then unstaged, so git calls it resolved while it still holds the markers.
-    pub fn recheckout_diff3(&mut self, rel: &str) {
+    pub fn recheckout_diff3(&mut self, path: &str) {
         let mut checkout = CheckoutBuilder::new();
         checkout
             .force()
             .conflict_style_diff3(true)
             .ancestor_label("base")
-            .path(rel);
+            .path(path);
         self.repo
             .checkout_index(None, Some(&mut checkout))
             .expect("re-check out the conflicted file");
         let mut index = self.index();
-        index.add_path(Path::new(rel)).expect("stage the file");
+        index.add_path(Path::new(path)).expect("stage the file");
         index.write().expect("write the index");
         let head = self.head_commit().expect("a merge in progress has a HEAD");
         self.repo
-            .reset_default(Some(head.as_object()), std::iter::once(rel))
+            .reset_default(Some(head.as_object()), std::iter::once(path))
             .expect("unstage the file again");
     }
 }
@@ -236,7 +236,7 @@ impl std::fmt::Display for MergeDidNotConflict {
 
 impl std::error::Error for MergeDidNotConflict {}
 
-fn merge_msg(subject: &str, conflicted: &[String]) -> String {
+fn merge_message(subject: &str, conflicted: &[String]) -> String {
     let mut message = format!("{subject}\n\n# Conflicts:\n");
     for path in conflicted {
         writeln!(message, "#\t{path}").expect("writing to a String cannot fail");

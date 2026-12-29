@@ -20,14 +20,14 @@ export const MERGE_SIDE_NAME = {
 
 export interface SideLine extends SourceLine {
 	readonly text: string;
-	readonly lineNum: number;
+	readonly lineNumber: number;
 	readonly key: string;
 }
 
 export type MergeSideRow = {
-	readonly regionIdx: number;
+	readonly regionIndex: number;
 	readonly slot: number;
-	readonly conflictNum: number;
+	readonly conflictNumber: number;
 	readonly ours?: SideLine | undefined;
 	readonly theirs?: SideLine | undefined;
 	readonly height: number;
@@ -70,8 +70,8 @@ interface Fold {
 }
 
 interface RegionPlace {
-	readonly regionIdx: number;
-	readonly conflictNum: number;
+	readonly regionIndex: number;
+	readonly conflictNumber: number;
 	readonly firstLine: Readonly<Record<MergeSide, number>>;
 }
 
@@ -85,20 +85,24 @@ export function buildMergeSideRows(
 	const gaps = new Map<number, SideGap>();
 	const regionRows = [0];
 	let firstLine = { ours: 1, theirs: 1 };
-	let conflictNum = 0;
+	let conflictNumber = 0;
 
-	for (const [regionIdx, region] of regions.entries()) {
+	for (const [regionIndex, region] of regions.entries()) {
 		const conflict = region.type === "conflict";
-		if (conflict) conflictNum++;
-		const place = { regionIdx, conflictNum, firstLine };
+		if (conflict) conflictNumber++;
+		const place = {
+			regionIndex,
+			conflictNumber,
+			firstLine,
+		};
 		const drawn = new RegionRows(region, place, view);
-		const fold = foldOf(regions, view, { regionIdx, slots: drawn.slots });
+		const fold = foldOf(regions, view, { regionIndex, slots: drawn.slots });
 
 		if (conflict) {
 			append(rows, drawn.conflict());
 		} else if (fold) {
 			const { head, tail } = fold;
-			gaps.set(regionIdx, { row: rows.length + head, head, tail });
+			gaps.set(regionIndex, { row: rows.length + head, head, tail });
 			append(rows, drawn.folded(fold));
 		} else {
 			append(rows, drawn.whole());
@@ -120,14 +124,17 @@ export function buildMergeSideRows(
 function foldOf(
 	regions: readonly MergeRegion[],
 	{ context, expanded }: SideRowsView,
-	{ regionIdx, slots }: { readonly regionIdx: number; readonly slots: number },
+	{
+		regionIndex,
+		slots,
+	}: { readonly regionIndex: number; readonly slots: number },
 ): Fold | undefined {
-	if (context === null || expanded.has(regionIdx)) return undefined;
+	if (context === null || expanded.has(regionIndex)) return undefined;
 
 	const besideConflict = (neighbour: number) =>
 		regions[neighbour]?.type === "conflict";
-	const head = besideConflict(regionIdx - 1) ? context : 0;
-	const tail = besideConflict(regionIdx + 1) ? context : 0;
+	const head = besideConflict(regionIndex - 1) ? context : 0;
+	const tail = besideConflict(regionIndex + 1) ? context : 0;
 	const hidden = slots - head - tail;
 
 	return hidden > 1 ? { head, tail, hidden } : undefined;
@@ -163,7 +170,7 @@ class RegionRows {
 			ours: linesOf(region, "ours"),
 			theirs: linesOf(region, "theirs"),
 		};
-		this.#pairs = pairsOf(region, view.partners?.[place.regionIdx]);
+		this.#pairs = pairsOf(region, view.partners?.[place.regionIndex]);
 	}
 
 	get slots(): number {
@@ -171,12 +178,12 @@ class RegionRows {
 	}
 
 	*conflict(): Generator<MergeSideRow> {
-		const { regionIdx, conflictNum } = this.place;
+		const { regionIndex, conflictNumber } = this.place;
 		yield {
 			type: "conflict-header",
-			regionIdx,
+			regionIndex,
 			slot: -1,
-			conflictNum,
+			conflictNumber,
 			height: CONFLICT_HEADER_HEIGHT,
 		};
 		yield* this.#between("conflict-line", 0, this.slots);
@@ -201,16 +208,16 @@ class RegionRows {
 	}
 
 	#gap({ head, tail, hidden }: Fold): MergeSideRow {
-		const { regionIdx, conflictNum } = this.place;
+		const { regionIndex, conflictNumber } = this.place;
 		const folded = this.#pairs.slice(head, this.slots - tail);
 		const linesIn = (side: MergeSide, at: 0 | 1) =>
 			folded.filter((pair) => this.#lines[side][pair[at]] !== undefined).length;
 
 		return {
 			type: "gap",
-			regionIdx,
+			regionIndex,
 			slot: head,
-			conflictNum,
+			conflictNumber,
 			hidden,
 			hiddenBySide: { ours: linesIn("ours", 0), theirs: linesIn("theirs", 1) },
 			height: BAR_HEIGHT,
@@ -218,25 +225,25 @@ class RegionRows {
 	}
 
 	#row(type: "context" | "conflict-line", slot: number): MergeSideRow {
-		const { regionIdx, conflictNum } = this.place;
+		const { regionIndex, conflictNumber } = this.place;
 		const pair = itemAt(this.#pairs, slot);
 		const ours = this.#line("ours", pair[0]);
 		const theirs = this.#line("theirs", pair[1]);
 		const height = Math.max(this.#heightOf(ours), this.#heightOf(theirs));
 
-		return { type, regionIdx, slot, conflictNum, ours, theirs, height };
+		return { type, regionIndex, slot, conflictNumber, ours, theirs, height };
 	}
 
 	#line(side: MergeSide, index: number): SideLine | undefined {
 		const text = this.#lines[side][index];
 		if (text === undefined) return undefined;
 
-		const line = { side, region: this.place.regionIdx, index };
+		const line = { side, region: this.place.regionIndex, index };
 
 		return {
 			...line,
 			text,
-			lineNum: this.place.firstLine[side] + index,
+			lineNumber: this.place.firstLine[side] + index,
 			key: sourceLineKey(line),
 		};
 	}

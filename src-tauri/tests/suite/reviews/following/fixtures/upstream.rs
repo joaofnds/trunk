@@ -26,14 +26,14 @@ impl Stored {
     }
 
     pub(crate) fn pull_with_rebase(&self) {
-        git(self.ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
+        git(self.context.repo_path(), &["pull", "--rebase", "--quiet"]);
     }
 
     /// Comments on the local commit and pulls with rebase in a terminal, returning
     /// the commit that left the graph. The comment gives the next publication's
     /// follow a thread to move, so the follow a test waits out has real work.
     pub(crate) fn pull_with_rebase_after_a_comment(&self) -> CommitId {
-        let written_on = self.ctx.id_of("HEAD");
+        let written_on = self.context.id_of("HEAD");
         self.comment_on_the_fourth_line(written_on);
         self.pull_with_rebase();
 

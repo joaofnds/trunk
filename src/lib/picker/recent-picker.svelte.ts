@@ -25,10 +25,10 @@ import {
 	viewLabels,
 } from "./recent-picker-items.js";
 import {
-	clampHighlightedIdx,
+	clampHighlightedIndex,
 	completesTo,
 	folderShortcuts,
-	nextHighlightedIdx,
+	nextHighlightedIndex,
 	type PickerAction,
 } from "./recent-picker-keys.js";
 import { getRecentRepos, type RecentRepo } from "./recent-repos.js";
@@ -95,7 +95,7 @@ export class RecentPicker {
 			this.#lastDrawn = { items: this.items, highlighted: this.highlighted };
 		});
 		$effect(() => {
-			this.search.marked = clampHighlightedIdx(this.search.marked, {
+			this.search.marked = clampHighlightedIndex(this.search.marked, {
 				length: this.choices.length,
 			});
 		});
@@ -203,9 +203,9 @@ export class RecentPicker {
 	async #readRecents(): Promise<void> {
 		try {
 			this.#recents = await shownRecents();
-		} catch (e) {
+		} catch (error) {
 			this.#recents = [];
-			reportErrorToast(e, "Could not load the recent repositories");
+			reportErrorToast(error, "Could not load the recent repositories");
 		}
 
 		await tick();
@@ -309,7 +309,7 @@ export class RecentPicker {
 	}
 
 	#moveHighlight(direction: "up" | "down"): void {
-		this.search.marked = nextHighlightedIdx(direction, {
+		this.search.marked = nextHighlightedIndex(direction, {
 			current: this.search.marked,
 			length: this.choices.length,
 		});

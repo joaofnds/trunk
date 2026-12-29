@@ -14,7 +14,7 @@ pub(super) fn show(
     environment: &Environment,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let review = store.read(|conn| visible::review(conn, canonical, id))?;
+    let review = store.read(|connection| visible::review(connection, canonical, id))?;
 
     // Discovery refuses a bare repository, so the path the store keys by is
     // always a working directory with its repository beside it.

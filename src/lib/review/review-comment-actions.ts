@@ -22,8 +22,8 @@ async function reportRefusal(
 	try {
 		await action();
 		return true;
-	} catch (e) {
-		reportErrorToast(e, fallback);
+	} catch (error) {
+		reportErrorToast(error, fallback);
 		return false;
 	}
 }

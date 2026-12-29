@@ -23,10 +23,10 @@ function ms(value: number): string {
 	return value.toFixed(1);
 }
 
-function describe(attrs: PerfSample["attrs"]): string {
-	if (!attrs) return "";
+function describe(attributes: PerfSample["attributes"]): string {
+	if (!attributes) return "";
 
-	return Object.entries(attrs)
+	return Object.entries(attributes)
 		.map(([key, value]) => `${key}=${value}`)
 		.join(" ");
 }
@@ -116,7 +116,7 @@ if (over !== null) {
 				sample.kind,
 				ms(sample.ms),
 				new Date(sample.at).toISOString().slice(11, 23),
-				describe(sample.attrs),
+				describe(sample.attributes),
 			]),
 		]),
 	);

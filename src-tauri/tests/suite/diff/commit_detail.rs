@@ -10,11 +10,11 @@ use two_people::commit_written_and_committed_by_two;
 
 #[test]
 fn a_commits_detail_tells_who_wrote_it_and_who_committed_it() {
-    let ctx = one_commit();
-    let parent = head_oid(&ctx);
-    let oid = commit_written_and_committed_by_two(&ctx, "Fix the parser\n\nIt dropped rows.\n");
+    let context = one_commit();
+    let parent = head_oid(&context);
+    let oid = commit_written_and_committed_by_two(&context, "Fix the parser\n\nIt dropped rows.\n");
 
-    let detail = ctx.get_commit_detail(&oid.to_string()).unwrap();
+    let detail = context.get_commit_detail(&oid.to_string()).unwrap();
 
     assert_eq!(
         detail,
@@ -39,41 +39,41 @@ fn a_commits_detail_tells_who_wrote_it_and_who_committed_it() {
 #[test]
 fn a_commits_detail_carries_the_message_as_written() {
     let written = "Fix the parser\nfor empty rows\n\n  It dropped them.\n";
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("README.md", "hello\n")
         .with_commit(written)
         .build();
 
-    let detail = ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
+    let detail = context.get_commit_detail(&head_oid(&context)).unwrap();
 
     assert_eq!(detail.message, written);
 }
 
 #[test]
 fn a_stash_is_told_from_a_commit() {
-    let ctx = one_commit();
-    let stash = stash_a_staged_file(&ctx);
+    let context = one_commit();
+    let stash = stash_a_staged_file(&context);
 
-    let detail = ctx.get_commit_detail(&stash).unwrap();
+    let detail = context.get_commit_detail(&stash).unwrap();
 
     assert!(detail.is_stash);
 }
 
 #[test]
 fn a_commit_a_stash_was_made_on_is_no_stash() {
-    let ctx = one_commit();
-    stash_a_staged_file(&ctx);
+    let context = one_commit();
+    stash_a_staged_file(&context);
 
-    let detail = ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
+    let detail = context.get_commit_detail(&head_oid(&context)).unwrap();
 
     assert!(!detail.is_stash);
 }
 
 #[test]
 fn reading_a_commit_where_nothing_was_stashed_writes_no_stash_log() {
-    let ctx = one_commit();
+    let context = one_commit();
 
-    ctx.get_commit_detail(&head_oid(&ctx)).unwrap();
+    context.get_commit_detail(&head_oid(&context)).unwrap();
 
-    assert!(!ctx.repo().path().join("logs/refs/stash").exists());
+    assert!(!context.repo().path().join("logs/refs/stash").exists());
 }

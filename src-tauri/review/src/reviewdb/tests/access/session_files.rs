@@ -5,7 +5,7 @@ use crate::test_review::ReviewRepo;
 
 pub(super) fn repo_with_a_session() -> ReviewRepo {
     let repo = ReviewRepo::new();
-    let file = repo.ctx.data_dir().join(FILE);
+    let file = repo.context.data_dir().join(FILE);
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(file, SESSION).unwrap();
 

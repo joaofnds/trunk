@@ -13,27 +13,27 @@ use crate::host::fixtures::application::boot;
 /// thing that could have delivered the new row.
 #[test]
 fn create_commit_puts_its_own_commit_in_the_graph_cache() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit_at("First", 1_700_000_000)
         .build();
-    std::fs::write(ctx.repo_path().join("b.txt"), "b").expect("write an untracked file");
+    std::fs::write(context.repo_path().join("b.txt"), "b").expect("write an untracked file");
     let host = boot(WatcherState::disabled());
     let caller = host.caller();
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
-    invoke(caller, "stage_all", json!({ "path": ctx.path() })).expect("stage everything");
+    invoke(caller, "open_repo", json!({ "path": context.path() })).expect("open the repository");
+    invoke(caller, "stage_all", json!({ "path": context.path() })).expect("stage everything");
 
     invoke(
         caller,
         "create_commit",
-        json!({ "path": ctx.path(), "subject": "Add b", "body": null }),
+        json!({ "path": context.path(), "subject": "Add b", "body": null }),
     )
     .expect("commit the staged change");
 
     let graph = invoke(
         caller,
         "get_commit_graph",
-        json!({ "path": ctx.path(), "offset": 0 }),
+        json!({ "path": context.path(), "offset": 0 }),
     )
     .expect("read the graph");
     let summaries: Vec<&str> = graph["commits"]
@@ -47,7 +47,7 @@ fn create_commit_puts_its_own_commit_in_the_graph_cache() {
 
 #[test]
 fn paging_through_a_hidden_branch_tip_returns_null() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("root.txt", "root")
         .with_commit("root")
         .with_branch("topic")
@@ -56,29 +56,32 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
         .with_commit("topic tip")
         .checkout("main")
         .build();
-    let topic = ctx.repo().refname_to_id("refs/heads/topic").unwrap();
-    let root = ctx.repo().refname_to_id("refs/heads/main").unwrap();
+    let topic = context.repo().refname_to_id("refs/heads/topic").unwrap();
+    let root = context.repo().refname_to_id("refs/heads/main").unwrap();
     let host = boot(WatcherState::disabled());
     let (app, caller) = (host.app(), host.caller());
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(caller, "open_repo", json!({ "path": context.path() })).unwrap();
     let filtered = invoke(
         caller,
         "set_ref_visibility",
         json!({
-            "path": ctx.path(),
+            "path": context.path(),
             "visibility": { "hiddenRefs": ["refs/heads/topic"] },
             "loaded": 200
         }),
     )
     .unwrap();
-    let capture = app.state::<PublishedGraphs>().snapshot(ctx.path()).unwrap();
+    let capture = app
+        .state::<PublishedGraphs>()
+        .snapshot(context.path())
+        .unwrap();
     assert!(capture.captured_commits().contains_key(&topic));
 
     let targeted = invoke(
         caller,
         "get_commit_graph",
         json!({
-            "path": ctx.path(),
+            "path": context.path(),
             "offset": 0,
             "through": topic.to_string(),
             "revision": filtered["revision"]
@@ -87,7 +90,7 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
     let ordinary = invoke(
         caller,
         "get_commit_graph",
-        json!({ "path": ctx.path(), "offset": 0, "revision": filtered["revision"] }),
+        json!({ "path": context.path(), "offset": 0, "revision": filtered["revision"] }),
     );
 
     assert_eq!(targeted, Ok(Value::Null));
@@ -100,7 +103,7 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
 
 #[test]
 fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "one")
         .with_commit("root")
         .with_branch("topic")
@@ -111,18 +114,18 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
         .build();
     let host = boot(WatcherState::disabled());
     let caller = host.caller();
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(caller, "open_repo", json!({ "path": context.path() })).unwrap();
     let shown = invoke(
         caller,
         "get_commit_graph",
-        json!({ "path": ctx.path(), "offset": 0 }),
+        json!({ "path": context.path(), "offset": 0 }),
     )
     .unwrap();
     let search = |revision: &Value| {
         invoke(
             caller,
             "search_commits",
-            json!({ "path": ctx.path(), "query": "exclusive", "revision": revision }),
+            json!({ "path": context.path(), "query": "exclusive", "revision": revision }),
         )
     };
     assert_eq!(
@@ -138,7 +141,7 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
         caller,
         "set_ref_visibility",
         json!({
-            "path": ctx.path(),
+            "path": context.path(),
             "visibility": { "hiddenRefs": ["refs/heads/topic"] },
             "loaded": 200
         }),

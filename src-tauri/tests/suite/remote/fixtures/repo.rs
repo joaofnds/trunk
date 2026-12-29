@@ -13,8 +13,9 @@ pub(crate) fn repo_with_release_branch() -> TestContext {
         .build()
 }
 
-pub(crate) fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
-    ctx.repo()
+pub(crate) fn local_tip(context: &TestContext, branch: &str) -> git2::Oid {
+    context
+        .repo()
         .find_branch(branch, git2::BranchType::Local)
         .unwrap()
         .get()
@@ -22,8 +23,8 @@ pub(crate) fn local_tip(ctx: &TestContext, branch: &str) -> git2::Oid {
         .unwrap()
 }
 
-pub(crate) fn damage_ref(ctx: &TestContext, name: &str) {
-    let file = ctx.repo_path().join(".git").join(name);
+pub(crate) fn damage_ref(context: &TestContext, name: &str) {
+    let file = context.repo_path().join(".git").join(name);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(file, "damaged\n").unwrap();
 }
@@ -43,6 +44,6 @@ pub(crate) fn repo_without_a_remote() -> TestContext {
         .build()
 }
 
-pub(crate) fn read(ctx: &TestContext, file: &str) -> String {
-    std::fs::read_to_string(ctx.repo_path().join(file)).unwrap()
+pub(crate) fn read(context: &TestContext, file: &str) -> String {
+    std::fs::read_to_string(context.repo_path().join(file)).unwrap()
 }

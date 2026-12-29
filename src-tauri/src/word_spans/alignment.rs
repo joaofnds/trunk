@@ -26,16 +26,16 @@ fn align_in_one_scan(
     deadline: &WordDiffDeadline,
 ) -> Vec<(usize, usize)> {
     let mut pairs = Vec::new();
-    let (mut i, mut j) = (0, 0);
-    while i < old.len() && j < new.len() && !deadline.is_past() {
-        if Words::of(old[i]).similarity(&Words::of(new[j])) > 0 {
-            pairs.push((i, j));
-            i += 1;
-            j += 1;
+    let (mut old_index, mut new_index) = (0, 0);
+    while old_index < old.len() && new_index < new.len() && !deadline.is_past() {
+        if Words::of(old[old_index]).similarity(&Words::of(new[new_index])) > 0 {
+            pairs.push((old_index, new_index));
+            old_index += 1;
+            new_index += 1;
         } else {
-            let order = (old.len() - i).cmp(&(new.len() - j));
-            i += usize::from(!order.is_lt());
-            j += usize::from(!order.is_gt());
+            let order = (old.len() - old_index).cmp(&(new.len() - new_index));
+            old_index += usize::from(!order.is_lt());
+            new_index += usize::from(!order.is_gt());
         }
     }
 
@@ -47,30 +47,30 @@ fn align_by_score(old: &[&str], new: &[&str], deadline: &WordDiffDeadline) -> Ve
     let after: Vec<Words<'_>> = new.iter().map(|line| Words::of(line)).collect();
     let width = new.len() + 1;
     let mut scores = vec![0; (old.len() + 1) * width];
-    for (i, left) in before.iter().enumerate().rev() {
+    for (old_index, left) in before.iter().enumerate().rev() {
         if deadline.is_past() {
             return Vec::new();
         }
 
-        for (j, right) in after.iter().enumerate().rev() {
-            let at = i * width + j;
+        for (new_index, right) in after.iter().enumerate().rev() {
+            let at = old_index * width + new_index;
             let matched = left.similarity(right) + scores[at + width + 1];
             scores[at] = matched.max(scores[at + width]).max(scores[at + 1]);
         }
     }
 
     let mut pairs = Vec::new();
-    let (mut i, mut j) = (0, 0);
-    while i < old.len() && j < new.len() {
-        let at = i * width + j;
+    let (mut old_index, mut new_index) = (0, 0);
+    while old_index < old.len() && new_index < new.len() {
+        let at = old_index * width + new_index;
         if scores[at] == scores[at + width] {
-            i += 1;
+            old_index += 1;
         } else if scores[at] == scores[at + 1] {
-            j += 1;
+            new_index += 1;
         } else {
-            pairs.push((i, j));
-            i += 1;
-            j += 1;
+            pairs.push((old_index, new_index));
+            old_index += 1;
+            new_index += 1;
         }
     }
 

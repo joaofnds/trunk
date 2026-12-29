@@ -10,10 +10,10 @@ interface ParsedSummary {
 const CONVENTIONAL = /^(\w+)(\([^)]+\))?(!?):\s*(.*)$/;
 
 export function parseSummary(summary: string): ParsedSummary {
-	const m = summary.match(CONVENTIONAL);
-	if (!m) return { prefix: null, scope: null, bang: null, rest: summary };
+	const match = summary.match(CONVENTIONAL);
+	if (!match) return { prefix: null, scope: null, bang: null, rest: summary };
 
-	const [, prefix = "", scope = "", bang = "", rest = ""] = m;
+	const [, prefix = "", scope = "", bang = "", rest = ""] = match;
 
 	return { prefix, scope, bang, rest };
 }

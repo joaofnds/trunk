@@ -51,10 +51,10 @@ export class RepoRefs {
 			if (this.#closed) return;
 
 			this.#list = refListOf(refs);
-		} catch (e) {
-			if (this.#closed || this.known || failedForNoConnection(e)) return;
+		} catch (error) {
+			if (this.#closed || this.known || failedForNoConnection(error)) return;
 
-			reportErrorToast(e, "Could not read the branches");
+			reportErrorToast(error, "Could not read the branches");
 		} finally {
 			this.#loading = false;
 		}

@@ -12,9 +12,9 @@ fn a_thread_that_follows_its_replayed_commit_is_reported() {
             .build(),
     );
     let thread = repo.comment_on_the_fourth_line_of_head();
-    let written_on = repo.ctx.id_of("HEAD");
+    let written_on = repo.context.id_of("HEAD");
     let watch = repo.watch_json();
-    git(repo.ctx.repo_path(), &["pull", "--rebase", "--quiet"]);
+    git(repo.context.repo_path(), &["pull", "--rebase", "--quiet"]);
 
     repo.follow_rewritten_commits();
 
@@ -25,7 +25,7 @@ fn a_thread_that_follows_its_replayed_commit_is_reported() {
             "review": repo.sent,
             "thread": thread,
             "from": written_on,
-            "to": repo.ctx.id_of("HEAD"),
+            "to": repo.context.id_of("HEAD"),
             "start_line": 5,
             "end_line": 5,
         }),
@@ -42,9 +42,9 @@ fn a_thread_whose_lines_changed_too_is_reported_as_followed_before_stale() {
     );
     repo.comment_on_the_fourth_line_of_head();
     let watch = repo.watch_json();
-    repo.ctx.write("a.txt", "one\ntwo\nthree\nFOUR\n");
+    repo.context.write("a.txt", "one\ntwo\nthree\nFOUR\n");
     let amend = ["commit", "--quiet", "--all", "--amend", "--no-edit"];
-    git(repo.ctx.repo_path(), &amend);
+    git(repo.context.repo_path(), &amend);
 
     repo.follow_rewritten_commits();
 
@@ -61,7 +61,7 @@ fn a_thread_that_moves_to_a_newer_snapshot_of_uncommitted_work_is_reported() {
     let thread = repo.comment_on_an_uncommitted_line();
     let written_on = repo.snapshot("edited");
     let watch = repo.watch_json();
-    repo.ctx.write("b.txt", "edited");
+    repo.context.write("b.txt", "edited");
 
     let newer = repo.snapshot("edited");
 

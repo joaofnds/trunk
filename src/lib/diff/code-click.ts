@@ -5,10 +5,10 @@ export function codeClicks(
 	onclick: (row: number, side: string) => void,
 ): Attachment<HTMLElement> {
 	return (surface) => {
-		function handle(e: MouseEvent) {
-			if (e.button !== 0 || !(e.target instanceof Element)) return;
+		function handle(event: MouseEvent) {
+			if (event.button !== 0 || !(event.target instanceof Element)) return;
 
-			const cell = e.target.closest<HTMLElement>(CELL);
+			const cell = event.target.closest<HTMLElement>(CELL);
 			const selection = surface.ownerDocument.getSelection();
 			if (!cell || (selection !== null && !selection.isCollapsed)) return;
 

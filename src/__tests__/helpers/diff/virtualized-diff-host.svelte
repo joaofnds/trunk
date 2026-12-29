@@ -23,7 +23,7 @@ interface Props {
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
 	blameColumn?: boolean;
-	onready: (vd: VirtualizedDiff) => void;
+	onready: (virtualized: VirtualizedDiff) => void;
 }
 
 const {
@@ -58,7 +58,7 @@ const geometry = $derived(
 		: new InlineRowGeometry(model, { numberColumns, blameColumn }),
 );
 
-const vd = new VirtualizedDiff({
+const virtualized = new VirtualizedDiff({
 	model: () => model,
 	geometry: () => geometry,
 	wordWrap: () => wordWrap,
@@ -68,9 +68,12 @@ const vd = new VirtualizedDiff({
 	content: () => buildOptions.content,
 });
 
-untrack(() => onready(vd));
+untrack(() => onready(virtualized));
 </script>
 
-<div bind:this={vd.pane.element}>
-	<div bind:this={vd.pane.probe} style:line-height={DIFF_LINE_HEIGHT}></div>
+<div bind:this={virtualized.pane.element}>
+	<div
+		bind:this={virtualized.pane.probe}
+		style:line-height={DIFF_LINE_HEIGHT}
+	></div>
 </div>

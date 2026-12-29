@@ -15,7 +15,7 @@ const STAGE_SHIFT: u16 = 12;
 pub fn fingerprint(root: &Path, repos: &[&str]) -> Result<String, git2::Error> {
     let blocks = repos
         .iter()
-        .map(|rel| repository(root, rel))
+        .map(|path| repository(root, path))
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(blocks.join("\n"))
@@ -23,10 +23,10 @@ pub fn fingerprint(root: &Path, repos: &[&str]) -> Result<String, git2::Error> {
 
 /// The path is opened as given, never discovered upward, so a wrong path fails instead of
 /// fingerprinting an enclosing checkout.
-fn repository(root: &Path, rel: &str) -> Result<String, git2::Error> {
-    let repo = Repository::open(root.join(rel))?;
+fn repository(root: &Path, path: &str) -> Result<String, git2::Error> {
+    let repo = Repository::open(root.join(path))?;
     let mut out = String::new();
-    let _ = writeln!(out, "repo {rel}");
+    let _ = writeln!(out, "repo {path}");
     out.push_str(&head(&repo)?);
     out.push_str(&references(&repo)?);
     if repo.is_bare() {
@@ -53,7 +53,7 @@ fn head(repo: &Repository) -> Result<String, git2::Error> {
             "head branch {}\n",
             head.name().expect("a branch name is utf-8")
         )),
-        Err(e) if e.code() == ErrorCode::UnbornBranch => {
+        Err(error) if error.code() == ErrorCode::UnbornBranch => {
             let symbolic = repo.find_reference("HEAD")?;
             Ok(format!(
                 "head unborn {}\n",
@@ -94,10 +94,10 @@ fn stashes(repo: &Repository) -> Result<String, git2::Error> {
 
     let log = repo.reflog("refs/stash")?;
     let mut out = String::new();
-    for (n, entry) in log.iter().enumerate() {
+    for (index, entry) in log.iter().enumerate() {
         let _ = writeln!(
             out,
-            "stash {n} {} {}",
+            "stash {index} {} {}",
             entry.id_new(),
             entry.message()?.unwrap_or_default()
         );

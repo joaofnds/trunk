@@ -48,9 +48,9 @@ fn refuses_a_change_it_would_overwrite() {
     } = two_commits();
     repository.write("second.txt", "edited");
 
-    let err = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
+    let error = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
 
-    assert_eq!(err.code, Code::DirtyWorkdir);
+    assert_eq!(error.code, Code::DirtyWorkdir);
     assert_eq!(repository.id_of("HEAD"), second);
     repository.assert_file_content("second.txt", "edited");
 }
@@ -88,9 +88,9 @@ fn refuses_while_a_rebase_is_stopped() {
     stop_rebasing_to_edit(repository.repo_path(), &["HEAD~1"]);
     let stopped_at = repository.id_of("HEAD");
 
-    let err = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
+    let error = commit(&repository.repo(), first, REFUSING_EDITS).unwrap_err();
 
-    assert_eq!(err.code, Code::CheckoutError);
+    assert_eq!(error.code, Code::CheckoutError);
     assert_eq!(repository.id_of("HEAD"), stopped_at);
 }
 

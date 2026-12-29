@@ -34,8 +34,8 @@ const badges = $derived(
 			aria-label={label}
 			cursor="pointer"
 			onfocus={() => onfocus()}
-			onclick={(e) => {
-				e.stopPropagation();
+			onclick={(event) => {
+				event.stopPropagation();
 				wip.editSummary();
 			}}
 			><span class="flex items-center gap-2 min-w-0 overflow-hidden"
@@ -64,9 +64,9 @@ const badges = $derived(
 	</span>
 	{#if badges.length}
 		<span class="flex items-center gap-2 flex-shrink-0 font-mono text-small">
-			{#each badges as b}
-				<span data-tooltip={b.title} style:color={b.color}
-					>{b.letter} {b.count}</span
+			{#each badges as badge}
+				<span data-tooltip={badge.title} style:color={badge.color}
+					>{badge.letter} {badge.count}</span
 				>
 			{/each}
 		</span>

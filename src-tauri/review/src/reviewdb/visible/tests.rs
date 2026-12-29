@@ -25,13 +25,13 @@ fn an_exact_id_wins_over_a_longer_candidate_it_prefixes() {
 
 #[test]
 fn a_prefix_matching_two_candidates_is_ambiguous_not_a_silent_pick() {
-    let err = resolve(&["3F7K2QAB", "3F7K9ZZZ"], "3F7").unwrap_err();
+    let error = resolve(&["3F7K2QAB", "3F7K9ZZZ"], "3F7").unwrap_err();
 
-    assert_eq!(err.code, Code::AmbiguousId);
+    assert_eq!(error.code, Code::AmbiguousId);
     assert!(
-        err.message.contains("3F7K2QAB") && err.message.contains("3F7K9ZZZ"),
+        error.message.contains("3F7K2QAB") && error.message.contains("3F7K9ZZZ"),
         "the error must name both candidates, got {:?}",
-        err.message,
+        error.message,
     );
 }
 

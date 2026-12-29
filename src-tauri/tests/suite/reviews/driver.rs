@@ -26,7 +26,7 @@ use crate::common::context::TestContext;
 use crate::reviews::fixtures::stored::Stored;
 
 pub(crate) struct ReviewDriver<'a> {
-    ctx: &'a TestContext,
+    context: &'a TestContext,
     application: Headless,
     announced: Arc<Mutex<bool>>,
 }
@@ -57,7 +57,7 @@ impl TestContext {
         });
 
         ReviewDriver {
-            ctx: self,
+            context: self,
             application,
             announced,
         }
@@ -71,14 +71,14 @@ fn names_a_repository(announcement: &Event) -> bool {
 
 impl ReviewDriver<'_> {
     pub(crate) fn open(&self) {
-        self.send::<()>("open_repo", json!({ "path": self.ctx.path() }))
+        self.send::<()>("open_repo", json!({ "path": self.context.path() }))
             .unwrap();
     }
 
     pub(crate) fn refresh_graph(&self) {
         self.send::<Value>(
             "refresh_commit_graph",
-            json!({ "path": self.ctx.path(), "loaded": 0, "shownRevision": 0 }),
+            json!({ "path": self.context.path(), "loaded": 0, "shownRevision": 0 }),
         )
         .unwrap();
     }
@@ -87,7 +87,7 @@ impl ReviewDriver<'_> {
         self.send::<Value>(
             "set_ref_visibility",
             json!({
-                "path": self.ctx.path(),
+                "path": self.context.path(),
                 "visibility": { "hiddenRefs": [full_ref] },
                 "loaded": 0,
             }),
@@ -104,7 +104,7 @@ impl ReviewDriver<'_> {
         self.send(
             "add_thread",
             json!({
-                "path": self.ctx.path(),
+                "path": self.context.path(),
                 "text": text,
                 "anchor": anchor,
                 "cachedExcerpt": cached_excerpt,
@@ -118,7 +118,7 @@ impl ReviewDriver<'_> {
         self.send(
             "add_reply",
             json!({
-                "path": self.ctx.path(),
+                "path": self.context.path(),
                 "threadId": thread_id,
                 "text": text,
                 "delivery": Delivery::Send,
@@ -129,46 +129,46 @@ impl ReviewDriver<'_> {
     pub(crate) fn mark_replies_seen(&self, ids: &[ReplyId]) -> Result<usize, TrunkError> {
         self.send(
             "mark_replies_seen",
-            json!({ "path": self.ctx.path(), "ids": ids }),
+            json!({ "path": self.context.path(), "ids": ids }),
         )
     }
 
     pub(crate) fn delete_review(&self, review_id: &ReviewId) -> Result<(), TrunkError> {
         self.send(
             "delete_review",
-            json!({ "path": self.ctx.path(), "reviewId": review_id }),
+            json!({ "path": self.context.path(), "reviewId": review_id }),
         )
     }
 
     pub(crate) fn read_reviews(&self) -> Result<Reviews, TrunkError> {
-        self.send("read_reviews", json!({ "path": self.ctx.path() }))
+        self.send("read_reviews", json!({ "path": self.context.path() }))
     }
 
     pub(crate) fn read_review(&self, review_id: &ReviewId) -> Result<ReviewContents, TrunkError> {
         self.send(
             "read_review",
-            json!({ "path": self.ctx.path(), "reviewId": review_id }),
+            json!({ "path": self.context.path(), "reviewId": review_id }),
         )
     }
 
     pub(crate) fn add_commit(&self, oid: &str) -> Result<(), TrunkError> {
         self.send(
             "add_review_commit",
-            json!({ "path": self.ctx.path(), "oid": oid }),
+            json!({ "path": self.context.path(), "oid": oid }),
         )
     }
 
     pub(crate) fn remove_commit(&self, oid: &str) -> Result<(), TrunkError> {
         self.send(
             "remove_review_commit",
-            json!({ "path": self.ctx.path(), "oid": oid }),
+            json!({ "path": self.context.path(), "oid": oid }),
         )
     }
 
     pub(crate) fn seed_range(&self, base_oid: &str, tip_oid: &str) -> Result<(), TrunkError> {
         self.send(
             "seed_review_range",
-            json!({ "path": self.ctx.path(), "baseOid": base_oid, "tipOid": tip_oid }),
+            json!({ "path": self.context.path(), "baseOid": base_oid, "tipOid": tip_oid }),
         )
     }
 
@@ -195,25 +195,25 @@ impl ReviewDriver<'_> {
     pub(crate) fn refresh_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_staleness",
-            json!({ "path": self.ctx.path() }),
+            json!({ "path": self.context.path() }),
         )
     }
 
     pub(crate) fn refresh_ref_staleness(&self) -> Result<usize, TrunkError> {
         self.send(
             "refresh_thread_ref_staleness",
-            json!({ "path": self.ctx.path() }),
+            json!({ "path": self.context.path() }),
         )
     }
 
     pub(crate) fn agent_reply(&self, thread_id: &ThreadId, text: &str) -> ReplyId {
-        let canonical = self.ctx.repo_path().canonicalize().unwrap();
-        let store = reviewdb::open(self.ctx.data_dir()).unwrap();
+        let canonical = self.context.repo_path().canonicalize().unwrap();
+        let store = reviewdb::open(self.context.data_dir()).unwrap();
 
         store
-            .write(|tx| {
+            .write(|transaction| {
                 reviewdb::replies::add(
-                    tx,
+                    transaction,
                     &canonical,
                     thread_id,
                     text,
@@ -229,7 +229,7 @@ impl ReviewDriver<'_> {
         self.application
             .app()
             .state::<PublishedGraphs>()
-            .snapshot(self.ctx.path())
+            .snapshot(self.context.path())
             .unwrap()
     }
 
@@ -237,7 +237,7 @@ impl ReviewDriver<'_> {
         follow_rewritten_commits(
             &repo.store,
             &repo.canonical,
-            self.ctx.path(),
+            self.context.path(),
             Some(published),
             &self.application.app().state::<PublishedGraphs>(),
         )

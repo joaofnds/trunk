@@ -30,17 +30,17 @@ interface HostProps {
 	readonly list?: DiffListHandle | null;
 	readonly numberColumns?: 1 | 2;
 	readonly blameColumn?: boolean;
-	readonly onready: (vd: VirtualizedDiff) => void;
+	readonly onready: (virtualized: VirtualizedDiff) => void;
 }
 
 export function mountVirtualizedDiff(overrides: Partial<HostProps> = {}) {
-	let vd!: VirtualizedDiff;
+	let virtualized!: VirtualizedDiff;
 	const props: HostProps = {
 		layout: "inline",
 		file: modifiedFile,
 		wordWrap: false,
 		onready: (created) => {
-			vd = created;
+			virtualized = created;
 		},
 		...overrides,
 	};
@@ -49,5 +49,5 @@ export function mountVirtualizedDiff(overrides: Partial<HostProps> = {}) {
 		context: clockContext(),
 	});
 
-	return { ...rendered, props, vd };
+	return { ...rendered, props, vd: virtualized };
 }

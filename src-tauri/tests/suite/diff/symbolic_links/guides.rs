@@ -12,16 +12,16 @@ pub(super) fn one_guide() -> TestContext {
 }
 
 pub(super) fn linked_guide() -> TestContext {
-    let ctx = one_guide();
-    stage_a_new_link(&ctx);
-    commit_files(&ctx.repo(), &[]);
+    let context = one_guide();
+    stage_a_new_link(&context);
+    commit_files(&context.repo(), &[]);
 
-    ctx
+    context
 }
 
-pub(super) fn stage_a_new_link(ctx: &TestContext) {
-    ctx.write("CLAUDE.md", "");
-    stage_link(&ctx.repo(), "CLAUDE.md", "AGENTS.md");
+pub(super) fn stage_a_new_link(context: &TestContext) {
+    context.write("CLAUDE.md", "");
+    stage_link(&context.repo(), "CLAUDE.md", "AGENTS.md");
 }
 
 impl TestContext {

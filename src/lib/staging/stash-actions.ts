@@ -23,8 +23,8 @@ export async function saveStash(
 	stashingIn.add(repoPath);
 	try {
 		await safeInvoke("stash_save", { path: repoPath, message });
-	} catch (e) {
-		reportErrorToast(e, "Could not create the stash");
+	} catch (error) {
+		reportErrorToast(error, "Could not create the stash");
 		return false;
 	} finally {
 		stashingIn.delete(repoPath);
@@ -42,8 +42,8 @@ export async function popStash(
 	let popped: Outcome;
 	try {
 		popped = await safeInvoke("stash_pop", { path: repoPath, oid });
-	} catch (e) {
-		reportErrorToast(e, "Could not pop the stash");
+	} catch (error) {
+		reportErrorToast(error, "Could not pop the stash");
 		return;
 	}
 
@@ -76,8 +76,8 @@ export async function popLatestStash(repoPath: string): Promise<void> {
 		const latest = stashes.at(0);
 		if (latest) await popStash(repoPath, { oid: latest.oid });
 		else showToast("No stash to pop", "error", { repository: repoPath });
-	} catch (e) {
-		reportErrorToast(e, "Could not read the stashes");
+	} catch (error) {
+		reportErrorToast(error, "Could not read the stashes");
 	} finally {
 		poppingIn.delete(repoPath);
 	}
@@ -90,8 +90,8 @@ export async function applyStash(
 	let applied: Outcome;
 	try {
 		applied = await safeInvoke("stash_apply", { path: repoPath, oid });
-	} catch (e) {
-		reportErrorToast(e, "Could not apply the stash");
+	} catch (error) {
+		reportErrorToast(error, "Could not apply the stash");
 		return;
 	}
 
@@ -119,8 +119,8 @@ export async function dropStash(
 		if (!confirmed) return;
 
 		await safeInvoke("stash_drop", { path: repoPath, oid: stash.oid });
-	} catch (e) {
-		reportErrorToast(e, "Could not drop the stash");
+	} catch (error) {
+		reportErrorToast(error, "Could not drop the stash");
 		return;
 	}
 

@@ -219,9 +219,11 @@ fn index_snapshot_captures_staged_not_workdir() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("committed.txt"), b"staged\n").unwrap();
     {
-        let mut idx = repo.index().unwrap();
-        idx.add_path(std::path::Path::new("committed.txt")).unwrap();
-        idx.write().unwrap();
+        let mut index = repo.index().unwrap();
+        index
+            .add_path(std::path::Path::new("committed.txt"))
+            .unwrap();
+        index.write().unwrap();
     }
     // A further, unstaged edit on top, so the index and the working tree differ.
     fs::write(dir.path().join("committed.txt"), b"workdir\n").unwrap();
@@ -252,9 +254,11 @@ fn an_unchanged_index_keeps_its_snapshot() {
     let (dir, repo) = repo_with_initial_commit();
     fs::write(dir.path().join("committed.txt"), b"staged\n").unwrap();
     {
-        let mut idx = repo.index().unwrap();
-        idx.add_path(std::path::Path::new("committed.txt")).unwrap();
-        idx.write().unwrap();
+        let mut index = repo.index().unwrap();
+        index
+            .add_path(std::path::Path::new("committed.txt"))
+            .unwrap();
+        index.write().unwrap();
     }
     let prior = current(&repo, SnapshotKind::Index, None).unwrap();
 

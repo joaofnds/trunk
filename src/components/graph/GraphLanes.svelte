@@ -88,7 +88,7 @@ const railColor = (colorIndex: number) =>
 	<g class="overlay-paths" transform="translate({x - band.pannedX}, 0)">
 		{#each showsRails(band) ? paths : [] as path}
 			<path
-				d={path.d}
+				d={path.svgPath}
 				fill="none"
 				stroke={railColor(path.colorIndex)}
 				stroke-width={EDGE_STROKE}

@@ -7,16 +7,21 @@ use crate::host::fixtures::application::boot;
 
 #[test]
 fn an_image_that_cannot_be_read_is_answered_as_not_found_with_the_reason() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("docs/logo.png", "png")
         .with_commit("Add the logo")
         .build();
     let host = boot(WatcherState::disabled());
-    invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(
+        host.caller(),
+        "open_repo",
+        json!({ "path": context.path() }),
+    )
+    .unwrap();
     let folder = tauri::Url::parse_with_params(
         "trunk-asset://asset/",
         [
-            ("repo", ctx.path().as_str()),
+            ("repo", context.path().as_str()),
             ("rev", "head"),
             ("path", "docs"),
         ],

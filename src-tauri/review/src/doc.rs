@@ -79,12 +79,12 @@ pub fn render_review_doc(
     checkout: &CheckoutPaths<'_>,
     environment: &Environment,
 ) -> Result<String, TrunkError> {
-    let input = store.read(|conn| {
+    let input = store.read(|connection| {
         let review_id = doc.review_id;
-        let review = reviews::get(conn, review_id)?.ok_or_else(|| {
+        let review = reviews::get(connection, review_id)?.ok_or_else(|| {
             TrunkError::new(Code::NotFound, format!("no review with id {review_id}"))
         })?;
-        let threads = threads::list_with_replies(conn, review_id, doc.reader)?
+        let threads = threads::list_with_replies(connection, review_id, doc.reader)?
             .into_iter()
             .filter(|(thread, _)| doc.shown.holds(&thread.id))
             .map(|(thread, replies)| DocThread::new(thread, replies))
@@ -96,7 +96,7 @@ pub fn render_review_doc(
         };
 
         Ok(RenderInput {
-            commits: CommitLabels::read(conn, canonical, &review.id)?,
+            commits: CommitLabels::read(connection, canonical, &review.id)?,
             review_id: review.id,
             title: review.title,
             cli_binary,
@@ -120,12 +120,12 @@ pub fn render_review_doc(
 ///
 /// Returns whatever the store returns when the read fails.
 pub fn render_thread_doc(
-    conn: &Connection,
+    connection: &Connection,
     canonical: &Path,
     thread: Thread,
     replies: Vec<Reply>,
 ) -> Result<String, TrunkError> {
-    let commits = CommitLabels::read(conn, canonical, &thread.review_id)?;
+    let commits = CommitLabels::read(connection, canonical, &thread.review_id)?;
 
     Ok(render_thread_section(
         &commits,

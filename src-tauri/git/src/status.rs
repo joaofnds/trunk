@@ -18,12 +18,13 @@ use crate::head;
 /// defaults would otherwise walk on every refresh.
 #[must_use]
 pub fn dirty_status_options() -> StatusOptions {
-    let mut opts = StatusOptions::new();
-    opts.include_untracked(true)
+    let mut options = StatusOptions::new();
+    options
+        .include_untracked(true)
         .include_ignored(false)
         .recurse_untracked_dirs(true);
 
-    opts
+    options
 }
 
 pub(crate) const STAGED_BITS: Status = Status::INDEX_NEW
@@ -69,9 +70,9 @@ pub fn worktree_dirty(repo: &Repository) -> bool {
 ///
 /// Returns the git error when the status walk fails.
 pub fn has_tracked_changes(repo: &Repository) -> Result<bool, TrunkError> {
-    let mut opts = dirty_status_options();
-    opts.include_untracked(false);
-    let entries = Entries::read(repo, &mut opts)?;
+    let mut options = dirty_status_options();
+    options.include_untracked(false);
+    let entries = Entries::read(repo, &mut options)?;
 
     Ok(entries
         .iter()

@@ -21,8 +21,8 @@ export function paneAroundList(
 	stubLayout({
 		width: 300,
 		height: viewport,
-		measure: (el) =>
-			el.getAttribute("role") === "listbox"
+		measure: (element) =>
+			element.getAttribute("role") === "listbox"
 				? { top: -pane.scrollTop, height: listHeight }
 				: undefined,
 	});

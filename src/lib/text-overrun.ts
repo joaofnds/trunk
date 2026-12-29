@@ -4,36 +4,37 @@
  *  and text that fits would count as cut.
  *
  *  The element carries no padding or border, since the box is its own rect. */
-export function textOverrun(el: HTMLElement): number {
+export function textOverrun(element: HTMLElement): number {
 	return (
-		textOf(el).getBoundingClientRect().width - el.getBoundingClientRect().width
+		textOf(element).getBoundingClientRect().width -
+		element.getBoundingClientRect().width
 	);
 }
 
-function textOf(el: HTMLElement): Range {
+function textOf(element: HTMLElement): Range {
 	const contents = document.createRange();
-	contents.selectNodeContents(el);
+	contents.selectNodeContents(element);
 
 	return contents;
 }
 
 /** Whether any of its text is out of sight, past the edge of a part that cuts its
  *  own or on a line below the ones `el` shows. */
-export function hidesText(el: HTMLElement): boolean {
-	const parts = Array.from(el.querySelectorAll<HTMLElement>("*"));
+export function hidesText(element: HTMLElement): boolean {
+	const parts = Array.from(element.querySelectorAll<HTMLElement>("*"));
 
 	return (
-		textOverrun(el) > 0 ||
-		hasLineBelow(el) ||
+		textOverrun(element) > 0 ||
+		hasLineBelow(element) ||
 		parts.some((part) => cutsText(part))
 	);
 }
 
 /** Letters are often drawn taller than their line, so one line's box can start a
  *  little above the end of the line before it. */
-function hasLineBelow(el: HTMLElement): boolean {
-	const bottom = el.getBoundingClientRect().bottom;
-	const lines = Array.from(textOf(el).getClientRects());
+function hasLineBelow(element: HTMLElement): boolean {
+	const bottom = element.getBoundingClientRect().bottom;
+	const lines = Array.from(textOf(element).getClientRects());
 
 	return lines.some((line) => (line.top + line.bottom) / 2 > bottom);
 }

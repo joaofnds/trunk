@@ -140,9 +140,9 @@ function deletePrompt(review: Review): string {
 				onclick={() => reviewComments.select(review.id)}
 				ondblclick={() => renaming.open(review)}
 				oncontextmenu={(event) => openMenuAt(event, review)}
-				onkeydown={(e) => {
-					if (e.key === "F2") {
-						e.preventDefault();
+				onkeydown={(event) => {
+					if (event.key === "F2") {
+						event.preventDefault();
 						renaming.open(review);
 					}
 				}}
@@ -224,8 +224,8 @@ function deletePrompt(review: Review): string {
 			<Button
 				size="sm"
 				variant="ghost"
-				onclick={(e) =>
-					singleClick(e, () => startNewReview(repoPath, reviewComments))}
+				onclick={(event) =>
+					singleClick(event, () => startNewReview(repoPath, reviewComments))}
 				aria-label="New review"
 				tooltip="New review (becomes active)"
 			>

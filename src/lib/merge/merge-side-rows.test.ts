@@ -69,17 +69,17 @@ describe(buildMergeSideRows, () => {
 			hiddenBySide: { ours: 3, theirs: 1 },
 		});
 		expect(folded.rows[1]).toMatchObject({
-			ours: { text: "d", lineNum: 4 },
-			theirs: { text: "d", lineNum: 2 },
+			ours: { text: "d", lineNumber: 4 },
+			theirs: { text: "d", lineNumber: 2 },
 		});
 		expect(folded.rows[3]).toMatchObject({
-			ours: { key: "ours-1-0", lineNum: 5 },
-			theirs: { key: "theirs-1-0", lineNum: 3 },
+			ours: { key: "ours-1-0", lineNumber: 5 },
+			theirs: { key: "theirs-1-0", lineNumber: 3 },
 		});
 		expect(
 			expanded.rows
 				.filter((row) => row.type === "gap")
-				.map((row) => row.regionIdx),
+				.map((row) => row.regionIndex),
 		).toEqual([0]);
 		expect(expanded.rows.some((row) => row.ours?.text === "hidden")).toBe(true);
 		expect(full.rows.filter((row) => row.type === "gap")).toEqual([]);

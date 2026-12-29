@@ -158,14 +158,14 @@ async fn a_rename_that_also_changed_the_lines_names_the_old_path() {
 #[tokio::test]
 async fn a_page_stops_at_its_limit_and_the_next_page_counts_only_changes_to_the_lines() {
     let (dir, repo) = fixture();
-    for (n, text) in ["1\nx\n", "2\nx\n", "2\ny\n", "3\ny\n", "4\ny\n"]
+    for (index, text) in ["1\nx\n", "2\nx\n", "2\ny\n", "3\ny\n", "4\ny\n"]
         .into_iter()
         .enumerate()
     {
         commit_files_as(
             &repo,
             &[("retry.ts", Some(text))],
-            &by("Mia", 100 + i64::try_from(n).unwrap()),
+            &by("Mia", 100 + i64::try_from(index).unwrap()),
             text.lines().next().unwrap(),
         );
     }

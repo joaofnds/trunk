@@ -23,9 +23,9 @@ pub(crate) async fn add_reply<R: Runtime>(
         .await?
         .change(move |store, repo| {
             store
-                .write(|tx| {
+                .write(|transaction| {
                     replies::add(
-                        tx,
+                        transaction,
                         repo,
                         &thread_id,
                         &text,

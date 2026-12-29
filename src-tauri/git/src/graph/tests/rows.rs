@@ -35,21 +35,22 @@ pub(super) fn stash_row(commits: &[GraphCommit]) -> &GraphCommit {
 }
 
 pub(super) fn stash_and_parent(commits: &[GraphCommit]) -> (usize, usize) {
-    let stash_idx = commits
+    let stash_index = commits
         .iter()
         .position(|c| c.is_stash)
         .expect("no stash commit found");
-    let parent_oid = &commits[stash_idx].parent_oids[0];
-    let parent_idx = commits
+    let parent_oid = &commits[stash_index].parent_oids[0];
+    let parent_index = commits
         .iter()
         .position(|c| &c.oid == parent_oid)
         .expect("stash parent not found");
 
-    (stash_idx, parent_idx)
+    (stash_index, parent_index)
 }
 
-pub(super) fn has_fork_right(c: &GraphCommit) -> bool {
-    c.edges
+pub(super) fn has_fork_right(commit: &GraphCommit) -> bool {
+    commit
+        .edges
         .iter()
         .any(|e| matches!(e.edge_type, EdgeType::ForkRight))
 }

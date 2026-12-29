@@ -19,10 +19,10 @@ pub(super) fn address(
         .transpose()?;
 
     let now = now_secs();
-    let thread = store.write(|tx| {
-        let thread = visible::thread(tx, canonical, id)?;
+    let thread = store.write(|transaction| {
+        let thread = visible::thread(transaction, canonical, id)?;
         threads::set_state_at_commit(
-            tx,
+            transaction,
             canonical,
             &thread.id,
             ThreadState::Addressed,

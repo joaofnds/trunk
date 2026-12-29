@@ -23,7 +23,7 @@ import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import type { FolderThere } from "../../lib/command-replies.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 
-const wt = { name: "wt on m5p", path: "tailnet://m5p/Users/ada/.t3/wt" };
+const worktree = { name: "wt on m5p", path: "tailnet://m5p/Users/ada/.t3/wt" };
 
 describe(RecentReposPicker, () => {
 	describe("browsing a Mac's folders", () => {
@@ -169,7 +169,7 @@ describe(RecentReposPicker, () => {
 
 				await mac.key("Enter");
 
-				expect(picker.picked).toEqual([wt]);
+				expect(picker.picked).toEqual([worktree]);
 			});
 
 			it("opens one in a hidden folder that Trunk there never opened", async () => {
@@ -179,7 +179,7 @@ describe(RecentReposPicker, () => {
 
 				await pick(/wt/);
 
-				expect(picker.picked).toEqual([wt]);
+				expect(picker.picked).toEqual([worktree]);
 			});
 		});
 

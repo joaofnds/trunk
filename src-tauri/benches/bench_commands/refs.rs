@@ -10,12 +10,12 @@ use crate::support;
 const BRANCHES: usize = 50;
 const COMMITS_ON_EACH: usize = 2;
 
-pub(crate) fn list(c: &mut Criterion) {
+pub(crate) fn list(criterion: &mut Criterion) {
     let bench_repo = repo_with_branches();
     let path = RepoPath::from(bench_repo.path().to_str().unwrap());
     let open_repos = OpenRepos::from_iter([(path.clone(), bench_repo.path())]);
 
-    c.bench_function("list_refs_inner", |b| {
+    criterion.bench_function("list_refs_inner", |b| {
         b.iter(|| RefsResponse::from(open_repos.list_refs(&path).unwrap()));
     });
 }

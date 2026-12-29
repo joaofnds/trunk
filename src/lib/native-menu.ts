@@ -101,7 +101,7 @@ function nativeEntry(entry: MenuEntry): NativeEntry {
 async function run({ text, action }: MenuAction): Promise<void> {
 	try {
 		await action();
-	} catch (e) {
-		reportErrorToast(e, `Could not finish "${text.replace(/…$/, "")}"`);
+	} catch (error) {
+		reportErrorToast(error, `Could not finish "${text.replace(/…$/, "")}"`);
 	}
 }

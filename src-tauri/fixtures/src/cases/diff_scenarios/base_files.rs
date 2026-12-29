@@ -20,11 +20,11 @@ fn stylesheet() -> String {
 fn minified_css() -> String {
     let sides = ["top", "right", "bottom", "left"];
     let mut rules = String::new();
-    for n in 0..12 {
-        let side = sides[n % 4];
+    for number in 0..12 {
+        let side = sides[number % 4];
         write!(
             rules,
-            "margin-{side}:0;padding-{side}:{n}px;border-{side}:1px solid #aabbcc;"
+            "margin-{side}:0;padding-{side}:{number}px;border-{side}:1px solid #aabbcc;"
         )
         .expect("writing to a String cannot fail");
     }

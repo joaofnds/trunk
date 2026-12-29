@@ -10,16 +10,16 @@ impl Repo {
     /// write, which moves every stash OID. The index helper commit and the untracked
     /// helper commit do end with one. Panics when there is nothing to stash, where git
     /// would make no stash.
-    pub fn stash(&mut self, sig: Signature, msg: &str) -> Oid {
-        self.stash_with(sig, msg, &[])
+    pub fn stash(&mut self, signature: Signature, message: &str) -> Oid {
+        self.stash_with(signature, message, &[])
     }
 
-    pub fn stash_with_untracked(&mut self, sig: Signature, msg: &str) -> Oid {
-        self.stash_with(sig, msg, &self.untracked_paths())
+    pub fn stash_with_untracked(&mut self, signature: Signature, message: &str) -> Oid {
+        self.stash_with(signature, message, &self.untracked_paths())
     }
 
-    fn stash_with(&self, sig: Signature, msg: &str, untracked: &[String]) -> Oid {
-        let signature = sig.to_git2();
+    fn stash_with(&self, signature: Signature, message: &str, untracked: &[String]) -> Oid {
+        let signature = signature.to_git2();
         let head = self.head_commit().expect("a stash needs a HEAD commit");
         let branch = self.stashed_branch();
         let base = format!("{branch}: {}", described(&head));
@@ -54,7 +54,7 @@ impl Repo {
             "nothing to stash on {branch}: git makes no stash here, so the fixture is wrong"
         );
 
-        let message = format!("On {branch}: {msg}");
+        let message = format!("On {branch}: {message}");
         let parents: Vec<&Commit> = parents.iter().collect();
         let wip = self.helper_commit(&signature, &message, &wip_tree, &parents);
         self.log_stash(wip.id(), &signature, &message);
@@ -82,12 +82,12 @@ impl Repo {
 
     fn tree_of_untracked(&self, untracked: &[String]) -> Tree<'_> {
         let mut index = git2::Index::new().expect("create an in-memory index");
-        for rel in untracked {
-            let (mode, bytes) = untracked_blob(&self.workdir.join(rel));
+        for path in untracked {
+            let (mode, bytes) = untracked_blob(&self.workdir.join(path));
             let blob = self.repo.blob(&bytes).expect("write the untracked blob");
             let size = u32::try_from(bytes.len()).expect("a fixture file is under 4 GiB");
             index
-                .add(&index_entry(mode, blob, size, rel))
+                .add(&index_entry(mode, blob, size, path))
                 .expect("add the untracked file to the helper tree");
         }
 
@@ -136,8 +136,8 @@ impl Repo {
         self.repo
             .reset(head.as_object(), git2::ResetType::Hard, None)
             .expect("reset the worktree to HEAD");
-        for rel in untracked {
-            let path = self.workdir.join(rel);
+        for path in untracked {
+            let path = self.workdir.join(path);
             std::fs::remove_file(&path).expect("remove the stashed untracked file");
             self.remove_emptied_directories(&path);
         }

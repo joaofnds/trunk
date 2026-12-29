@@ -48,11 +48,11 @@ mod when_the_file_was_edited {
     #[test]
     fn marking_the_thread_leaves_the_repository_untouched() {
         let repo = edited_since_the_comment();
-        let before = repository_manifest(repo.ctx.repo_path());
+        let before = repository_manifest(repo.context.repo_path());
 
         repo.recompute_stale();
 
-        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+        assert_eq!(repository_manifest(repo.context.repo_path()), before);
     }
 
     #[test]
@@ -72,11 +72,11 @@ mod when_the_file_was_edited {
         let repo = edited_since_the_comment();
         repo.recompute_stale();
         repo.edit("edited");
-        let before = repository_manifest(repo.ctx.repo_path());
+        let before = repository_manifest(repo.context.repo_path());
 
         repo.recompute_stale();
 
-        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+        assert_eq!(repository_manifest(repo.context.repo_path()), before);
     }
 }
 
@@ -110,7 +110,7 @@ mod when_another_file_was_edited {
     #[test]
     fn a_thread_on_what_was_staged_stays_fresh_beside_a_conflict() {
         let repo = a_thread_on_an_index_snapshot();
-        conflict(&repo.ctx.repo(), "b.txt", ["base", "ours", "theirs"]);
+        conflict(&repo.context.repo(), "b.txt", ["base", "ours", "theirs"]);
         repo.edit("worktree");
 
         let changed = repo.recompute_stale();
@@ -163,7 +163,7 @@ mod when_the_snapshot_is_current {
     #[test]
     fn a_pass_waits_for_no_other_writer() {
         let (repo, _) = a_thread_on_a_workdir_snapshot();
-        let _writer = writing_elsewhere(&repo.ctx);
+        let _writer = writing_elsewhere(&repo.context);
 
         let changed = stale::recompute(&repo.store, &repo.canonical);
 
@@ -173,7 +173,7 @@ mod when_the_snapshot_is_current {
     #[test]
     fn a_pass_over_the_refs_waits_for_no_other_writer() {
         let (repo, _) = a_thread_on_a_workdir_snapshot();
-        let _writer = writing_elsewhere(&repo.ctx);
+        let _writer = writing_elsewhere(&repo.context);
 
         let changed = stale::recompute_refs(&repo.store, &repo.canonical);
 
@@ -183,11 +183,11 @@ mod when_the_snapshot_is_current {
     #[test]
     fn a_pass_leaves_the_repository_untouched() {
         let (repo, _) = a_thread_on_a_workdir_snapshot();
-        let before = repository_manifest(repo.ctx.repo_path());
+        let before = repository_manifest(repo.context.repo_path());
 
         repo.recompute_stale();
 
-        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+        assert_eq!(repository_manifest(repo.context.repo_path()), before);
     }
 }
 
@@ -224,10 +224,10 @@ mod of_what_was_staged {
         repo.edit("new index");
         repo.stage();
         repo.edit("worktree");
-        let before = repository_manifest(repo.ctx.repo_path());
+        let before = repository_manifest(repo.context.repo_path());
 
         repo.recompute_stale();
 
-        assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+        assert_eq!(repository_manifest(repo.context.repo_path()), before);
     }
 }

@@ -139,16 +139,16 @@ impl<'a> LaneWalk<'a> {
         let parent_col = parent_oid.and_then(|pid| self.pending_parents.get(&pid).copied());
 
         if is_stash
-            && let Some(c) = parent_col
-            && self.can_inline(parent_oid, c)
+            && let Some(column) = parent_col
+            && self.can_inline(parent_oid, column)
         {
-            return c;
+            return column;
         }
 
-        let c = self.free_column_near(parent_col.unwrap_or(0));
-        self.lanes.open_lane(c, (!is_stash).then_some(oid));
+        let column = self.free_column_near(parent_col.unwrap_or(0));
+        self.lanes.open_lane(column, (!is_stash).then_some(oid));
 
-        c
+        column
     }
 
     /// The clauses together say that no row between the stash and its parent claims that
@@ -252,18 +252,18 @@ impl<'a> LaneWalk<'a> {
             return reserved;
         }
 
-        let c = self.free_column_near(col);
+        let column = self.free_column_near(col);
         self.lanes.occupy(
-            c,
+            column,
             Awaited {
                 commit: parent_oid,
                 dashed: false,
             },
         );
-        self.pending_parents.insert(parent_oid, c);
-        self.lanes.open_lane(c, Some(parent_oid));
+        self.pending_parents.insert(parent_oid, column);
+        self.lanes.open_lane(column, Some(parent_oid));
 
-        c
+        column
     }
 }
 

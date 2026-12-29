@@ -38,7 +38,7 @@ export function findLiteralMatches<Location extends object>(
 		for (let hit = pattern.exec(content); hit; hit = pattern.exec(content)) {
 			checkpoints.push({ location, content, index: length, offset: hit.index });
 			length++;
-			for (let i = 1; i < MATCHES_PER_CHECKPOINT; i++) {
+			for (let index = 1; index < MATCHES_PER_CHECKPOINT; index++) {
 				if (!pattern.test(content)) return;
 
 				length++;

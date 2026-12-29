@@ -70,13 +70,13 @@ fn init_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-fn commit(repo: &mut Repo, on: i64, msg: &str) {
+fn commit(repo: &mut Repo, on: i64, message: &str) {
     repo.write(
-        &format!("{}.txt", msg.replace(' ', "-")),
-        &format!("{msg}\n"),
+        &format!("{}.txt", message.replace(' ', "-")),
+        &format!("{message}\n"),
     );
     repo.add_all();
-    repo.commit(QA_FIXTURE.on_day(on), msg);
+    repo.commit(QA_FIXTURE.on_day(on), message);
 }
 
 fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
@@ -87,8 +87,8 @@ fn checkout_new(repo: &mut Repo, name: &str, start: Option<&str>) {
     repo.checkout(name);
 }
 
-fn merge(repo: &mut Repo, on: i64, msg: &str, heads: &[&str]) {
-    repo.merge(QA_FIXTURE.on_day(on), msg, heads);
+fn merge(repo: &mut Repo, on: i64, message: &str, heads: &[&str]) {
+    repo.merge(QA_FIXTURE.on_day(on), message, heads);
 }
 
 fn build_02(out: &Path) {
@@ -147,9 +147,9 @@ fn build_04(out: &Path) {
 fn build_05(out: &Path) {
     let mut repo = init_repo(out, "05-sequential-merges");
     commit(&mut repo, 1, "base one");
-    for (on, n) in (2..).zip(["one", "two", "three"]) {
-        checkout_new(&mut repo, &format!("feature-{n}"), Some("main"));
-        commit(&mut repo, on, &format!("feature {n} work"));
+    for (on, name) in (2..).zip(["one", "two", "three"]) {
+        checkout_new(&mut repo, &format!("feature-{name}"), Some("main"));
+        commit(&mut repo, on, &format!("feature {name} work"));
         repo.checkout("main");
     }
     merge(&mut repo, 6, "main takes feature one", &["feature-one"]);
@@ -191,9 +191,9 @@ fn build_09(out: &Path) {
     let mut repo = init_repo(out, "09-column-saturation");
     commit(&mut repo, 1, "base one");
     commit(&mut repo, 25, "main two");
-    for (on, n) in (16..=20).rev().zip(["one", "two", "three", "four", "five"]) {
-        checkout_new(&mut repo, &format!("lane-{n}"), Some("main~1"));
-        commit(&mut repo, on, &format!("lane {n} work"));
+    for (on, name) in (16..=20).rev().zip(["one", "two", "three", "four", "five"]) {
+        checkout_new(&mut repo, &format!("lane-{name}"), Some("main~1"));
+        commit(&mut repo, on, &format!("lane {name} work"));
     }
     repo.checkout_orphan("orphan");
     commit(&mut repo, 22, "orphan root");

@@ -54,12 +54,15 @@ export function contrastRatio(one: Rgb, other: Rgb): number {
 
 function linearSrgbOf({ lightness, chroma, hue }: Oklch): Rgb {
 	const radians = (hue * Math.PI) / 180;
-	const a = chroma * Math.cos(radians);
-	const b = chroma * Math.sin(radians);
+	const greenRed = chroma * Math.cos(radians);
+	const blueYellow = chroma * Math.sin(radians);
 
-	const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-	const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-	const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+	const long =
+		(lightness + 0.3963377774 * greenRed + 0.2158037573 * blueYellow) ** 3;
+	const medium =
+		(lightness - 0.1055613458 * greenRed - 0.0638541728 * blueYellow) ** 3;
+	const short =
+		(lightness - 0.0894841775 * greenRed - 1.291485548 * blueYellow) ** 3;
 
 	return [
 		4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short,

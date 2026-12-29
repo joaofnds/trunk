@@ -34,10 +34,10 @@ pub fn discard_paths(repo: &Repository, file_paths: &[impl AsRef<[u8]>]) -> Resu
         for file_path in untracked {
             batch
                 .remove_untracked(file_path, EmptyParent::Keep)
-                .map_err(|e| {
+                .map_err(|error| {
                     TrunkError::new(
                         Code::IoError,
-                        format!("Could not delete {}: {e}", file_path.display()),
+                        format!("Could not delete {}: {error}", file_path.display()),
                     )
                 })?;
         }
@@ -112,14 +112,14 @@ fn delete_untracked(batch: &mut DiscardBatch<'_>, paths: &[PathBuf]) -> Result<(
 
     match undeleted.as_slice() {
         [] => Ok(()),
-        [(file_path, e), rest @ ..] => {
+        [(file_path, error), rest @ ..] => {
             let more = match rest.len() {
                 0 => String::new(),
                 n => format!(" and {n} more"),
             };
             Err(TrunkError::new(
                 Code::IoError,
-                format!("Could not delete {}{more}: {e}", file_path.display()),
+                format!("Could not delete {}{more}: {error}", file_path.display()),
             ))
         }
     }
@@ -147,12 +147,12 @@ fn changed_paths<'a>(
     repo: &Repository,
     paths: &HashSet<&'a Path>,
 ) -> Result<ChangedPaths<'a>, TrunkError> {
-    let mut opts = dirty_status_options();
+    let mut options = dirty_status_options();
     for path in paths {
-        opts.pathspec(*path);
+        options.pathspec(*path);
     }
-    opts.disable_pathspec_match(true);
-    let status_by_path: HashMap<Vec<u8>, Status> = Entries::read(repo, &mut opts)?
+    options.disable_pathspec_match(true);
+    let status_by_path: HashMap<Vec<u8>, Status> = Entries::read(repo, &mut options)?
         .iter()
         .map(|entry| (entry.path_bytes().to_vec(), entry.status()))
         .collect();

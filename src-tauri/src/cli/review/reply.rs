@@ -47,10 +47,10 @@ pub(super) fn reply(
     }
 
     let now = now_secs();
-    let (thread, reply_id) = store.write(|tx| {
-        let thread = visible::thread(tx, canonical, id)?;
+    let (thread, reply_id) = store.write(|transaction| {
+        let thread = visible::thread(transaction, canonical, id)?;
         let reply_id = replies::add(
-            tx,
+            transaction,
             canonical,
             &thread.id,
             &body,
@@ -69,10 +69,10 @@ pub(super) fn reply(
 }
 
 fn read_stdin() -> Result<String, TrunkError> {
-    let mut buf = String::new();
-    std::io::stdin().read_to_string(&mut buf)?;
+    let mut buffer = String::new();
+    std::io::stdin().read_to_string(&mut buffer)?;
 
-    Ok(buf)
+    Ok(buffer)
 }
 
 #[cfg(test)]

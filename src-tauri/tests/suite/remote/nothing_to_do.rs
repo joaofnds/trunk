@@ -7,9 +7,9 @@ use crate::remote::fixtures::repo::{local_tip, repo_on_main, repo_with_release_b
 
 #[test]
 fn push_sends_nothing_where_the_upstream_has_every_commit() {
-    let ctx = repo_on_main();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    let context = repo_on_main();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
 
     let pushed = remote.push().unwrap();
@@ -19,8 +19,8 @@ fn push_sends_nothing_where_the_upstream_has_every_commit() {
 
 #[test]
 fn push_branch_sends_nothing_where_the_upstream_has_every_commit() {
-    let ctx = repo_with_release_branch();
-    let remote = ctx.remote();
+    let context = repo_with_release_branch();
+    let remote = context.remote();
     remote.publish_branch("release").unwrap();
 
     let pushed = remote.push_branch("release").unwrap();
@@ -30,14 +30,14 @@ fn push_branch_sends_nothing_where_the_upstream_has_every_commit() {
 
 #[test]
 fn push_branch_sends_something_where_one_of_the_remotes_addresses_lacks_a_commit() {
-    let ctx = repo_with_release_branch();
-    let remote = ctx.remote();
+    let context = repo_with_release_branch();
+    let remote = context.remote();
     remote.publish_branch("release").unwrap();
-    let second = ctx.repo_path().join("second.git");
+    let second = context.repo_path().join("second.git");
     git2::Repository::init_bare(&second).unwrap();
-    for address in [&second, &bare_remote(&ctx, "origin")] {
+    for address in [&second, &bare_remote(&context, "origin")] {
         git(
-            ctx.repo_path(),
+            context.repo_path(),
             &[
                 "remote",
                 "set-url",
@@ -52,14 +52,17 @@ fn push_branch_sends_something_where_one_of_the_remotes_addresses_lacks_a_commit
     let pushed = remote.push_branch("release").unwrap();
 
     assert_eq!(pushed, Pushed::Something);
-    assert_eq!(remote_tip(&second, "release"), local_tip(&ctx, "release"));
+    assert_eq!(
+        remote_tip(&second, "release"),
+        local_tip(&context, "release")
+    );
 }
 
 #[test]
 fn push_tag_sends_nothing_where_the_remote_has_the_tag() {
-    let ctx = repo_on_main();
-    git(ctx.repo_path(), &["tag", "v1"]);
-    let remote = ctx.remote();
+    let context = repo_on_main();
+    git(context.repo_path(), &["tag", "v1"]);
+    let remote = context.remote();
     remote.push_tag("origin", "v1").unwrap();
 
     let pushed = remote.push_tag("origin", "v1").unwrap();
@@ -69,9 +72,9 @@ fn push_tag_sends_nothing_where_the_remote_has_the_tag() {
 
 #[test]
 fn a_pull_that_finds_no_new_commits_is_up_to_date() {
-    let ctx = repo_on_main();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    let context = repo_on_main();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
 
     let pulled = remote.pull(None).unwrap();

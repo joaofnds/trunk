@@ -32,9 +32,9 @@ pub fn enrich_file_diff(file: &mut FileDiff, side: &SideContent) {
 
     for hunk in &mut file.hunks {
         let word_diff = budget.spend(|deadline| compute_word_spans_for_hunk(&hunk.lines, deadline));
-        for (i, line) in hunk.lines.iter_mut().enumerate() {
-            line.pairing = word_diff.pairing[i];
-            let words = &word_diff.spans[i];
+        for (index, line) in hunk.lines.iter_mut().enumerate() {
+            line.pairing = word_diff.pairing[index];
+            let words = &word_diff.spans[index];
             let tokens = sources
                 .line_shown_by(line)
                 .and_then(|shown| lines.get(&shown))

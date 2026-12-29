@@ -8,7 +8,7 @@ use diverged::{Diverged, diverged};
 #[test]
 fn lists_the_files_either_branch_changed() {
     let Diverged {
-        ctx,
+        context,
         host,
         main,
         feature,
@@ -17,7 +17,7 @@ fn lists_the_files_either_branch_changed() {
     let files = invoke(
         host.caller(),
         "list_compare_files",
-        json!({ "path": ctx.path(), "baseOid": main, "targetOid": feature }),
+        json!({ "path": context.path(), "baseOid": main, "targetOid": feature }),
     )
     .unwrap();
 
@@ -33,7 +33,7 @@ fn lists_the_files_either_branch_changed() {
 #[test]
 fn diffs_a_file_from_the_base_to_the_target() {
     let Diverged {
-        ctx,
+        context,
         host,
         main,
         feature,
@@ -43,7 +43,7 @@ fn diffs_a_file_from_the_base_to_the_target() {
         host.caller(),
         "diff_compare_file",
         json!({
-            "path": ctx.path(),
+            "path": context.path(),
             "baseOid": main,
             "targetOid": feature,
             "filePath": "a.txt",

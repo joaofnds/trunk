@@ -170,8 +170,8 @@ export class FileHistoryVisit {
 	async readAgain(): Promise<void> {
 		try {
 			await this.#followHead();
-		} catch (e) {
-			console.error("Reading the open history again failed", e);
+		} catch (error) {
+			console.error("Reading the open history again failed", error);
 		}
 	}
 
@@ -259,9 +259,9 @@ export class FileHistoryVisit {
 		let before: FileVersion | null;
 		try {
 			before = await versionBefore(this.#histories, author, author.before);
-		} catch (e) {
+		} catch (error) {
 			if (!movedOn()) {
-				reportErrorToast(e, "Could not read the file before this change");
+				reportErrorToast(error, "Could not read the file before this change");
 			}
 			return;
 		}

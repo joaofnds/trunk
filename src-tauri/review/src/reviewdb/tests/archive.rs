@@ -29,7 +29,7 @@ fn an_unarchived_review_no_longer_reads_archived() {
     repo.archive(&review, 2_000);
 
     repo.store
-        .write(|tx| reviews::unarchive(tx, &repo.canonical, &review, 3_000))
+        .write(|transaction| reviews::unarchive(transaction, &repo.canonical, &review, 3_000))
         .unwrap();
 
     assert!(!repo.review(&review).archived);
@@ -74,7 +74,8 @@ fn an_archived_review_cannot_be_made_active() {
     let review = repo.create_review();
     repo.archive(&review, 2_000);
 
-    let refused = repo.refusal_of(|tx, repo| reviews::set_active_checked(tx, repo, &review));
+    let refused = repo
+        .refusal_of(|transaction, repo| reviews::set_active_checked(transaction, repo, &review));
 
     assert_eq!(refused, Code::Archived);
     assert_eq!(repo.active_review(), None);

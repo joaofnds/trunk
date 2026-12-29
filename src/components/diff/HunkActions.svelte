@@ -83,8 +83,10 @@ function partLabel(lines: number): string {
 				tooltip={`Stage ${partLabel(changeCount)}`}
 				disabledReason={refusal("staged")}
 				held={hunks.commands.busy}
-				onclick={(e) =>
-					singleClick(e, () => hunks.commands.change("stage", changed, place))}
+				onclick={(event) =>
+					singleClick(event, () =>
+						hunks.commands.change("stage", changed, place),
+					)}
 			/>
 		{:else}
 			<DiffActionButton
@@ -92,8 +94,8 @@ function partLabel(lines: number): string {
 				tooltip={`Unstage ${partLabel(changeCount)}`}
 				disabledReason={refusal("unstaged")}
 				held={hunks.commands.busy}
-				onclick={(e) =>
-					singleClick(e, () =>
+				onclick={(event) =>
+					singleClick(event, () =>
 						hunks.commands.change("unstage", changed, place),
 					)}
 			/>

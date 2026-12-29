@@ -101,7 +101,7 @@ fn commits_with_comments_are_listed_in_the_order_the_comments_arrived() {
 
     let listed = repo
         .store
-        .read(|conn| commits::threaded(conn, &review))
+        .read(|connection| commits::threaded(connection, &review))
         .unwrap();
 
     assert_eq!(listed, [noted, commented]);

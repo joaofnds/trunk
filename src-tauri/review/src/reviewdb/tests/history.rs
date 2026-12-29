@@ -14,9 +14,9 @@ fn a_state_change_records_who_made_it_and_when() {
     let (repo, thread) = a_sent_thread(ThreadState::Open);
 
     repo.store
-        .write(|tx| {
+        .write(|transaction| {
             let (state, from) = (ThreadState::Addressed, Channel::Agent);
-            threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
+            threads::set_state(transaction, &repo.canonical, &thread, state, from, 1_001)
         })
         .unwrap();
 
@@ -37,9 +37,9 @@ fn an_addressed_claim_keeps_the_commit_it_names() {
     let fix = CommitId::repeating('b');
 
     repo.store
-        .write(|tx| {
+        .write(|transaction| {
             threads::set_state_at_commit(
-                tx,
+                transaction,
                 &repo.canonical,
                 &thread,
                 ThreadState::Addressed,
@@ -57,9 +57,9 @@ fn an_addressed_claim_keeps_the_commit_it_names() {
 fn a_refused_state_change_records_nothing() {
     let (repo, thread) = a_sent_thread(ThreadState::Open);
 
-    let refused = repo.store.write(|tx| {
+    let refused = repo.store.write(|transaction| {
         let (state, from) = (ThreadState::Done, Channel::Agent);
-        threads::set_state(tx, &repo.canonical, &thread, state, from, 1_001)
+        threads::set_state(transaction, &repo.canonical, &thread, state, from, 1_001)
     });
 
     assert_eq!(
@@ -77,7 +77,9 @@ fn a_deleted_thread_takes_its_history_with_it() {
 
     let left: i64 = repo
         .store
-        .read(|conn| conn.one("SELECT count(*) FROM thread_history", [], |row| row.get(0)))
+        .read(|connection| {
+            connection.one("SELECT count(*) FROM thread_history", [], |row| row.get(0))
+        })
         .unwrap();
     assert_eq!(left, 0);
 }
@@ -86,7 +88,7 @@ fn a_deleted_thread_takes_its_history_with_it() {
 fn a_history_row_in_a_state_it_does_not_know_fails_the_thread_read() {
     let (repo, _) = a_sent_thread(ThreadState::Done);
     repo.store
-        .write(|tx| tx.run("UPDATE thread_history SET state = 'bogus'", []))
+        .write(|transaction| transaction.run("UPDATE thread_history SET state = 'bogus'", []))
         .unwrap();
 
     let refused = StoredReviews::read(&repo.store, &repo.canonical)

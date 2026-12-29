@@ -16,7 +16,8 @@ pub(crate) async fn send_review<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| reviews::send_batch(tx, repo, &review_id, now_secs()))
+            store
+                .write(|transaction| reviews::send_batch(transaction, repo, &review_id, now_secs()))
         })
         .await
 }

@@ -19,7 +19,9 @@ pub(crate) async fn set_thread_state<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| threads::set_state(tx, repo, &id, next, Channel::Human, now_secs()))
+            store.write(|transaction| {
+                threads::set_state(transaction, repo, &id, next, Channel::Human, now_secs())
+            })
         })
         .await
 }

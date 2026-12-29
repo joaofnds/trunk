@@ -254,8 +254,8 @@ describe(UndoRedoButtons, () => {
 		it("disables Redo when redo stack is empty", () => {
 			showUndoButtons();
 
-			const redoBtn = screen.getByRole("button", { name: "Redo" });
-			expect(redoBtn).toBeDisabled();
+			const redoButton = screen.getByRole("button", { name: "Redo" });
+			expect(redoButton).toBeDisabled();
 		});
 
 		it("offers Redo while HEAD is still where the undo left it", async () => {
@@ -339,13 +339,13 @@ describe(UndoRedoButtons, () => {
 
 			showUndoButtons();
 
-			const redoBtn = await waitFor(() => {
-				const btn = screen.getByRole("button", { name: "Redo" });
-				expect(btn).toBeEnabled();
+			const redoButton = await waitFor(() => {
+				const button = screen.getByRole("button", { name: "Redo" });
+				expect(button).toBeEnabled();
 
-				return btn;
+				return button;
 			});
-			await fireEvent.click(redoBtn);
+			await fireEvent.click(redoButton);
 
 			await waitFor(() =>
 				expect(host.sent("redo_commit")).toContainEqual({

@@ -33,8 +33,8 @@ export function captureFullFileLines(
 	const allLines: DiffLine[] = file.hunks.flatMap((h) => h.lines);
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
-	const survivors = orderedIndices.flatMap((i) => {
-		const line = itemAt(allLines, i);
+	const survivors = orderedIndices.flatMap((index) => {
+		const line = itemAt(allLines, index);
 		return line.new_lineno === null ? [] : [{ line, number: line.new_lineno }];
 	});
 

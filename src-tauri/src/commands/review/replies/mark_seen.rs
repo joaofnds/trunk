@@ -19,7 +19,7 @@ pub(crate) async fn mark_replies_seen<R: Runtime>(
     let changed = repo_reviews
         .run(move |store, repo| {
             store.write_if(
-                |tx| replies::mark_seen(tx, repo, &ids),
+                |transaction| replies::mark_seen(transaction, repo, &ids),
                 |changed| *changed > 0,
             )
         })

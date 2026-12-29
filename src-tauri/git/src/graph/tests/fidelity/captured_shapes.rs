@@ -89,9 +89,9 @@ fn linear_topology_repo() -> Shape {
 
 fn linear_300_commits_repo() -> Shape {
     let mut builder = RepositoryBuilder::new();
-    for i in 0..300 {
-        builder.with_file(&format!("file{i}.txt"), &format!("content {i}"));
-        builder.with_commit(&format!("Commit {i}"));
+    for index in 0..300 {
+        builder.with_file(&format!("file{index}.txt"), &format!("content {index}"));
+        builder.with_commit(&format!("Commit {index}"));
     }
 
     opened(builder.build())

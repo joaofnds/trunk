@@ -105,7 +105,9 @@ pub(crate) async fn provenance<R: Runtime>(
 ) -> Result<minted::Provenance, TrunkError> {
     RepoReviews::open(activity, app, path)
         .await?
-        .run(move |store, repo| store.read(|conn| minted::provenance_of(conn, repo, oid)))
+        .run(move |store, repo| {
+            store.read(|connection| minted::provenance_of(connection, repo, oid))
+        })
         .await
 }
 

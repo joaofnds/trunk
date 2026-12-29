@@ -43,22 +43,22 @@ const fn default_context_lines() -> u32 {
 /// indent heuristic matches git's own hunk boundaries.
 #[must_use]
 pub fn new_diff_options() -> git2::DiffOptions {
-    let mut opts = git2::DiffOptions::new();
-    opts.indent_heuristic(true);
+    let mut options = git2::DiffOptions::new();
+    options.indent_heuristic(true);
 
-    opts
+    options
 }
 
 #[must_use]
-pub fn workdir_diff_opts(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
-    let mut opts = new_diff_options();
-    opts.pathspec(file_path.as_ref());
-    opts.disable_pathspec_match(true);
-    opts.include_untracked(true);
-    opts.recurse_untracked_dirs(true);
-    opts.show_untracked_content(true);
+pub fn workdir_diff_options(file_path: impl AsRef<[u8]>) -> git2::DiffOptions {
+    let mut options = new_diff_options();
+    options.pathspec(file_path.as_ref());
+    options.disable_pathspec_match(true);
+    options.include_untracked(true);
+    options.recurse_untracked_dirs(true);
+    options.show_untracked_content(true);
 
-    opts
+    options
 }
 
 /// # Errors
@@ -113,10 +113,10 @@ pub fn staged_diff<'r>(
 }
 
 pub(crate) fn view_options(view: &DiffRequestOptions) -> git2::DiffOptions {
-    let mut opts = new_diff_options();
-    apply_request_options(&mut opts, view);
+    let mut options = new_diff_options();
+    apply_request_options(&mut options, view);
 
-    opts
+    options
 }
 
 /// libgit2 doubles the context in a C `long`, which has 32 bits on Windows, so any more
@@ -125,14 +125,14 @@ const WHOLE_FILE: u32 = i32::MAX.unsigned_abs() / 2;
 
 /// These options move hunk boundaries, and a staging gesture finds the hunk the user saw
 /// by its lines, so every staging path takes the view's options and comes through here.
-fn apply_request_options(opts: &mut git2::DiffOptions, req: &DiffRequestOptions) {
-    let context = if req.show_full_file {
+fn apply_request_options(options: &mut git2::DiffOptions, request: &DiffRequestOptions) {
+    let context = if request.show_full_file {
         WHOLE_FILE
     } else {
-        req.context_lines
+        request.context_lines
     };
-    opts.context_lines(context);
-    opts.ignore_whitespace(req.ignore_whitespace);
+    options.context_lines(context);
+    options.ignore_whitespace(request.ignore_whitespace);
 }
 
 /// # Errors
@@ -150,10 +150,10 @@ pub fn unstaged_view_diff<'r>(
         ));
     }
 
-    let mut opts = workdir_diff_opts(file_path);
-    apply_request_options(&mut opts, options);
+    let mut diff_options = workdir_diff_options(file_path);
+    apply_request_options(&mut diff_options, options);
 
-    index_to_working_tree(repo, &mut opts)
+    index_to_working_tree(repo, &mut diff_options)
 }
 
 /// `file_paths` are matched exactly, and none at all matches the whole working tree.
@@ -166,13 +166,13 @@ pub fn unstaged_diff_of<'r>(
     file_paths: &[impl AsRef<[u8]>],
     options: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    let mut opts = view_options(options);
-    opts.disable_pathspec_match(true);
+    let mut diff_options = view_options(options);
+    diff_options.disable_pathspec_match(true);
     for file_path in file_paths {
-        opts.pathspec(file_path.as_ref());
+        diff_options.pathspec(file_path.as_ref());
     }
 
-    index_to_working_tree(repo, &mut opts)
+    index_to_working_tree(repo, &mut diff_options)
 }
 
 /// libgit2 holds a file that became a link as two, one removed and one added, and sorts

@@ -15,7 +15,7 @@ use crate::cli::fixtures::watch_child::WatchChild;
 use crate::common::context::TestContext;
 
 pub(crate) struct Reviewed {
-    pub(crate) ctx: TestContext,
+    pub(crate) context: TestContext,
     pub(crate) store: Store,
     pub(crate) canonical: PathBuf,
     pub(crate) sent: ReviewId,
@@ -33,14 +33,14 @@ impl Reviewed {
         )
     }
 
-    pub(crate) fn over(ctx: TestContext) -> Self {
-        let store = reviewdb::open(ctx.data_dir()).unwrap();
-        let canonical = ctx.repo_path().canonicalize().unwrap();
+    pub(crate) fn over(context: TestContext) -> Self {
+        let store = reviewdb::open(context.data_dir()).unwrap();
+        let canonical = context.repo_path().canonicalize().unwrap();
         let titled = |title, now| {
             store
-                .write(|tx| {
-                    let review = reviews::create(tx, &canonical, now)?;
-                    reviews::rename(tx, &canonical, &review, title, now)?;
+                .write(|transaction| {
+                    let review = reviews::create(transaction, &canonical, now)?;
+                    reviews::rename(transaction, &canonical, &review, title, now)?;
 
                     Ok(review)
                 })
@@ -50,11 +50,11 @@ impl Reviewed {
         let sent = titled("ready for reading", 200);
         let note = Comment::saying("a note").into();
         let note = store
-            .write(|tx| stored_threads::insert(tx, &sent, note, 300))
+            .write(|transaction| stored_threads::insert(transaction, &sent, note, 300))
             .unwrap();
 
         Self {
-            ctx,
+            context,
             store,
             canonical,
             sent,
@@ -64,10 +64,10 @@ impl Reviewed {
     }
 
     pub(crate) fn watch(&self) -> WatchChild {
-        WatchChild::spawn(&self.ctx)
+        WatchChild::spawn(&self.context)
     }
 
     pub(crate) fn watch_json(&self) -> WatchChild {
-        WatchChild::spawn_json(&self.ctx)
+        WatchChild::spawn_json(&self.context)
     }
 }

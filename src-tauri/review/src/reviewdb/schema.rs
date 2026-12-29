@@ -30,13 +30,14 @@ const STEPS: &[(i64, &str)] = &[
 /// # Errors
 ///
 /// Returns the `SQLite` error when the pragma will not read.
-pub(crate) fn user_version(conn: &Connection) -> Result<i64, TrunkError> {
-    conn.pragma_query_value(None, "user_version", |row| row.get(0))
+pub(crate) fn user_version(connection: &Connection) -> Result<i64, TrunkError> {
+    connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(sqlite_error)
 }
 
-pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
-    if user_version(conn)? > CURRENT_VERSION {
+pub(crate) fn version_guard(connection: &Connection) -> Result<(), TrunkError> {
+    if user_version(connection)? > CURRENT_VERSION {
         return Err(TrunkError::new(
             Code::StoreNewer,
             "This review store was written by a newer version of Trunk. Restart Trunk to pick it up",
@@ -49,29 +50,31 @@ pub(crate) fn version_guard(conn: &Connection) -> Result<(), TrunkError> {
 /// The version is re-read INSIDE the immediate transaction. Reading it outside makes the
 /// ladder non-atomic: two processes opening a fresh store both see version 0, and the
 /// loser's `CREATE TABLE` fails "already exists" on a perfectly healthy database.
-pub(crate) fn migrate(conn: &Connection) -> Result<(), TrunkError> {
-    version_guard(conn)?;
+pub(crate) fn migrate(connection: &Connection) -> Result<(), TrunkError> {
+    version_guard(connection)?;
 
     // v8 rebuilds `threads`, and `replies` cascades from it. With foreign keys
     // left on, dropping the old table deletes every reply in the store on the
     // way to a migration that only meant to add columns. SQLite ignores this
     // pragma inside a transaction, so it goes before BEGIN and is restored
     // after COMMIT, which is the rebuild procedure SQLite documents.
-    let foreign_keys: bool = conn.one("PRAGMA foreign_keys", [], |row| row.get(0))?;
-    conn.pragma_update(None, "foreign_keys", "OFF")
+    let foreign_keys: bool = connection.one("PRAGMA foreign_keys", [], |row| row.get(0))?;
+    connection
+        .pragma_update(None, "foreign_keys", "OFF")
         .map_err(sqlite_error)?;
 
-    let result = apply_pending(conn);
+    let result = apply_pending(connection);
 
-    conn.pragma_update(None, "foreign_keys", foreign_keys)
+    connection
+        .pragma_update(None, "foreign_keys", foreign_keys)
         .map_err(sqlite_error)?;
 
     result
 }
 
-fn apply_pending(conn: &Connection) -> Result<(), TrunkError> {
-    let transaction =
-        Transaction::new_unchecked(conn, TransactionBehavior::Immediate).map_err(sqlite_error)?;
+fn apply_pending(connection: &Connection) -> Result<(), TrunkError> {
+    let transaction = Transaction::new_unchecked(connection, TransactionBehavior::Immediate)
+        .map_err(sqlite_error)?;
     version_guard(&transaction)?;
 
     let stored = user_version(&transaction)?;

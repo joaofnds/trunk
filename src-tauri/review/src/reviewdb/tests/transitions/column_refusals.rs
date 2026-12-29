@@ -7,5 +7,7 @@ pub(super) fn refusal_of(column: &str, value: &str) -> Code {
     let repo = ReviewRepo::empty();
     repo.comment("x");
 
-    repo.refusal_of(|tx, _| tx.run(&format!("UPDATE threads SET {column} = ?1"), [value]))
+    repo.refusal_of(|transaction, _| {
+        transaction.run(&format!("UPDATE threads SET {column} = ?1"), [value])
+    })
 }

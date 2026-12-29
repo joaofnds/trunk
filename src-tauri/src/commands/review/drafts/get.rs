@@ -13,6 +13,6 @@ pub(crate) async fn get_draft<R: Runtime>(
 ) -> Result<Option<Draft>, TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .run(|store, repo| store.read(|conn| drafts::get(conn, repo)))
+        .run(|store, repo| store.read(|connection| drafts::get(connection, repo)))
         .await
 }

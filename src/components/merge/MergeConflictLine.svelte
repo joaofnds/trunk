@@ -33,21 +33,21 @@ function press(event: MouseEvent) {
 
 <div
 	class="merge-line shrink-0 flex min-w-0"
-	data-conflict={row.regionIdx}
+	data-conflict={row.regionIndex}
 	data-taken={taken || undefined}
 	style:height="{row.height}px"
 >
 	<div class="gutter sticky left-0 z-1 flex">
 		<GutterGrip
 			aria-pressed={taken}
-			aria-label={`${line.lineNum} ${line.text}`}
+			aria-label={`${line.lineNumber} ${line.text}`}
 			tooltip={taken
 				? "Remove this line from Output"
 				: "Take this line into Output"}
 			{disabled}
 			onclick={press}
 		>
-			<MergeLineNumber number={line.lineNum} />
+			<MergeLineNumber number={line.lineNumber} />
 			<span class="h-lh w-5 shrink-0 flex items-center justify-center">
 				{#if taken}
 					<span class="at-rest"><Check class="text-success" /></span>

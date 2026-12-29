@@ -66,49 +66,49 @@ impl RenderedThread {
     #[must_use]
     pub fn of(stored: StoredThread, batch_held: bool) -> Self {
         let StoredThread {
-            thread: t,
+            thread,
             replies,
             history,
             follows,
         } = stored;
-        let text_html = render_comment_text(&t.text);
-        let text_line = comment_on_one_line(&t.text);
-        let excerpt_spans = excerpt_spans(&t);
+        let text_html = render_comment_text(&thread.text);
+        let text_line = comment_on_one_line(&thread.text);
+        let excerpt_spans = excerpt_spans(&thread);
 
         Self {
-            id: t.id,
-            review_id: t.review_id,
-            text: t.text,
-            anchor: t.target.anchor().cloned(),
-            cached_excerpt: t.cached_excerpt,
-            commit_oid: t.target.noted_commit(),
-            content_pin: t.target.content_pin().cloned(),
-            resolved_start_line: t.resolved_start_line,
-            state: t.state,
-            stale: t.stale,
-            channel: t.channel,
-            pending: t.pending,
-            whole_file: t.target.is_whole_file(),
+            id: thread.id,
+            review_id: thread.review_id,
+            text: thread.text,
+            anchor: thread.target.anchor().cloned(),
+            cached_excerpt: thread.cached_excerpt,
+            commit_oid: thread.target.noted_commit(),
+            content_pin: thread.target.content_pin().cloned(),
+            resolved_start_line: thread.resolved_start_line,
+            state: thread.state,
+            stale: thread.stale,
+            channel: thread.channel,
+            pending: thread.pending,
+            whole_file: thread.target.is_whole_file(),
             batch_held,
-            allowed_transitions: t.state.allowed_transitions(Channel::Human),
+            allowed_transitions: thread.state.allowed_transitions(Channel::Human),
             text_html,
             text_line,
             excerpt_spans,
             replies: replies.into_iter().map(RenderedReply::from_reply).collect(),
             history,
             follows,
-            created_at: t.created_at,
+            created_at: thread.created_at,
         }
     }
 }
 
 /// One highlighter reads every line, so a construct that spans lines keeps its colour.
-fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
-    let Some(excerpt) = t.cached_excerpt.as_deref() else {
+fn excerpt_spans(thread: &Thread) -> Vec<Vec<MergedSpan>> {
+    let Some(excerpt) = thread.cached_excerpt.as_deref() else {
         return Vec::new();
     };
 
-    let (path, diff) = match &t.target {
+    let (path, diff) = match &thread.target {
         Target::Diff { anchor, .. } => (
             Some(anchor.lines.file_path.as_str()),
             anchor.lines.source == Source::Diff,
@@ -136,16 +136,16 @@ fn excerpt_spans(t: &Thread) -> Vec<Vec<MergedSpan>> {
 }
 
 impl RenderedReply {
-    fn from_reply(r: Reply) -> Self {
-        let text_html = render_comment_text(&r.text);
+    fn from_reply(reply: Reply) -> Self {
+        let text_html = render_comment_text(&reply.text);
         Self {
-            id: r.id,
-            text: r.text,
+            id: reply.id,
+            text: reply.text,
             text_html,
-            channel: r.channel,
-            created_at: r.created_at,
-            pending: r.pending,
-            seen: r.seen,
+            channel: reply.channel,
+            created_at: reply.created_at,
+            pending: reply.pending,
+            seen: reply.seen,
         }
     }
 }

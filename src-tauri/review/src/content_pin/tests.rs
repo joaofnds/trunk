@@ -80,40 +80,40 @@ fn a_lone_cr_file_matches_its_own_pinned_block() {
 
 #[test]
 fn a_range_past_the_last_line_is_refused() {
-    let err = (TextFile {
+    let error = (TextFile {
         path: "a.txt",
         text: "one\ntwo\nthree\n",
     })
     .pin_lines(run_of(3..=4))
     .expect_err("a line the file lacks");
 
-    assert_eq!(err.code, Code::InvalidRange);
+    assert_eq!(error.code, Code::InvalidRange);
 }
 
 #[test]
 fn pinning_a_blank_line_is_refused() {
-    let err = (TextFile {
+    let error = (TextFile {
         path: "a.txt",
         text: "one\n\nthree\n",
     })
     .pin_lines(run_of(2..=2))
     .expect_err("a blank pin");
 
-    assert_eq!(err.code, Code::InvalidRange);
+    assert_eq!(error.code, Code::InvalidRange);
 }
 
 /// `["", ""].join("\n")` is `"\n"`, whose `.lines()` is one empty line, not
 /// two. A two-blank-line pin would otherwise match any single blank line.
 #[test]
 fn pinning_two_blank_lines_is_refused() {
-    let err = (TextFile {
+    let error = (TextFile {
         path: "a.txt",
         text: "one\n\n\nfour\n",
     })
     .pin_lines(run_of(2..=3))
     .expect_err("a blank pin");
 
-    assert_eq!(err.code, Code::InvalidRange);
+    assert_eq!(error.code, Code::InvalidRange);
 }
 
 #[test]

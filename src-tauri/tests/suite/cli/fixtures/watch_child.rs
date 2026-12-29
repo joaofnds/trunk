@@ -10,16 +10,16 @@ pub(crate) struct WatchChild {
 }
 
 impl WatchChild {
-    pub(crate) fn spawn(ctx: &TestContext) -> Self {
-        Self::spawn_with(ctx, &["watch"])
+    pub(crate) fn spawn(context: &TestContext) -> Self {
+        Self::spawn_with(context, &["watch"])
     }
 
-    pub(crate) fn spawn_json(ctx: &TestContext) -> Self {
-        Self::spawn_with(ctx, &["watch", "--json"])
+    pub(crate) fn spawn_json(context: &TestContext) -> Self {
+        Self::spawn_with(context, &["watch", "--json"])
     }
 
-    fn spawn_with(ctx: &TestContext, args: &[&str]) -> Self {
-        let mut child = spawn_review(ctx, args, Stdio::null());
+    fn spawn_with(context: &TestContext, args: &[&str]) -> Self {
+        let mut child = spawn_review(context, args, Stdio::null());
         let printed = WatchOutput::of(child.stdout.take().unwrap());
         let watch = Self { child, printed };
         watch.printed.says_it_is_watching();

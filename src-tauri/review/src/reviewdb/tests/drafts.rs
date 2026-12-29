@@ -80,8 +80,8 @@ fn a_draft_on_no_commit_stores_something_for_the_commit() {
 
     let is_missing: bool = repo
         .store
-        .read(|conn| {
-            conn.one("SELECT commit_oid IS NULL FROM drafts", [], |row| {
+        .read(|connection| {
+            connection.one("SELECT commit_oid IS NULL FROM drafts", [], |row| {
                 row.get(0)
             })
         })

@@ -11,7 +11,7 @@ use crate::cli::fixtures::reviewed::Reviewed;
 /// A watch waits for the next change for as long as it can be written to, so nothing but
 /// the test's process ends it.
 pub(super) fn watch_into(mut writer: PipeWriter, repo: &Reviewed) -> Receiver<Result<(), Code>> {
-    let store = reviewdb::open(repo.ctx.data_dir()).unwrap();
+    let store = reviewdb::open(repo.context.data_dir()).unwrap();
     let canonical = repo.canonical.clone();
     let (ended, outcome) = channel();
     std::thread::spawn(move || {

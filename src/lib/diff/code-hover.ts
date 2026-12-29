@@ -54,34 +54,36 @@ export function codeHovers(
 			onpoint(row, side);
 		}
 
-		function pointBehind(e: MouseEvent, from: Point | null) {
-			if (from === null || e.buttons !== 0) return;
+		function pointBehind(event: MouseEvent, from: Point | null) {
+			if (from === null || event.buttons !== 0) return;
 
-			const crossed = lastCrossed(surface, from, pointOf(e));
+			const crossed = lastCrossed(surface, from, pointOf(event));
 			if (crossed !== null) pointAt(crossed);
 		}
 
-		function handle(e: MouseEvent) {
+		function handle(event: MouseEvent) {
 			// The code scrolling under a pointer that stays put sends a move with
 			// the same coordinates, and the reader pointed at nothing new.
-			const stayed = e.clientX === last?.x && e.clientY === last.y;
+			const stayed = event.clientX === last?.x && event.clientY === last.y;
 			const from = inside ? last : null;
-			last = pointOf(e);
+			last = pointOf(event);
 			inside = true;
-			if (stayed || e.buttons !== 0 || !(e.target instanceof Element)) return;
+			if (stayed || event.buttons !== 0 || !(event.target instanceof Element)) {
+				return;
+			}
 
-			const cell = e.target.closest<HTMLElement>(CELL);
+			const cell = event.target.closest<HTMLElement>(CELL);
 			if (cell !== null) {
 				pointAt(cell);
 				return;
 			}
 
-			pointBehind(e, from);
+			pointBehind(event, from);
 			under = null;
 		}
 
-		function leave(e: MouseEvent) {
-			pointBehind(e, inside ? last : null);
+		function leave(event: MouseEvent) {
+			pointBehind(event, inside ? last : null);
 			under = null;
 			inside = false;
 		}

@@ -12,14 +12,14 @@ pub(super) fn write_tree(repo: &git2::Repository, entries: &[(&str, git2::Oid, i
     tree.write().unwrap()
 }
 
-pub(super) fn captured_tree(ctx: &TestContext) -> git2::Oid {
-    let repo = ctx.repo();
+pub(super) fn captured_tree(context: &TestContext) -> git2::Oid {
+    let repo = context.repo();
     let written = working_files::write_tree(&repo).unwrap();
-    let before = repository_manifest(ctx.repo_path());
+    let before = repository_manifest(context.repo_path());
 
-    let in_memory = working_files::in_memory(ctx.repo_path()).unwrap();
+    let in_memory = working_files::in_memory(context.repo_path()).unwrap();
 
-    assert_eq!(repository_manifest(ctx.repo_path()), before);
+    assert_eq!(repository_manifest(context.repo_path()), before);
     assert!(index_holds(&repo, &in_memory, &repo.find_tree(written).unwrap(), None).unwrap());
 
     written

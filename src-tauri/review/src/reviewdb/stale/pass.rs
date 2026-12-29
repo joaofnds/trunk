@@ -21,7 +21,7 @@ pub(super) fn over_everything(
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
     let pass = clock.start_full();
-    let threads = store.read(|conn| thread::read(conn, repo_path))?;
+    let threads = store.read(|connection| thread::read(connection, repo_path))?;
     let mut changes = plan(threads, standing, read_file)?;
 
     let newest = clock.hold();
@@ -30,7 +30,10 @@ pub(super) fn over_everything(
         return Ok(0);
     }
 
-    let result = store.write_if(|tx| thread::apply(tx, &changes), |changed| *changed > 0);
+    let result = store.write_if(
+        |transaction| thread::apply(transaction, &changes),
+        |changed| *changed > 0,
+    );
     drop(newest);
 
     result
@@ -45,7 +48,7 @@ pub(super) fn over_the_refs(
 ) -> Result<usize, TrunkError> {
     let clock = Clock::of(store, repo_path);
     let pass = clock.start_refs();
-    let threads = store.read(|conn| thread::read(conn, repo_path))?;
+    let threads = store.read(|connection| thread::read(connection, repo_path))?;
     let changes = plan_from_refs(threads, standing)?;
 
     let newest = clock.hold();
@@ -53,7 +56,7 @@ pub(super) fn over_the_refs(
         return Ok(0);
     }
 
-    let result = store.write_quiet(|tx| thread::apply(tx, &changes));
+    let result = store.write_quiet(|transaction| thread::apply(transaction, &changes));
     drop(newest);
 
     result

@@ -40,15 +40,20 @@ pub(crate) fn stash_on_stash_repo() -> Shape {
     let mut history = History::new();
     add_notes_and_app(&history);
     history.write("notes.txt", "notes v2 \u{2014} stash A");
-    let a = history.stash(1_700_259_200, "stash A");
+    let first = history.stash(1_700_259_200, "stash A");
 
-    history.checkout_detached(a);
+    history.checkout_detached(first);
     history.write("notes.txt", "notes v3 \u{2014} stash B");
-    let b = history.stash(1_700_172_800, "stash B");
+    let second = history.stash(1_700_172_800, "stash B");
 
     assert_eq!(
-        history.repo.find_commit(b).unwrap().parent_id(0).unwrap(),
-        a,
+        history
+            .repo
+            .find_commit(second)
+            .unwrap()
+            .parent_id(0)
+            .unwrap(),
+        first,
         "fixture is wrong: B's first parent must be stash A"
     );
 

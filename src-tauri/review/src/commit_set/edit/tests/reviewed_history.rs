@@ -29,12 +29,12 @@ impl ReviewedHistory {
 
     pub(super) fn members(&self) -> Option<Vec<(git2::Oid, String)>> {
         self.store
-            .read(|conn| {
-                let Some(review) = reviews::active(conn, self.repo_path())? else {
+            .read(|connection| {
+                let Some(review) = reviews::active(connection, self.repo_path())? else {
                     return Ok(None);
                 };
 
-                let listed = commits::list(conn, &review)?;
+                let listed = commits::list(connection, &review)?;
 
                 Ok(Some(
                     listed

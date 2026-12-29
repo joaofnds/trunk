@@ -36,32 +36,32 @@ pub(super) fn behind_origin() -> TestContext {
 }
 
 pub(super) fn closed_while_running(
-    ctx: &TestContext,
+    context: &TestContext,
     command: &str,
     hook: &str,
     close: &str,
 ) -> Result<Value, Value> {
-    let hook = trunk_git::test_repo::PausedHook::install(ctx, hook);
+    let hook = trunk_git::test_repo::PausedHook::install(context, hook);
     let host = boot(WatcherState::disabled());
     let caller = host.caller();
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    invoke(caller, "open_repo", json!({ "path": context.path() })).expect("open the repository");
 
     std::thread::scope(|scope| {
-        let running = scope.spawn(|| invoke(caller, command, json!({ "path": ctx.path() })));
+        let running = scope.spawn(|| invoke(caller, command, json!({ "path": context.path() })));
         hook.wait_until_started();
-        invoke(caller, close, json!({ "path": ctx.path() })).expect("close it");
+        invoke(caller, close, json!({ "path": context.path() })).expect("close it");
         hook.let_go_if_still_running();
 
         running.join().unwrap()
     })
 }
 
-pub(super) fn push_closed_by(ctx: &TestContext, close: &str) -> Result<Value, Value> {
-    closed_while_running(ctx, "git_push", "pre-push", close)
+pub(super) fn push_closed_by(context: &TestContext, close: &str) -> Result<Value, Value> {
+    closed_while_running(context, "git_push", "pre-push", close)
 }
 
-pub(super) fn origin_main(ctx: &TestContext) -> git2::Oid {
-    git2::Repository::open(ctx.repo_path().join("origin.git"))
+pub(super) fn origin_main(context: &TestContext) -> git2::Oid {
+    git2::Repository::open(context.repo_path().join("origin.git"))
         .unwrap()
         .refname_to_id("refs/heads/main")
         .unwrap()

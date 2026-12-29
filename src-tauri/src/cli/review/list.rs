@@ -7,7 +7,7 @@ use trunk_review::reviewdb::Store;
 use trunk_review::reviewdb::reviews::{self, Review, ReviewState};
 
 pub(super) fn list(store: &Store, canonical: &Path, out: &mut dyn Write) -> Result<(), TrunkError> {
-    let listed = store.read(|conn| reviews::list(conn, canonical))?;
+    let listed = store.read(|connection| reviews::list(connection, canonical))?;
 
     print(out, &render(&listed))
 }
@@ -18,15 +18,15 @@ fn render(listed: &[Review]) -> String {
     listed
         .iter()
         .filter(|r| r.visible_to_agent)
-        .fold(String::new(), |mut out, r| {
+        .fold(String::new(), |mut out, review| {
             let _ = writeln!(
                 out,
                 "- {} {} \"{}\" ({} {})",
-                r.id,
-                state_word(r.state),
-                r.title,
-                r.sent_thread_count,
-                if r.sent_thread_count == 1 {
+                review.id,
+                state_word(review.state),
+                review.title,
+                review.sent_thread_count,
+                if review.sent_thread_count == 1 {
                     "thread"
                 } else {
                     "threads"

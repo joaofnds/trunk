@@ -33,7 +33,7 @@ pub const DB_FILE: &str = "reviews.db";
 
 #[derive(Debug)]
 pub struct Store {
-    conn: Mutex<Connection>,
+    connection: Mutex<Connection>,
     data_dir: PathBuf,
 }
 
@@ -55,9 +55,9 @@ impl Store {
     /// newer than this build, and the `SQLite` error when the transaction fails.
     pub fn write<T>(
         &self,
-        f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
+        work: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        self.write_if(f, |_| true)
+        self.write_if(work, |_| true)
     }
 
     /// The poll must not announce a draft's save or discard, or a refs-only staleness
@@ -65,9 +65,9 @@ impl Store {
     /// thread and current-file pin.
     pub(crate) fn write_quiet<T>(
         &self,
-        f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
+        work: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        self.write_if(f, |_| false)
+        self.write_if(work, |_| false)
     }
 
     /// A staleness pass runs on every filesystem event and usually changes nothing, and
@@ -83,27 +83,27 @@ impl Store {
     /// Panics when the store's connection lock is poisoned.
     pub fn write_if<T>(
         &self,
-        f: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
+        work: impl FnOnce(&Transaction) -> Result<T, TrunkError>,
         announce: impl FnOnce(&T) -> bool,
     ) -> Result<T, TrunkError> {
-        let mut conn = self.conn.lock().unwrap();
+        let mut connection = self.connection.lock().unwrap();
 
-        let tx = conn
+        let transaction = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(sqlite_error)?;
         // Inside the lock the guard cannot be overtaken: a newer build committing
         // its migration between the check and the write is the integrity failure
         // the guard exists to prevent.
-        schema::version_guard(&tx)?;
-        let value = f(&tx)?;
+        schema::version_guard(&transaction)?;
+        let value = work(&transaction)?;
         let bump = announce(&value);
         if bump {
-            tx.run("UPDATE store_meta SET revision = revision + 1", [])?;
+            transaction.run("UPDATE store_meta SET revision = revision + 1", [])?;
         }
-        tx.commit().map_err(sqlite_error)?;
+        transaction.commit().map_err(sqlite_error)?;
         // The ring needs no connection, and holding the lock through it would
         // block the next writer on a syscall that is not its business.
-        drop(conn);
+        drop(connection);
 
         // Ring only after the commit is durable: a subscriber woken early
         // would read the pre-commit revision and swallow the ring.
@@ -129,17 +129,17 @@ impl Store {
     /// Panics when the store's connection lock is poisoned.
     pub fn read<T>(
         &self,
-        f: impl FnOnce(&Connection) -> Result<T, TrunkError>,
+        work: impl FnOnce(&Connection) -> Result<T, TrunkError>,
     ) -> Result<T, TrunkError> {
-        let mut conn = self.conn.lock().unwrap();
+        let mut connection = self.connection.lock().unwrap();
 
-        let tx = conn
+        let transaction = connection
             .transaction_with_behavior(TransactionBehavior::Deferred)
             .map_err(sqlite_error)?;
-        schema::version_guard(&tx)?;
-        let value = f(&tx)?;
-        tx.commit().map_err(sqlite_error)?;
-        drop(conn);
+        schema::version_guard(&transaction)?;
+        let value = work(&transaction)?;
+        transaction.commit().map_err(sqlite_error)?;
+        drop(connection);
 
         Ok(value)
     }
@@ -148,17 +148,17 @@ impl Store {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn revision(conn: &Connection) -> Result<i64, TrunkError> {
-    conn.one("SELECT revision FROM store_meta", [], |row| row.get(0))
+pub fn revision(connection: &Connection) -> Result<i64, TrunkError> {
+    connection.one("SELECT revision FROM store_meta", [], |row| row.get(0))
 }
 
 /// Corruption is told apart because only a corrupt store is quarantined.
 #[must_use]
-pub(crate) fn sqlite_error(e: rusqlite::Error) -> TrunkError {
+pub(crate) fn sqlite_error(error: rusqlite::Error) -> TrunkError {
     use rusqlite::ErrorCode;
 
     let corrupt = matches!(
-        &e,
+        &error,
         rusqlite::Error::SqliteFailure(f, _)
             if matches!(f.code, ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt)
     );
@@ -169,7 +169,7 @@ pub(crate) fn sqlite_error(e: rusqlite::Error) -> TrunkError {
         } else {
             Code::Store
         },
-        e.to_string(),
+        error.to_string(),
     )
 }
 

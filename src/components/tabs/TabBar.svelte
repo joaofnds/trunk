@@ -54,7 +54,7 @@ const MOVE_CHORDS = new Map<string, TabStep>([
 ]);
 const MODIFIERS = ["Shift", "Control", "Meta", "Alt"];
 
-let tabBarEl: HTMLDivElement;
+let tabBarElement: HTMLDivElement;
 let stripEnd: HTMLSpanElement;
 let labelWidth = $state(0);
 let prefixWidth = $state(0);
@@ -76,7 +76,7 @@ const edited = $derived(
 
 const scheduler = getScheduler();
 const elements = new StripElements({
-	bar: () => tabBarEl,
+	bar: () => tabBarElement,
 	end: () => stripEnd,
 	activeTabId: () => activeTabId,
 });
@@ -248,7 +248,7 @@ function isRestingTab(slot: Slot | undefined): boolean {
 		tabindex="-1"
 		aria-label="Repository tabs"
 		data-scroll-thumb="none"
-		bind:this={tabBarEl}
+		bind:this={tabBarElement}
 		onpointerdowncapture={(event) => drag.press(event)}
 		onpointerleave={() => closing.settle()}
 		onlostpointercapture={(event) => drag.lostCapture(event)}

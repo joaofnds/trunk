@@ -39,49 +39,56 @@ export function plainClick(_s: SelectionState, oid: string): SelectionState {
 	return { selectedOid: oid, compare: null };
 }
 
-export function cmdClick(s: SelectionState, oid: string): SelectionState {
-	if (s.compare) {
-		const { baseOid, targetOid } = s.compare;
+export function cmdClick(
+	selection: SelectionState,
+	oid: string,
+): SelectionState {
+	if (selection.compare) {
+		const { baseOid, targetOid } = selection.compare;
 		if (oid === baseOid) return { selectedOid: targetOid, compare: null };
 
 		if (oid === targetOid && baseOid !== null) {
 			return { selectedOid: baseOid, compare: null };
 		}
 	}
-	if (s.selectedOid === null) return { selectedOid: oid, compare: null };
+	if (selection.selectedOid === null) {
+		return { selectedOid: oid, compare: null };
+	}
 
-	if (s.selectedOid === oid) return { selectedOid: null, compare: null };
+	if (selection.selectedOid === oid) {
+		return { selectedOid: null, compare: null };
+	}
 
 	return {
-		selectedOid: s.selectedOid,
+		selectedOid: selection.selectedOid,
 		compare: {
-			baseOid: s.selectedOid,
+			baseOid: selection.selectedOid,
 			targetOid: oid,
-			picked: [s.selectedOid, oid],
+			picked: [selection.selectedOid, oid],
 		},
 	};
 }
 
 /** `displayOrder` is newest first. */
 export function shiftClick(
-	s: SelectionState,
+	selection: SelectionState,
 	oid: string,
 	displayOrder: readonly string[],
 	firstParentOf: (oid: string) => string | null,
 ): SelectionState {
-	const anchor = s.selectedOid;
+	const anchor = selection.selectedOid;
 	if (anchor === null) return { selectedOid: oid, compare: null };
 
-	if (anchor === oid) return s;
+	if (anchor === oid) return selection;
 
-	const anchorIdx = displayOrder.indexOf(anchor);
-	const oidIdx = displayOrder.indexOf(oid);
-	if (anchorIdx === -1 || oidIdx === -1) {
+	const anchorIndex = displayOrder.indexOf(anchor);
+	const oidIndex = displayOrder.indexOf(oid);
+	if (anchorIndex === -1 || oidIndex === -1) {
 		return { selectedOid: oid, compare: null };
 	}
 
-	const oldest = anchorIdx > oidIdx ? anchor : oid;
-	const newest = anchorIdx > oidIdx ? oid : anchor;
+	const oldest = anchorIndex > oidIndex ? anchor : oid;
+	const newest = anchorIndex > oidIndex ? oid : anchor;
 
 	return {
 		selectedOid: anchor,
@@ -93,15 +100,17 @@ export function shiftClick(
 	};
 }
 
-export function swapCompare(s: SelectionState): SelectionState {
-	if (!s.compare || s.compare.baseOid === null) return s;
+export function swapCompare(selection: SelectionState): SelectionState {
+	if (!selection.compare || selection.compare.baseOid === null) {
+		return selection;
+	}
 
 	return {
-		selectedOid: s.selectedOid,
+		selectedOid: selection.selectedOid,
 		compare: {
-			baseOid: s.compare.targetOid,
-			targetOid: s.compare.baseOid,
-			picked: s.compare.picked,
+			baseOid: selection.compare.targetOid,
+			targetOid: selection.compare.baseOid,
+			picked: selection.compare.picked,
 		},
 	};
 }

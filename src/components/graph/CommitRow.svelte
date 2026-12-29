@@ -21,7 +21,7 @@ import GraphRowFrame from "./GraphRowFrame.svelte";
 interface Props {
 	commit: GraphCommit;
 	onselect: (oid: string, click: RowClick) => void;
-	oncontextmenu: (e: MouseEvent, commit: GraphCommit) => void;
+	oncontextmenu: (event: MouseEvent, commit: GraphCommit) => void;
 	onenter: () => void;
 	onleave: () => void;
 	onfocus: () => void;
@@ -72,9 +72,9 @@ const mark = $derived.by(() => {
 	{columnVisibility}
 	{diffStat}
 	onselect={(click) => onselect(commit.oid, click)}
-	oncontextmenu={(e) => {
-		e.preventDefault();
-		oncontextmenu(e, commit);
+	oncontextmenu={(event) => {
+		event.preventDefault();
+		oncontextmenu(event, commit);
 	}}
 	{onenter}
 	{onleave}
@@ -144,11 +144,11 @@ const mark = $derived.by(() => {
 				tone="muted"
 				tabindex={-1}
 				tooltip="Copy SHA"
-				onclick={(e) => {
-					e.stopPropagation();
+				onclick={(event) => {
+					event.stopPropagation();
 					copySha(commit.oid);
 				}}
-				onkeydown={(e) => e.stopPropagation()}
+				onkeydown={(event) => event.stopPropagation()}
 				>{commit.short_oid}</LinkButton
 			>
 		{/if}

@@ -146,7 +146,7 @@ mod when_the_commit_is_not_a_snapshot {
     fn a_comment_on_its_lines_pins_nothing() {
         let repo = ReviewRepo::new();
 
-        repo.comment_on(repo.ctx.id_of("HEAD"), 1_000);
+        repo.comment_on(repo.context.id_of("HEAD"), 1_000);
 
         assert_eq!(repo.pins(), NO_PINS);
     }
@@ -154,7 +154,7 @@ mod when_the_commit_is_not_a_snapshot {
     #[test]
     fn a_note_on_the_whole_commit_pins_nothing() {
         let repo = ReviewRepo::new();
-        let note = Comment::saying("a note").on(Target::Commit(repo.ctx.id_of("HEAD")));
+        let note = Comment::saying("a note").on(Target::Commit(repo.context.id_of("HEAD")));
 
         repo.submit(note, 1_000);
 
@@ -164,7 +164,7 @@ mod when_the_commit_is_not_a_snapshot {
     #[test]
     fn a_comment_on_one_claiming_the_snapshot_author_pins_nothing() {
         let repo = ReviewRepo::new();
-        let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
+        let impostor = objects::a_commit_impersonating_a_snapshot(&repo.context);
 
         repo.comment_on(impostor, 1_000);
 

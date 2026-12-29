@@ -39,9 +39,9 @@ fn generic_working_tree_reads_follow_an_in_root_symlink() {
 fn a_missing_working_tree_file_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
 
-    let err = read_file_at(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
+    let error = read_file_at(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound, "{err:?}");
+    assert_eq!(error.code, Code::NotFound, "{error:?}");
 }
 
 #[cfg(unix)]
@@ -51,9 +51,9 @@ fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
     std::os::unix::fs::symlink("loop_b.md", dir.path().join("loop_a.md")).unwrap();
     std::os::unix::fs::symlink("loop_a.md", dir.path().join("loop_b.md")).unwrap();
 
-    let err = read_file_at(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
+    let error = read_file_at(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
 
-    assert_eq!(err.code, Code::IoError, "{err:?}");
+    assert_eq!(error.code, Code::IoError, "{error:?}");
 }
 
 #[test]
@@ -69,9 +69,9 @@ fn a_file_the_commit_lacks_reads_as_not_found() {
     let (_dir, repo, oid) = with_three_revs();
     let rev = RevSpec::Commit { oid: oid.into() };
 
-    let err = read_file_at(&repo, "gone.md", &rev).unwrap_err();
+    let error = read_file_at(&repo, "gone.md", &rev).unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound, "{err:?}");
+    assert_eq!(error.code, Code::NotFound, "{error:?}");
 }
 
 #[test]
@@ -86,30 +86,30 @@ fn a_file_in_a_folder_the_repository_does_not_hold_is_not_read_as_absent() {
     };
     let reopened = git2::Repository::open(dir.path()).unwrap();
 
-    let err = read_file_at(&reopened, "docs/guide.md", &rev).unwrap_err();
+    let error = read_file_at(&reopened, "docs/guide.md", &rev).unwrap_err();
 
-    assert_eq!(err.code, Code::GitError, "{err:?}");
+    assert_eq!(error.code, Code::GitError, "{error:?}");
 }
 
 #[test]
 fn empty_rev_reads_as_not_found() {
     let (_dir, repo, _oid) = with_three_revs();
-    let err = read_file_at(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
+    let error = read_file_at(&repo, "doc.md", &RevSpec::Empty).unwrap_err();
     assert_eq!(
-        err.code,
+        error.code,
         Code::NotFound,
-        "the Empty rev has no file at any path: {err:?}"
+        "the Empty rev has no file at any path: {error:?}"
     );
 }
 
 #[test]
 fn rejects_working_tree_path_escape() {
     let (_dir, repo, _oid) = with_three_revs();
-    let err =
+    let error =
         read_file_at(&repo, "../../../../../../etc/hosts", &RevSpec::WorkingTree).unwrap_err();
     assert!(
-        err.code == Code::PathEscape || err.code == Code::NotFound,
+        error.code == Code::PathEscape || error.code == Code::NotFound,
         "expected escape/not_found, got {:?}",
-        err.code
+        error.code
     );
 }

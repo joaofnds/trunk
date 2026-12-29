@@ -36,8 +36,8 @@ pub fn tracked_files(repo: &git2::Repository) -> Result<Vec<TrackedFile>, TrunkE
 }
 
 fn changed_paths(repo: &git2::Repository) -> Result<HashSet<String>, TrunkError> {
-    let mut opts = dirty_status_options();
-    let entries = Entries::read(repo, &mut opts)?;
+    let mut options = dirty_status_options();
+    let entries = Entries::read(repo, &mut options)?;
 
     Ok(entries
         .iter()

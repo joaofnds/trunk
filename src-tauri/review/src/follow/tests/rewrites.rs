@@ -12,7 +12,7 @@ use crate::test_review::writing_elsewhere;
 #[test]
 fn a_thread_follows_its_commit_through_a_pull_with_rebase() {
     let repo = behind_upstream();
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    let id = repo.comment_on_line(repo.context.id_of("HEAD"), 4);
     let replayed = repo.pull_with_rebase();
 
     let moved = repo.follow();
@@ -26,7 +26,7 @@ fn a_thread_follows_its_commit_through_a_pull_with_rebase() {
 #[test]
 fn a_reworded_commit_takes_its_threads_by_its_unchanged_changes() {
     let repo = on_a_sibling_from_the_same_second();
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    let id = repo.comment_on_line(repo.context.id_of("HEAD"), 4);
     let reworded = repo.reword_as("local writes four");
 
     repo.follow();
@@ -39,11 +39,11 @@ fn a_reworded_commit_takes_its_threads_by_its_unchanged_changes() {
 #[test]
 fn an_amended_commit_kept_in_another_encoding_takes_its_threads() {
     let repo = behind_upstream();
-    repo.ctx
+    repo.context
         .set_config(&[("i18n.commitEncoding", "ISO-8859-1")]);
-    repo.ctx.write("subject", b"caf\xe9 adds four");
+    repo.context.write("subject", b"caf\xe9 adds four");
     repo.git(&["commit", "--quiet", "--amend", "--file", "subject"]);
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    let id = repo.comment_on_line(repo.context.id_of("HEAD"), 4);
     let amended = repo.amend_to_hold("one\ntwo\nthree\n4\n");
 
     repo.follow();
@@ -54,7 +54,7 @@ fn an_amended_commit_kept_in_another_encoding_takes_its_threads() {
 #[test]
 fn a_commit_note_follows_its_commit() {
     let repo = behind_upstream();
-    let id = repo.comment_on_code(Target::Commit(repo.ctx.id_of("HEAD")));
+    let id = repo.comment_on_code(Target::Commit(repo.context.id_of("HEAD")));
     let replayed = repo.pull_with_rebase();
 
     repo.follow();
@@ -67,7 +67,7 @@ fn a_commit_note_follows_its_commit() {
 #[test]
 fn a_followed_thread_lists_its_follow_for_its_timeline() {
     let repo = behind_upstream();
-    let written_on = repo.ctx.id_of("HEAD");
+    let written_on = repo.context.id_of("HEAD");
     let id = repo.comment_on_line(written_on, 4);
     let replayed = repo.pull_with_rebase();
 
@@ -86,7 +86,7 @@ fn a_followed_thread_lists_its_follow_for_its_timeline() {
 #[test]
 fn a_thread_in_an_archived_review_follows_its_commit() {
     let repo = behind_upstream();
-    repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    repo.comment_on_line(repo.context.id_of("HEAD"), 4);
     let review = repo.only_review().id;
     repo.archive(&review, 1_500);
     let replayed = repo.pull_with_rebase();
@@ -101,8 +101,8 @@ fn a_thread_in_an_archived_review_follows_its_commit() {
 #[test]
 fn a_follow_with_nothing_to_move_waits_for_no_other_writer() {
     let repo = behind_upstream();
-    repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
-    let _writer = writing_elsewhere(&repo.ctx);
+    repo.comment_on_line(repo.context.id_of("HEAD"), 4);
+    let _writer = writing_elsewhere(&repo.context);
 
     let moved = repo.follow();
 
@@ -112,7 +112,7 @@ fn a_follow_with_nothing_to_move_waits_for_no_other_writer() {
 #[test]
 fn a_thread_that_already_moved_down_a_line_keeps_its_line_through_the_next_follow() {
     let repo = behind_upstream();
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 2);
+    let id = repo.comment_on_line(repo.context.id_of("HEAD"), 2);
     repo.pull_with_rebase();
     repo.follow();
     let amended = repo.amend_adding("b.txt");
@@ -127,7 +127,7 @@ fn a_thread_that_already_moved_down_a_line_keeps_its_line_through_the_next_follo
 #[test]
 fn a_thread_stored_on_lines_that_are_no_run_follows_and_stays_orphaned() {
     let repo = behind_upstream();
-    let id = repo.comment_on_line(repo.ctx.id_of("HEAD"), 4);
+    let id = repo.comment_on_line(repo.context.id_of("HEAD"), 4);
     repo.store_comments_on(RangeInclusive::new(3, 2));
     let replayed = repo.pull_with_rebase();
 

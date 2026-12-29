@@ -11,18 +11,18 @@ use trunk_git::error::TrunkError;
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
 /// `SQLite` error when a query or the write fails.
 pub fn archive(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, id)?;
+    belongs_to(connection, repo_path, id)?;
 
-    conn.run(
+    connection.run(
         "UPDATE reviews SET archived = 1, updated_at = ?2 WHERE id = ?1",
         rusqlite::params![id, now],
     )?;
-    conn.run(
+    connection.run(
         "DELETE FROM active_review WHERE repo_path = ?1 AND review_id = ?2",
         rusqlite::params![repo_key(repo_path), id],
     )?;
@@ -35,14 +35,14 @@ pub fn archive(
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
 /// `SQLite` error when a query or the write fails.
 pub fn unarchive(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    belongs_to(conn, repo_path, id)?;
+    belongs_to(connection, repo_path, id)?;
 
-    conn.run(
+    connection.run(
         "UPDATE reviews SET archived = 0, updated_at = ?2 WHERE id = ?1",
         rusqlite::params![id, now],
     )?;

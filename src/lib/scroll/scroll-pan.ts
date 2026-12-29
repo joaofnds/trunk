@@ -28,15 +28,15 @@ export function panAxis(pan: Pan): ScrollAxis {
 	return {
 		...horizontal,
 		movesWithPane: true,
-		extent: (el) => pan.extent(el),
-		scrollTo: (_el, offset) => pan.scrollTo(offset),
-		place(thumb, { pane: el, geometry: { start, length } }) {
-			const pane = el.getBoundingClientRect();
+		extent: (element) => pan.extent(element),
+		scrollTo: (_element, offset) => pan.scrollTo(offset),
+		place(thumb, { pane: element, geometry: { start, length } }) {
+			const pane = element.getBoundingClientRect();
 			const shownStart = Math.max(start, pane.left);
 			const shownEnd = Math.min(start + length, pane.right);
 
 			horizontal.place(thumb, {
-				pane: el,
+				pane: element,
 				geometry: {
 					start: shownStart,
 					length: Math.max(0, shownEnd - shownStart),

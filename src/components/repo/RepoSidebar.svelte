@@ -74,5 +74,5 @@ const { review, history } = $derived(workspace);
 	max={pane.max}
 	onstep={(delta) => pane.step(delta)}
 	ontoggle={() => pane.toggle()}
-	onmousedown={(e) => pane.startResize(e)}
+	onmousedown={(event) => pane.startResize(event)}
 />

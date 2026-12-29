@@ -8,7 +8,7 @@ import {
 } from "../../__tests__/helpers/shown-toasts.js";
 import {
 	discardA,
-	discardSrc,
+	discardSource,
 } from "../../__tests__/helpers/staging/discards.js";
 import { StagingHost } from "../../__tests__/helpers/staging/staging-host.js";
 import {
@@ -100,7 +100,7 @@ describe(StagingPanel, () => {
 		beforeEach(() => host.open({ treeViewEnabled: true }));
 
 		it("discards the folder's changes in one index update", async () => {
-			await discardSrc(host);
+			await discardSource(host);
 
 			expect(host.writes).toEqual([
 				[
@@ -111,7 +111,7 @@ describe(StagingPanel, () => {
 		});
 
 		it("warns that the folder's untracked file will be deleted", async () => {
-			await discardSrc(host);
+			await discardSource(host);
 
 			expect(host.dialog.questions).toEqual([
 				"Discard all changes in src/ (2 files)? This deletes 1 untracked file and cannot be undone.",
@@ -122,7 +122,7 @@ describe(StagingPanel, () => {
 		it("holds the folder's files busy until the discard finishes", async () => {
 			const running = host.holdNextReply("discard_files");
 
-			await discardSrc(host);
+			await discardSource(host);
 			const whileRunning = actionOn(folderRow("src (2)"), "Stage directory");
 			running.release();
 			await repliesShown();
@@ -136,7 +136,7 @@ describe(StagingPanel, () => {
 				unstaged: [makeFile("src/b.ts", "New")],
 			});
 
-			await discardSrc(host);
+			await discardSource(host);
 
 			expect(errorsShown()).toEqual(["permission denied"]);
 			expect(filesIn("unstaged")).toEqual(["src/b.ts"]);

@@ -107,17 +107,17 @@ function isMarked(index: number): boolean {
 	return index === (listFocused ? cursor.index : selectedRow);
 }
 
-function trackFocusLeaving(e: FocusEvent) {
-	const next = e.relatedTarget;
+function trackFocusLeaving(event: FocusEvent) {
+	const next = event.relatedTarget;
 	listFocused = next instanceof Node && list?.contains(next) === true;
 }
 
-async function trackTreeFocus(e: FocusEvent) {
+async function trackTreeFocus(event: FocusEvent) {
 	listFocused = true;
 	const tree = list;
-	if (e.target !== tree) return;
+	if (event.target !== tree) return;
 
-	const previous = e.relatedTarget;
+	const previous = event.relatedTarget;
 	if (previous instanceof Node && tree?.contains(previous)) return;
 
 	await tick();
@@ -135,28 +135,28 @@ function toggle(directory: DirectoryNode) {
 	rows.toggle(directory);
 }
 
-function handleKeydown(e: KeyboardEvent) {
+function handleKeydown(event: KeyboardEvent) {
 	const { index, row } = cursor;
 	if (!row) return;
 
 	// A directory's button holds the focus once clicked and answers Enter and
 	// Space itself, so the list leaves those two to it.
-	const fromRow = e.target !== e.currentTarget;
-	if (fromRow && (e.key === "Enter" || e.key === " ")) return;
+	const fromRow = event.target !== event.currentTarget;
+	if (fromRow && (event.key === "Enter" || event.key === " ")) return;
 
 	cursor.place(index);
-	press(e, row);
+	press(event, row);
 	if (cursor.index === index) return;
 
 	if (fromRow) takeFocus();
 	inSight.reveal(cursor.index);
-	const moves = e.key === "ArrowDown" || e.key === "ArrowUp";
+	const moves = event.key === "ArrowDown" || event.key === "ArrowUp";
 	if (moves && cursor.row?.type === "file") onfileclick(cursor.row.node.path);
 }
 
-function press(e: KeyboardEvent, row: FlatRow) {
+function press(event: KeyboardEvent, row: FlatRow) {
 	const directory = row.type === "directory" ? row : null;
-	switch (e.key) {
+	switch (event.key) {
 		case "ArrowDown":
 			cursor.move(1);
 			break;
@@ -184,7 +184,7 @@ function press(e: KeyboardEvent, row: FlatRow) {
 			return;
 	}
 
-	e.preventDefault();
+	event.preventDefault();
 }
 </script>
 

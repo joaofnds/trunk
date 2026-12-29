@@ -112,10 +112,10 @@ describe("the rendered markdown diff", () => {
 		});
 		await showRenderedDoc(app);
 
-		const dels = await waitForSome("the merged del mark", () =>
+		const deletions = await waitForSome("the merged del mark", () =>
 			app.diffPane.renderedWordDeleted(),
 		);
-		expect(dels).toEqual(["old"]);
+		expect(deletions).toEqual(["old"]);
 		expect(app.diffPane.renderedWordAdded()).toEqual(["new"]);
 		expect(app.diffPane.renderedRemoved()).toEqual([]);
 		expect(app.diffPane.renderedAdded()).toEqual([]);

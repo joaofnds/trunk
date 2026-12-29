@@ -23,15 +23,15 @@ pub fn submit(
     new: NewThread,
     now: i64,
 ) -> Result<ThreadId, TrunkError> {
-    let landed = store.write(|conn| {
-        let review_id = reviews::ensure_active(conn, repo_path, now)?;
-        let unpinned = take_snapshot(conn, repo_path, &new.target, now)?;
+    let landed = store.write(|connection| {
+        let review_id = reviews::ensure_active(connection, repo_path, now)?;
+        let unpinned = take_snapshot(connection, repo_path, &new.target, now)?;
         if was_drafted(&new.target) {
-            drafts::delete(conn, repo_path)?;
+            drafts::delete(connection, repo_path)?;
         }
 
         Ok(Landed {
-            thread_id: threads::insert(conn, &review_id, new, now)?,
+            thread_id: threads::insert(connection, &review_id, new, now)?,
             unpinned,
         })
     })?;
@@ -58,7 +58,7 @@ struct Landed {
 /// Only the mint record tells a reclaimed snapshot from a commit the user made, which
 /// has no pin to restore whatever author it claims.
 fn take_snapshot(
-    conn: &rusqlite::Connection,
+    connection: &rusqlite::Connection,
     repo_path: &Path,
     target: &Target,
     now: i64,
@@ -67,8 +67,9 @@ fn take_snapshot(
         return Ok(None);
     };
 
-    let restored = pins::mark_anchored(conn, repo_path, oid, now)? == pins::Anchored::Restored;
-    let reclaimed = restored && minted::was_minted(conn, repo_path, oid)?;
+    let restored =
+        pins::mark_anchored(connection, repo_path, oid, now)? == pins::Anchored::Restored;
+    let reclaimed = restored && minted::was_minted(connection, repo_path, oid)?;
 
     Ok(reclaimed.then_some(oid))
 }

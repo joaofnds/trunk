@@ -39,7 +39,7 @@ pub fn watch(
     // is bound before mutating, or the change precedes the watch.
     print(out, &format!("# watching {}\n", canonical.display()))?;
 
-    while let Some(event) = events.recv() {
+    while let Some(event) = events.receive() {
         if event == StoreEvent::Refused {
             return Err(TrunkError::new(
                 Code::StoreNewer,

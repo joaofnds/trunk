@@ -52,28 +52,28 @@ interface ScrolledPane {
 export interface ScrollAxis {
 	readonly name: "vertical" | "horizontal";
 	readonly movesWithPane: boolean;
-	extent(el: HTMLElement): ScrollAxisExtent;
+	extent(element: HTMLElement): ScrollAxisExtent;
 	pointerCoordinate(event: PointerEvent): number;
-	scrollTo(el: HTMLElement, offset: number): void;
+	scrollTo(element: HTMLElement, offset: number): void;
 	place(thumb: HTMLElement, against: ScrolledPane): void;
 }
 
 export const vertical: ScrollAxis = {
 	name: "vertical",
 	movesWithPane: false,
-	extent(el) {
-		const rect = el.getBoundingClientRect();
+	extent(element) {
+		const rect = element.getBoundingClientRect();
 		return {
 			trackStart: rect.top,
 			trackLength: rect.height,
-			offset: el.scrollTop,
-			scrollLength: el.scrollHeight,
-			clientLength: el.clientHeight,
+			offset: element.scrollTop,
+			scrollLength: element.scrollHeight,
+			clientLength: element.clientHeight,
 		};
 	},
 	pointerCoordinate: (event) => event.clientY,
-	scrollTo(el, offset) {
-		el.scrollTop = offset;
+	scrollTo(element, offset) {
+		element.scrollTop = offset;
 	},
 	place(thumb, { pane, geometry: { start, length } }) {
 		const rect = pane.getBoundingClientRect();
@@ -87,19 +87,19 @@ export const vertical: ScrollAxis = {
 export const horizontal: ScrollAxis = {
 	name: "horizontal",
 	movesWithPane: false,
-	extent(el) {
-		const rect = el.getBoundingClientRect();
+	extent(element) {
+		const rect = element.getBoundingClientRect();
 		return {
 			trackStart: rect.left,
 			trackLength: rect.width,
-			offset: el.scrollLeft,
-			scrollLength: el.scrollWidth,
-			clientLength: el.clientWidth,
+			offset: element.scrollLeft,
+			scrollLength: element.scrollWidth,
+			clientLength: element.clientWidth,
 		};
 	},
 	pointerCoordinate: (event) => event.clientX,
-	scrollTo(el, offset) {
-		el.scrollLeft = offset;
+	scrollTo(element, offset) {
+		element.scrollLeft = offset;
 	},
 	place(thumb, { pane, geometry: { start, length } }) {
 		const rect = pane.getBoundingClientRect();

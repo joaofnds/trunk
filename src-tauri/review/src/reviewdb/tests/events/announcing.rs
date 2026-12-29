@@ -21,7 +21,7 @@ fn a_doorbell_with_no_commit_behind_it_announces_nothing() {
     let repo = ReviewRepo::new();
     let feed = StoreFeed::on(&repo);
 
-    events::ring(repo.ctx.data_dir());
+    events::ring(repo.context.data_dir());
 
     assert_eq!(feed.announced(), NOTHING);
 }

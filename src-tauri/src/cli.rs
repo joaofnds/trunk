@@ -55,8 +55,8 @@ pub(crate) fn run(args: &[String], environment: &Environment) -> i32 {
 
     match review::run(cmd, &identifier, environment, &mut std::io::stdout()) {
         Ok(()) => 0,
-        Err(e) => {
-            eprintln!("{}: {}", e.code, e.message);
+        Err(error) => {
+            eprintln!("{}: {}", error.code, error.message);
             1
         }
     }

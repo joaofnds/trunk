@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path/posix";
-import { parse } from "svelte/compiler";
+import { type AST, parse } from "svelte/compiler";
 import { blanked, withoutComments } from "./source-text.js";
 
 const SVELTE_SCRIPT = /<script\b(?:"[^"]*"|[^">])*>(.*?)<\/script>/gs;
@@ -29,6 +29,15 @@ export function codeOf(
 	return Array.from(source.matchAll(SVELTE_SCRIPT))
 		.map(([, script]) => script)
 		.join("\n");
+}
+
+export function templateOf(
+	path: string,
+	{ source }: { readonly source: string },
+): AST.Fragment | null {
+	return path.endsWith(".svelte")
+		? parse(source, { modern: true }).fragment
+		: null;
 }
 
 export function cssOf(

@@ -9,9 +9,9 @@ use crate::cli::fixtures::reviewed::Reviewed;
 impl Reviewed {
     pub(crate) fn settle(&self, thread: &ThreadId) {
         self.store
-            .write(|tx| {
+            .write(|transaction| {
                 threads::set_state(
-                    tx,
+                    transaction,
                     &self.canonical,
                     thread,
                     ThreadState::Done,
@@ -24,13 +24,13 @@ impl Reviewed {
 
     pub(crate) fn delete_thread(&self, thread: &ThreadId) {
         self.store
-            .write(|tx| threads::delete(tx, &self.canonical, thread))
+            .write(|transaction| threads::delete(transaction, &self.canonical, thread))
             .unwrap();
     }
 
     pub(crate) fn send(&self) {
         self.store
-            .write(|tx| reviews::send_batch(tx, &self.canonical, &self.sent, 900))
+            .write(|transaction| reviews::send_batch(transaction, &self.canonical, &self.sent, 900))
             .unwrap();
     }
 
@@ -54,32 +54,42 @@ impl Reviewed {
         text: &str,
     ) -> ReplyId {
         self.store
-            .write(|tx| replies::add(tx, &self.canonical, thread, text, channel, delivery, 700))
+            .write(|transaction| {
+                replies::add(
+                    transaction,
+                    &self.canonical,
+                    thread,
+                    text,
+                    channel,
+                    delivery,
+                    700,
+                )
+            })
             .unwrap()
     }
 
     pub(crate) fn delete_reply(&self, reply: &ReplyId) {
         self.store
-            .write(|tx| replies::delete(tx, &self.canonical, reply))
+            .write(|transaction| replies::delete(transaction, &self.canonical, reply))
             .unwrap();
     }
 
     /// Returns how many replies it had not shown before.
     pub(crate) fn show_replies(&self, shown: &[ReplyId]) -> usize {
         self.store
-            .write(|tx| replies::mark_seen(tx, &self.canonical, shown))
+            .write(|transaction| replies::mark_seen(transaction, &self.canonical, shown))
             .unwrap()
     }
 
     pub(crate) fn archive(&self) {
         self.store
-            .write(|tx| reviews::archive(tx, &self.canonical, &self.sent, 900))
+            .write(|transaction| reviews::archive(transaction, &self.canonical, &self.sent, 900))
             .unwrap();
     }
 
     pub(crate) fn unarchive(&self) {
         self.store
-            .write(|tx| reviews::unarchive(tx, &self.canonical, &self.sent, 901))
+            .write(|transaction| reviews::unarchive(transaction, &self.canonical, &self.sent, 901))
             .unwrap();
     }
 }

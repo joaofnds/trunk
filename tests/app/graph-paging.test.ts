@@ -14,9 +14,9 @@ const DEPTH = 2 * PAGE + 50;
 const VIEWPORT_HEIGHT = 600;
 
 const DEEP_HISTORY: RepoSpec = {
-	steps: Array.from({ length: DEPTH }, (_, i) => ({
+	steps: Array.from({ length: DEPTH }, (_, index) => ({
 		step: "commit" as const,
-		message: `commit ${i}`,
+		message: `commit ${index}`,
 	})),
 };
 

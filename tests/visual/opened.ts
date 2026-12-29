@@ -30,8 +30,8 @@ export async function closeAfterFailure(
 	const failures = [error];
 	try {
 		await opened.close();
-	} catch (closing) {
-		failures.push(closing);
+	} catch (error) {
+		failures.push(error);
 	}
 
 	if (failures.length > 1) {

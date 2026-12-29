@@ -48,7 +48,7 @@ function tooltip(relation: "child" | "parent", oid: string): string {
 		{tone}
 		tooltip={tooltip(relation, oid)}
 		onclick={() => press(oid)}
-		oncontextmenu={(e) => showCopyShaMenu(e, oid)}
+		oncontextmenu={(event) => showCopyShaMenu(event, oid)}
 	>
 		{#if relation === "child"}
 			<ArrowUp />
@@ -89,11 +89,11 @@ function tooltip(relation: "child" | "parent", oid: string): string {
 					<span class="topo-lbl"
 						>{parentOids.length > 1 ? "Parents" : "Parent"}</span
 					>
-					{#each parentOids as parentOid, i (parentOid)}
+					{#each parentOids as parentOid, index (parentOid)}
 						{@render relative(
 							"parent",
 							parentOid,
-							i === 0 ? "accent" : "neutral",
+							index === 0 ? "accent" : "neutral",
 						)}
 					{/each}
 				</div>

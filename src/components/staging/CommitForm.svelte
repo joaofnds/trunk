@@ -67,7 +67,7 @@ let stagedError = $derived.by(() => {
 	return "";
 });
 
-const error = $derived(subjectError || stagedError);
+const refusal = $derived(subjectError || stagedError);
 
 const ready = $derived(!missingSubject() && !missingChanges());
 
@@ -87,8 +87,8 @@ async function refreshAmend() {
 
 	try {
 		await session.amend.aimAtHead(repoPath);
-	} catch (e) {
-		reportErrorToast(e, "Could not load the last commit's message");
+	} catch (error) {
+		reportErrorToast(error, "Could not load the last commit's message");
 	}
 }
 
@@ -119,7 +119,7 @@ async function handleSubmit() {
 	subjectError = missingSubject();
 	stagedError = subjectError ? "" : missingChanges();
 	if (subjectError) subjectInput?.focus();
-	if (error) return;
+	if (refusal) return;
 
 	await submission.send();
 }
@@ -144,17 +144,17 @@ function missingChanges(): string {
 // A held key or the second click of a double click repeats a submit the user
 // already made, and after a refused amend it would amend the commit the toast
 // has only just named.
-function submitOnModEnter(e: KeyboardEvent) {
-	if (e.key !== "Enter" || !shortcutModifier(e)) return;
+function submitOnModEnter(event: KeyboardEvent) {
+	if (event.key !== "Enter" || !shortcutModifier(event)) return;
 
-	e.preventDefault();
-	if (e.repeat) return;
+	event.preventDefault();
+	if (event.repeat) return;
 
 	void handleSubmit();
 }
 
-function submitOnClick(e: MouseEvent) {
-	if (e.detail > 1) return;
+function submitOnClick(event: MouseEvent) {
+	if (event.detail > 1) return;
 
 	void handleSubmit();
 }
@@ -192,7 +192,7 @@ function submitOnClick(e: MouseEvent) {
 			data-testid="commit-form-subject"
 			aria-label={session.mode === "stash" ? "Stash name" : "Summary"}
 			aria-invalid={subjectError !== ""}
-			aria-describedby={error ? errorId : undefined}
+			aria-describedby={refusal ? errorId : undefined}
 			size="lg"
 			prose
 			bind:ref={subjectInput}
@@ -210,8 +210,8 @@ function submitOnClick(e: MouseEvent) {
 			class:resize-y={session.mode !== "stash"}
 		>
 			<div class="px-1 pb-2">
-				{#if error}
-					<FieldError id={errorId}>{error}</FieldError>
+				{#if refusal}
+					<FieldError id={errorId}>{refusal}</FieldError>
 				{:else if session.mode === "stash"}
 					<p class="pt-1 text-small text-text-muted"
 						>Only staged changes will be stashed.</p

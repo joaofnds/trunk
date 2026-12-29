@@ -4,8 +4,8 @@ use trunk_git::test_repo::{by, commit_beside, git};
 
 use crate::common::context::TestContext;
 
-pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
-    ctx.set_config(&[
+pub(crate) fn track_upstream(context: &TestContext, remote: &str, branch: &str) {
+    context.set_config(&[
         (&format!("branch.{branch}.remote"), remote),
         (
             &format!("branch.{branch}.merge"),
@@ -14,8 +14,8 @@ pub(crate) fn track_upstream(ctx: &TestContext, remote: &str, branch: &str) {
     ]);
 }
 
-pub(crate) fn bare_remote(ctx: &TestContext, remote: &str) -> std::path::PathBuf {
-    ctx.repo_path().join(format!("{remote}.git"))
+pub(crate) fn bare_remote(context: &TestContext, remote: &str) -> std::path::PathBuf {
+    context.repo_path().join(format!("{remote}.git"))
 }
 
 pub(crate) fn commit_on_remote(
@@ -42,9 +42,9 @@ pub(crate) fn commit_files_on_remote(
     repo.reference(&name, commit, true, "push").unwrap();
 }
 
-pub(crate) fn branch_on_remote(ctx: &TestContext, branch: &str) {
+pub(crate) fn branch_on_remote(context: &TestContext, branch: &str) {
     git(
-        ctx.repo_path(),
+        context.repo_path(),
         &["push", "origin", &format!("HEAD:refs/heads/{branch}")],
     );
 }
@@ -56,8 +56,8 @@ pub(crate) fn has_branch(bare: &Path, branch: &str) -> bool {
         .is_ok()
 }
 
-pub(crate) fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
-    let repo = ctx.repo();
+pub(crate) fn rewrite_tip(context: &TestContext, branch: &str, text: &str) {
+    let repo = context.repo();
     let name = format!("refs/heads/{branch}");
     let tip = repo.refname_to_id(&name).unwrap();
     let parent = repo.find_commit(tip).unwrap().parent_id(0).unwrap();
@@ -65,7 +65,7 @@ pub(crate) fn rewrite_tip(ctx: &TestContext, branch: &str, content: &str) {
     let rewritten = commit_beside(
         &repo,
         &[parent],
-        &[("rewritten.txt", Some(content))],
+        &[("rewritten.txt", Some(text))],
         &by("Mia", 0),
         &format!("Rewritten {branch}"),
     );

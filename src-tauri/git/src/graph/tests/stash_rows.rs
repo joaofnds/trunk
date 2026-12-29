@@ -130,11 +130,11 @@ fn orphan_stash_shows_its_parent() {
 
     let stash_col = commits[stash_row].column;
     assert!(
-        commits[stash_row].edges.iter().any(|e| {
-            matches!(e.edge_type, EdgeType::Straight)
-                && e.from_column == stash_col
-                && e.to_column == stash_col
-                && e.dashed
+        commits[stash_row].edges.iter().any(|edge| {
+            matches!(edge.edge_type, EdgeType::Straight)
+                && edge.from_column == stash_col
+                && edge.to_column == stash_col
+                && edge.dashed
         }),
         "the stash must emit a dashed connector at its own column, edges: {:?}",
         commits[stash_row].edges

@@ -20,14 +20,14 @@ pub struct Followed {
 ///
 /// Returns the `SQLite` error when the read fails.
 pub fn list_for_threads(
-    conn: &Connection,
+    connection: &Connection,
     thread_ids: &[ThreadId],
 ) -> Result<HashMap<ThreadId, Vec<Followed>>, TrunkError> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }
 
-    let rows = conn.all(
+    let rows = connection.all(
         &format!(
             "SELECT thread_id, from_oid, to_oid, created_at FROM thread_follows
              WHERE thread_id IN ({}) ORDER BY created_at, rowid",

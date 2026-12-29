@@ -14,11 +14,11 @@ interface Props {
 const { lines, spans, showInvisibles, windowed }: Props = $props();
 </script>
 
-{#each lines as line, i}
+{#each lines as line, index}
 	{@const trailing = showInvisibles
 		? trailingWhitespaceStart(line)
 		: line.length}
-	{@const highlighted = spans?.[i + 1] ?? []}
+	{@const highlighted = spans?.[index + 1] ?? []}
 	{#snippet paint(start: number, end: number)}
 		{#if highlighted.length}
 			{#each highlighted.filter(
@@ -41,7 +41,7 @@ const { lines, spans, showInvisibles, windowed }: Props = $props();
 			/>
 		{/if}
 	{/snippet}
-	{#if i > 0}
+	{#if index > 0}
 		{"\n"}
 	{/if}{#if windowed}
 		<MergeWhitespaceWindow text={line} children={paint} />

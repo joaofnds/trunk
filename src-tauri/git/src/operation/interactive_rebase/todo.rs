@@ -107,7 +107,7 @@ fn fork_point(
         .map_err(failed)?;
 
     match repo.merge_base(theirs.id(), source) {
-        Err(e) if e.code() == git2::ErrorCode::NotFound => Err(TrunkError::new(
+        Err(error) if error.code() == git2::ErrorCode::NotFound => Err(TrunkError::new(
             Code::ForkPointError,
             format!("{branch} shares no history with the current branch"),
         )),

@@ -66,9 +66,9 @@ PRAGMA user_version = 1;
 ";
 
 pub(crate) fn repo_upgraded_from_v1() -> ReviewRepo {
-    let ctx = TestContext::new_empty();
-    let repo_path = repo_key(&ctx.repo_path().canonicalize().unwrap());
-    let v1 = Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+    let context = TestContext::new_empty();
+    let repo_path = repo_key(&context.repo_path().canonicalize().unwrap());
+    let v1 = Connection::open(context.data_dir().join(reviewdb::DB_FILE)).unwrap();
     v1.execute_batch(V1_SNAPSHOT).unwrap();
     v1.execute_batch(&format!(
         "INSERT INTO reviews (id, repo_path, title, published, created_at, updated_at)
@@ -81,5 +81,5 @@ pub(crate) fn repo_upgraded_from_v1() -> ReviewRepo {
     .unwrap();
     drop(v1);
 
-    ReviewRepo::over(ctx)
+    ReviewRepo::over(context)
 }

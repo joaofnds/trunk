@@ -1,6 +1,6 @@
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
-	type Attrs,
+	type Attributes,
 	disablePerf,
 	enablePerf,
 	flushPerf,
@@ -10,7 +10,7 @@ import {
 
 export async function measurementsOf(
 	work: () => unknown,
-): Promise<Map<string, Attrs | undefined>> {
+): Promise<Map<string, Attributes | undefined>> {
 	const samples: PerfSample[] = [];
 	const sink: PerfSink = {
 		async write(lines) {
@@ -26,5 +26,5 @@ export async function measurementsOf(
 		disablePerf();
 	}
 
-	return new Map(samples.map(({ name, attrs }) => [name, attrs]));
+	return new Map(samples.map(({ name, attributes }) => [name, attributes]));
 }

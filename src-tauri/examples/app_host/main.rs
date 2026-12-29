@@ -39,8 +39,8 @@ fn main() {
         let line = line.expect("read the next request");
         let request: Request = match serde_json::from_str(&line) {
             Ok(request) => request,
-            Err(e) => {
-                let failure = format!("unreadable request: {e}");
+            Err(error) => {
+                let failure = format!("unreadable request: {error}");
                 host.output.fail(request_id(&line), &failure);
                 continue;
             }

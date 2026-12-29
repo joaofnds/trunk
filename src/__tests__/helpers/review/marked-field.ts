@@ -27,8 +27,8 @@ export function applyEdit(
 	edit: (f: ReturnType<typeof markedField>) => TextEdit | null,
 	before: string,
 ): string | null {
-	const f = markedField(before);
-	const result = edit(f);
+	const field = markedField(before);
+	const result = edit(field);
 
-	return result && markSelection(f.value, result);
+	return result && markSelection(field.value, result);
 }

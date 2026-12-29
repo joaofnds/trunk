@@ -39,8 +39,8 @@ export function displayColumns(
 ): number {
 	let columns = 0;
 
-	for (let i = 0; i < text.length; i++) {
-		const code = text.charCodeAt(i);
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
 
 		if (code === TAB) {
 			columns += tabSize - (columns % tabSize);
@@ -52,8 +52,8 @@ export function displayColumns(
 			continue;
 		}
 
-		columns += wideWidthAt(text, i);
-		if (pairsWith(code, text.charCodeAt(i + 1))) i++;
+		columns += wideWidthAt(text, index);
+		if (pairsWith(code, text.charCodeAt(index + 1))) index++;
 	}
 
 	return columns;
@@ -66,16 +66,16 @@ export function columnsUpTo(
 	let columns = 0;
 	let units = 0;
 
-	for (let i = 0; i < text.length; i++) {
-		const code = text.charCodeAt(i);
-		const pair = pairsWith(code, text.charCodeAt(i + 1));
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		const pair = pairsWith(code, text.charCodeAt(index + 1));
 		const tabWidth = tabSize - (columns % tabSize);
-		const width = widthOf(text, i, tabWidth);
+		const width = widthOf(text, index, tabWidth);
 		if (columns + width > limit) return units;
 
 		columns += width;
 		units += pair ? 2 : 1;
-		if (pair) i++;
+		if (pair) index++;
 	}
 
 	return units;

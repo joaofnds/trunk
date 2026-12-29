@@ -98,7 +98,7 @@ interface Answers {
 
 type HostReply = { readonly id: number } & (
 	| { readonly ok: unknown }
-	| { readonly err: unknown }
+	| { readonly error: unknown }
 	| { readonly hostError: string }
 );
 
@@ -482,7 +482,7 @@ export class HostClient {
 		);
 
 		if ("hostError" in reply) waiter.refuse(new Error(reply.hostError));
-		else if ("err" in reply) waiter.refuse(reply.err);
+		else if ("error" in reply) waiter.refuse(reply.error);
 		else waiter.answer(reply.ok);
 	}
 

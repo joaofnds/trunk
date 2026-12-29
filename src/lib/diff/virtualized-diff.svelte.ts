@@ -179,8 +179,8 @@ export class VirtualizedDiff implements DiffNav {
 		if (!this.ready || !metrics) return [];
 
 		return measure("diff.rowHeights", (observation) => {
-			observation.attr("rows", this.#model.rows.length);
-			observation.attr("wrap", String(this.wrapActive));
+			observation.attribute("rows", this.#model.rows.length);
+			observation.attribute("wrap", String(this.wrapActive));
 
 			return rowHeights(this.#model, {
 				metrics,

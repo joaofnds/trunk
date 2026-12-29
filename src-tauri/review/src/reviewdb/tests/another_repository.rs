@@ -17,9 +17,17 @@ mod a_comment {
         let ours = ReviewRepo::empty();
         let comment = ours.beside().comment("theirs");
 
-        let refused = ours.refusal_of(|tx, repo| {
+        let refused = ours.refusal_of(|transaction, repo| {
             let (from, delivery) = (Channel::Human, Delivery::Send);
-            replies::add(tx, repo, &comment, "planted", from, delivery, 1_001)
+            replies::add(
+                transaction,
+                repo,
+                &comment,
+                "planted",
+                from,
+                delivery,
+                1_001,
+            )
         });
 
         assert_eq!(refused, Code::NotFound);
@@ -30,7 +38,9 @@ mod a_comment {
         let ours = ReviewRepo::empty();
         let comment = ours.beside().comment("theirs");
 
-        let refused = ours.refusal_of(|tx, repo| threads::edit(tx, repo, &comment, "ours", 1_001));
+        let refused = ours.refusal_of(|transaction, repo| {
+            threads::edit(transaction, repo, &comment, "ours", 1_001)
+        });
 
         assert_eq!(refused, Code::NotFound);
     }
@@ -40,9 +50,9 @@ mod a_comment {
         let ours = ReviewRepo::empty();
         let comment = ours.beside().comment("theirs");
 
-        let refused = ours.refusal_of(|tx, repo| {
+        let refused = ours.refusal_of(|transaction, repo| {
             let (state, from) = (ThreadState::Done, Channel::Human);
-            threads::set_state(tx, repo, &comment, state, from, 1_001)
+            threads::set_state(transaction, repo, &comment, state, from, 1_001)
         });
 
         assert_eq!(refused, Code::NotFound);
@@ -69,7 +79,9 @@ mod a_reply {
         let theirs = ours.beside();
         let reply = theirs.reply(&theirs.comment("theirs"));
 
-        let refused = ours.refusal_of(|tx, repo| replies::edit(tx, repo, &reply, "ours", 1_002));
+        let refused = ours.refusal_of(|transaction, repo| {
+            replies::edit(transaction, repo, &reply, "ours", 1_002)
+        });
 
         assert_eq!(refused, Code::NotFound);
     }
@@ -116,7 +128,9 @@ mod a_review {
         let ours = ReviewRepo::empty();
         let review = ours.beside().create_review();
 
-        let refused = ours.refusal_of(|tx, repo| reviews::set_active_checked(tx, repo, &review));
+        let refused = ours.refusal_of(|transaction, repo| {
+            reviews::set_active_checked(transaction, repo, &review)
+        });
 
         assert_eq!(refused, Code::NotFound);
     }
@@ -126,7 +140,9 @@ mod a_review {
         let ours = ReviewRepo::empty();
         let review = ours.beside().create_review();
 
-        let refused = ours.refusal_of(|tx, repo| reviews::rename(tx, repo, &review, "Ours", 2_000));
+        let refused = ours.refusal_of(|transaction, repo| {
+            reviews::rename(transaction, repo, &review, "Ours", 2_000)
+        });
 
         assert_eq!(refused, Code::NotFound);
     }
@@ -138,7 +154,8 @@ mod a_review {
         theirs.hold("theirs");
         let review = theirs.only_review().id;
 
-        let refused = ours.refusal_of(|tx, repo| reviews::send_batch(tx, repo, &review, 2_000));
+        let refused = ours
+            .refusal_of(|transaction, repo| reviews::send_batch(transaction, repo, &review, 2_000));
 
         assert_eq!(refused, Code::NotFound);
         assert_eq!(theirs.review(&review).pending_count, 1);
@@ -150,7 +167,8 @@ mod a_review {
         let theirs = ours.beside();
         let review = theirs.create_review();
 
-        let refused = ours.refusal_of(|tx, repo| reviews::archive(tx, repo, &review, 2_000));
+        let refused = ours
+            .refusal_of(|transaction, repo| reviews::archive(transaction, repo, &review, 2_000));
 
         assert_eq!(refused, Code::NotFound);
         assert!(!theirs.review(&review).archived);
@@ -163,7 +181,8 @@ mod a_review {
         let review = theirs.create_review();
         theirs.archive(&review, 2_000);
 
-        let refused = ours.refusal_of(|tx, repo| reviews::unarchive(tx, repo, &review, 3_000));
+        let refused = ours
+            .refusal_of(|transaction, repo| reviews::unarchive(transaction, repo, &review, 3_000));
 
         assert_eq!(refused, Code::NotFound);
         assert!(theirs.review(&review).archived);

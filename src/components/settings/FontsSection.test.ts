@@ -29,8 +29,8 @@ describe(FontsSection, () => {
 		]);
 		stubLayout({
 			height: 10 * ROW_HEIGHT,
-			measure: (el) =>
-				el.matches('[data-testid="row-probe"]')
+			measure: (element) =>
+				element.matches('[data-testid="row-probe"]')
 					? { height: ROW_HEIGHT }
 					: undefined,
 		});

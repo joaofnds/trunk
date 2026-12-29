@@ -34,23 +34,23 @@ pub fn ensure(
 ) -> Result<CommitId, TrunkError> {
     loop {
         let repo = git2::Repository::open(repo_path)?;
-        let prior = store.read(|conn| latest(conn, repo_path, kind))?;
+        let prior = store.read(|connection| latest(connection, repo_path, kind))?;
         let oid = snapshot::current(&repo, kind, prior.map(CommitId::oid))?;
 
         let pinned = store.write_if(
-            |conn| {
-                if latest(conn, repo_path, kind)? != prior {
+            |connection| {
+                if latest(connection, repo_path, kind)? != prior {
                     return Ok(None);
                 }
 
                 snapshot::keep_snapshot_ref(&repo, oid)?;
 
                 let oid = CommitId::from(oid);
-                snapshots::set(conn, repo_path, kind, oid, now)?;
-                pins::mark_minted(conn, repo_path, oid, now)?;
+                snapshots::set(connection, repo_path, kind, oid, now)?;
+                pins::mark_minted(connection, repo_path, oid, now)?;
                 // Here and never in `pins::mark_minted`, which `pins::reconcile` also
                 // calls for any ref it finds in the keepalive namespace.
-                minted::record(conn, repo_path, oid)?;
+                minted::record(connection, repo_path, oid)?;
 
                 Ok(Some(oid))
             },
@@ -83,11 +83,11 @@ fn bring_threads_or_report(
 }
 
 fn latest(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     kind: SnapshotKind,
 ) -> Result<Option<CommitId>, TrunkError> {
-    Ok(snapshots::get(conn, repo_path)?.for_kind(kind))
+    Ok(snapshots::get(connection, repo_path)?.for_kind(kind))
 }
 
 /// A snapshot no thread ever sat on may belong to a comment being submitted
@@ -102,14 +102,14 @@ fn latest(
 pub(crate) fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, TrunkError> {
     let repo = git2::Repository::open(repo_path)?;
 
-    store.write_quiet(|conn| {
+    store.write_quiet(|connection| {
         let pinned: Vec<CommitId> = snapshot::pinned_snapshot_oids(&repo)?
             .into_iter()
             .map(CommitId::from)
             .collect();
-        pins::reconcile(conn, repo_path, &pinned, now)?;
+        pins::reconcile(connection, repo_path, &pinned, now)?;
 
-        let finished = finished_with(conn, repo_path, now)?;
+        let finished = finished_with(connection, repo_path, now)?;
         let mut reclaimed = 0;
         for oid in pinned {
             if !finished.contains(&oid) {
@@ -125,7 +125,7 @@ pub(crate) fn sweep(store: &Store, repo_path: &Path, now: i64) -> Result<usize, 
                 continue;
             }
 
-            pins::forget(conn, repo_path, &[oid])?;
+            pins::forget(connection, repo_path, &[oid])?;
             reclaimed += 1;
         }
 
@@ -146,13 +146,13 @@ pub fn sweep_or_report(store: &Store, repo_path: &Path, now: i64) {
 }
 
 fn finished_with(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     now: i64,
 ) -> Result<HashSet<CommitId>, TrunkError> {
-    let mut finished = pins::reclaimable(conn, repo_path, now)?;
-    let anchored = threads::anchored_oids(conn, repo_path)?;
-    let current = snapshots::get(conn, repo_path)?.oids();
+    let mut finished = pins::reclaimable(connection, repo_path, now)?;
+    let anchored = threads::anchored_oids(connection, repo_path)?;
+    let current = snapshots::get(connection, repo_path)?.oids();
     finished.retain(|oid| !anchored.contains(oid) && !current.contains(oid));
 
     Ok(finished)

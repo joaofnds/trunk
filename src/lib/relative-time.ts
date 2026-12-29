@@ -11,27 +11,27 @@ export const WIDEST_LABELS = ["just now", "12mo ago"] as const;
 
 export function exactLabel(
 	tsSeconds: number,
-	opts?: { locale?: string; timeZone?: string },
+	options?: { locale?: string; timeZone?: string },
 ): string {
 	if (tsSeconds === 0) return "";
 
-	return new Intl.DateTimeFormat(opts?.locale, {
+	return new Intl.DateTimeFormat(options?.locale, {
 		dateStyle: "medium",
 		timeStyle: "long",
-		timeZone: opts?.timeZone,
+		timeZone: options?.timeZone,
 	}).format(tsSeconds * 1000);
 }
 
 export function dateTimeLabel(
 	tsSeconds: number,
-	opts?: { locale?: string; timeZone?: string },
+	options?: { locale?: string; timeZone?: string },
 ): string {
 	if (tsSeconds === 0) return "";
 
-	return new Intl.DateTimeFormat(opts?.locale, {
+	return new Intl.DateTimeFormat(options?.locale, {
 		dateStyle: "medium",
 		timeStyle: "short",
-		timeZone: opts?.timeZone,
+		timeZone: options?.timeZone,
 	}).format(tsSeconds * 1000);
 }
 

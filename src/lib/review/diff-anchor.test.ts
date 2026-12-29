@@ -15,9 +15,9 @@ describe(captureDiffLines, () => {
 			added("first", 41),
 			added("second", 42),
 		];
-		const f = fileOfLines(lines, { path: "src/a.ts" });
+		const file = fileOfLines(lines, { path: "src/a.ts" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([1, 2]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([1, 2]));
 
 		expect(taken.side).toBe("New");
 		expect(taken.start_line).toBe(41);
@@ -30,9 +30,9 @@ describe(captureDiffLines, () => {
 			removed("gone-one", 16),
 			removed("gone-two", 17),
 		];
-		const f = fileOfLines(lines, { path: "src/b.ts" });
+		const file = fileOfLines(lines, { path: "src/b.ts" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([1, 2]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([1, 2]));
 
 		expect(taken.side).toBe("Old");
 		expect(taken.start_line).toBe(16);
@@ -45,9 +45,9 @@ describe(captureDiffLines, () => {
 			unchanged("ctx-two", 8, 10),
 			added("added", 11),
 		];
-		const f = fileOfLines(lines, { path: "src/c.ts" });
+		const file = fileOfLines(lines, { path: "src/c.ts" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0, 1]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0, 1]));
 
 		expect(taken.side).toBe("New");
 		expect(taken.start_line).toBe(9);
@@ -60,9 +60,9 @@ describe(captureDiffLines, () => {
 			unchanged("ctx", 17, 15),
 			added("added", 16),
 		];
-		const f = fileOfLines(lines, { path: "src/d.ts" });
+		const file = fileOfLines(lines, { path: "src/d.ts" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0, 1]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0, 1]));
 
 		expect(taken.side).toBe("Old");
 		expect(taken.start_line).toBe(16);
@@ -77,10 +77,10 @@ describe(captureDiffLines, () => {
 			added("new-line-a", 16),
 			added("new-line-b", 17),
 		];
-		const f = fileOfLines(lines, { path: "src/c.ts" });
+		const file = fileOfLines(lines, { path: "src/c.ts" });
 
 		const { lines: taken, cachedExcerpt } = captureDiffLines(
-			f,
+			file,
 			0,
 			new Set([0, 1, 2]),
 		);
@@ -100,10 +100,10 @@ describe(captureDiffLines, () => {
 			unchanged("thirteen-ctx", 13),
 			added("fourteen", 14),
 		];
-		const f = fileOfLines(lines, { path: "src/d.ts" });
+		const file = fileOfLines(lines, { path: "src/d.ts" });
 
 		const { lines: taken, cachedExcerpt } = captureDiffLines(
-			f,
+			file,
 			0,
 			new Set([0, 4]),
 		);
@@ -117,9 +117,9 @@ describe(captureDiffLines, () => {
 
 	it("forces side New for a new file regardless of selected origins", () => {
 		const lines = [added("brand-new", 1)];
-		const f = fileOfLines(lines, { path: "src/new.ts", status: "New" });
+		const file = fileOfLines(lines, { path: "src/new.ts", status: "New" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0]));
 
 		expect(taken.side).toBe("New");
 		expect(taken.start_line).toBe(1);
@@ -128,9 +128,9 @@ describe(captureDiffLines, () => {
 
 	it("forces side Old for a Deleted file", () => {
 		const lines = [removed("removed-one", 1), removed("removed-two", 2)];
-		const f = fileOfLines(lines, { path: "src/old.ts", status: "Deleted" });
+		const file = fileOfLines(lines, { path: "src/old.ts", status: "Deleted" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0, 1]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0, 1]));
 
 		expect(taken.side).toBe("Old");
 		expect(taken.start_line).toBe(1);
@@ -139,12 +139,12 @@ describe(captureDiffLines, () => {
 
 	it("forces side New and stores the new path for a Renamed file", () => {
 		const lines = [added("renamed-content", 5)];
-		const f = fileOfLines(lines, {
+		const file = fileOfLines(lines, {
 			path: "src/renamed-new-path.ts",
 			status: "Renamed",
 		});
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0]));
 
 		expect(taken.side).toBe("New");
 		expect(taken.file_path).toBe("src/renamed-new-path.ts");
@@ -152,9 +152,9 @@ describe(captureDiffLines, () => {
 
 	it("takes the side of a file shown whole from the selected lines", () => {
 		const lines = [added("add", 9)];
-		const f = fileOfLines(lines, { path: "src/whole.ts", status: null });
+		const file = fileOfLines(lines, { path: "src/whole.ts", status: null });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0]));
 
 		expect(taken.side).toBe("New");
 	});
@@ -166,9 +166,9 @@ describe(captureDiffLines, () => {
 			added("added", 41),
 			unchanged("after", 42),
 		];
-		const f = fileOfLines(lines, { path: "src/e.ts" });
+		const file = fileOfLines(lines, { path: "src/e.ts" });
 
-		const { cachedExcerpt } = captureDiffLines(f, 0, new Set([1, 2]));
+		const { cachedExcerpt } = captureDiffLines(file, 0, new Set([1, 2]));
 
 		expect(cachedExcerpt).toBe("-removed\n+added");
 	});
@@ -176,18 +176,18 @@ describe(captureDiffLines, () => {
 	it("separates excerpt lines by one newline when each line carries its own", () => {
 		// libgit2 hands every diff line over with its terminating newline.
 		const lines = [removed("removed\n", 41), added("added\n", 41)];
-		const f = fileOfLines(lines, { path: "src/e.ts" });
+		const file = fileOfLines(lines, { path: "src/e.ts" });
 
-		const { cachedExcerpt } = captureDiffLines(f, 0, new Set([0, 1]));
+		const { cachedExcerpt } = captureDiffLines(file, 0, new Set([0, 1]));
 
 		expect(cachedExcerpt).toBe("-removed\n+added");
 	});
 
 	it("takes the lines as a diff shows them", () => {
 		const lines = [added("x", 1)];
-		const f = fileOfLines(lines, { path: "src/f.ts" });
+		const file = fileOfLines(lines, { path: "src/f.ts" });
 
-		const { lines: taken } = captureDiffLines(f, 0, new Set([0]));
+		const { lines: taken } = captureDiffLines(file, 0, new Set([0]));
 
 		expect(taken).toEqual({
 			file_path: "src/f.ts",
@@ -201,31 +201,31 @@ describe(captureDiffLines, () => {
 
 describe(hunkSelectableIndices, () => {
 	it("returns only the non-context indices of a mixed Add/Delete/Context hunk", () => {
-		const h = hunkOfLines([
+		const hunk = hunkOfLines([
 			unchanged("ctx", 40),
 			removed("gone", 41),
 			added("new", 41),
 			unchanged("ctx", 42),
 		]);
 
-		expect(hunkSelectableIndices(h)).toEqual(new Set([1, 2]));
+		expect(hunkSelectableIndices(hunk)).toEqual(new Set([1, 2]));
 	});
 
 	it("returns every index of a pure-Add hunk", () => {
-		const h = hunkOfLines([added("a", 1), added("b", 2)]);
+		const hunk = hunkOfLines([added("a", 1), added("b", 2)]);
 
-		expect(hunkSelectableIndices(h)).toEqual(new Set([0, 1]));
+		expect(hunkSelectableIndices(hunk)).toEqual(new Set([0, 1]));
 	});
 
 	it("returns every index of a pure-Delete hunk", () => {
-		const h = hunkOfLines([removed("a", 1), removed("b", 2)]);
+		const hunk = hunkOfLines([removed("a", 1), removed("b", 2)]);
 
-		expect(hunkSelectableIndices(h)).toEqual(new Set([0, 1]));
+		expect(hunkSelectableIndices(hunk)).toEqual(new Set([0, 1]));
 	});
 
 	it("returns an empty set for a pure-context hunk", () => {
-		const h = hunkOfLines([unchanged("a", 1), unchanged("b", 2)]);
+		const hunk = hunkOfLines([unchanged("a", 1), unchanged("b", 2)]);
 
-		expect(hunkSelectableIndices(h)).toEqual(new Set());
+		expect(hunkSelectableIndices(hunk)).toEqual(new Set());
 	});
 });

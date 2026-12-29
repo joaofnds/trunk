@@ -58,7 +58,7 @@ mod of_a_thread_on_a_snapshot {
     fn finds_the_snapshot_gone_once_its_object_is_lost() {
         let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
 
-        LostObject::from(&repo.ctx, snapshot);
+        LostObject::from(&repo.context, snapshot);
 
         assert_eq!(repo.resolved_commits(), [Err(OrphanReason::CommitGone)]);
     }
@@ -66,7 +66,7 @@ mod of_a_thread_on_a_snapshot {
     #[test]
     fn leaves_a_lost_snapshot_to_the_full_pass() {
         let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
-        LostObject::from(&repo.ctx, snapshot);
+        LostObject::from(&repo.context, snapshot);
 
         let changed = repo.recompute_refs();
 
@@ -79,7 +79,7 @@ mod of_a_thread_on_a_snapshot {
         let (repo, snapshot) = a_thread_on_a_workdir_snapshot();
         repo.edit("changed\n");
         repo.recompute_stale();
-        LostObject::from(&repo.ctx, snapshot).give_back();
+        LostObject::from(&repo.context, snapshot).give_back();
 
         let changed = repo.recompute_refs();
 
@@ -95,9 +95,9 @@ mod of_a_thread_on_a_commit {
     #[test]
     fn marks_it_once_the_commit_is_lost() {
         let repo = ReviewRepo::new();
-        let commit = objects::a_commit_off_every_branch(&repo.ctx);
+        let commit = objects::a_commit_off_every_branch(&repo.context);
         repo.comment_on(commit, 1_000);
-        LostObject::from(&repo.ctx, commit);
+        LostObject::from(&repo.context, commit);
 
         let changed = repo.recompute_refs();
 
@@ -109,9 +109,9 @@ mod of_a_thread_on_a_commit {
     #[test]
     fn clears_the_marker_once_the_commit_is_back() {
         let repo = ReviewRepo::new();
-        let commit = objects::a_commit_off_every_branch(&repo.ctx);
+        let commit = objects::a_commit_off_every_branch(&repo.context);
         repo.comment_on(commit, 1_000);
-        let lost = LostObject::from(&repo.ctx, commit);
+        let lost = LostObject::from(&repo.context, commit);
         repo.recompute_refs();
         lost.give_back();
 

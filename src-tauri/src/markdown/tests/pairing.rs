@@ -41,9 +41,9 @@ fn an_edited_link_definition_marks_the_block_after_it() {
 fn a_large_document_with_nested_quotes_and_a_markdown_fence_is_compared() {
     let mut before = String::new();
     let mut after = String::new();
-    for i in 0..2000 {
-        let _ = writeln!(before, "paragraph number {i}\n");
-        let _ = writeln!(after, "paragraph number {}\n", i + 1);
+    for index in 0..2000 {
+        let _ = writeln!(before, "paragraph number {index}\n");
+        let _ = writeln!(after, "paragraph number {}\n", index + 1);
     }
     after.push_str("> > > > > > > > deep\n\n```markdown\n**b** `c` mix\n```\n");
 

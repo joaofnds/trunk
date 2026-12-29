@@ -21,9 +21,9 @@ describe(captureFullFileLines, () => {
 			added("first", 41),
 			added("second", 42),
 		];
-		const f = fileOfLines(lines, { path: "src/a.ts" });
+		const file = fileOfLines(lines, { path: "src/a.ts" });
 
-		const { lines: taken } = captureFullFileLines(f, new Set([1, 2]));
+		const { lines: taken } = captureFullFileLines(file, new Set([1, 2]));
 
 		expect(taken.source).toBe("FullFile");
 		expect(taken.side).toBe("New");
@@ -34,9 +34,9 @@ describe(captureFullFileLines, () => {
 
 	it("starts and ends a one-line selection on that line", () => {
 		const lines = [unchanged("only", 7)];
-		const f = fileOfLines(lines, { path: "src/single.ts" });
+		const file = fileOfLines(lines, { path: "src/single.ts" });
 
-		const { lines: taken } = captureFullFileLines(f, new Set([0]));
+		const { lines: taken } = captureFullFileLines(file, new Set([0]));
 
 		expect(taken.start_line).toBe(7);
 		expect(taken.end_line).toBe(7);
@@ -48,10 +48,10 @@ describe(captureFullFileLines, () => {
 			removed("gone", 99),
 			added("kept-b", 42),
 		];
-		const f = fileOfLines(lines, { path: "src/b.ts" });
+		const file = fileOfLines(lines, { path: "src/b.ts" });
 
 		const { lines: taken, cachedExcerpt } = captureFullFileLines(
-			f,
+			file,
 			new Set([0, 1, 2]),
 		);
 
@@ -66,19 +66,19 @@ describe(captureFullFileLines, () => {
 			added("const y = 2;", 11),
 			added("return x + y;", 12),
 		];
-		const f = fileOfLines(lines, { path: "src/c.ts" });
+		const file = fileOfLines(lines, { path: "src/c.ts" });
 
-		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1, 2]));
+		const { cachedExcerpt } = captureFullFileLines(file, new Set([0, 1, 2]));
 
 		expect(cachedExcerpt).toBe("const x = 1;\nconst y = 2;\nreturn x + y;");
 	});
 
 	it("marks the lines a selection skips across a gap", () => {
 		const lines = [unchanged("before-gap", 5), unchanged("after-gap", 50)];
-		const f = fileOfLines(lines, { path: "src/d.ts" });
+		const file = fileOfLines(lines, { path: "src/d.ts" });
 
 		const { lines: taken, cachedExcerpt } = captureFullFileLines(
-			f,
+			file,
 			new Set([0, 1]),
 		);
 
@@ -89,18 +89,18 @@ describe(captureFullFileLines, () => {
 
 	it("drops the newline libgit2 leaves on each line, keeping an empty line", () => {
 		const lines = [added("first\n", 10), added("\n", 11), added("last", 12)];
-		const f = fileOfLines(lines, { path: "src/e.ts" });
+		const file = fileOfLines(lines, { path: "src/e.ts" });
 
-		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1, 2]));
+		const { cachedExcerpt } = captureFullFileLines(file, new Set([0, 1, 2]));
 
 		expect(cachedExcerpt).toBe("first\n\nlast");
 	});
 
 	it("writes a gap marker that reads back as the lines it skipped", () => {
 		const lines = [unchanged("before", 5), unchanged("after", 50)];
-		const f = fileOfLines(lines, { path: "src/d.ts" });
+		const file = fileOfLines(lines, { path: "src/d.ts" });
 
-		const { cachedExcerpt } = captureFullFileLines(f, new Set([0, 1]));
+		const { cachedExcerpt } = captureFullFileLines(file, new Set([0, 1]));
 
 		expect(cachedExcerpt.split("\n").map(gapLength)).toEqual([null, 44, null]);
 	});
@@ -113,13 +113,13 @@ describe(fileSelectableIndices, () => {
 			removed("gone", 99),
 			added("added", 41),
 		];
-		const f = fileOfLines(lines, { path: "src/a.ts" });
+		const file = fileOfLines(lines, { path: "src/a.ts" });
 
-		expect(fileSelectableIndices(f)).toEqual(new Set([0, 2]));
+		expect(fileSelectableIndices(file)).toEqual(new Set([0, 2]));
 	});
 
 	it("indices are continuous across multiple hunks (flat over hunks.flatMap)", () => {
-		const f: FileDiff = changedFile(
+		const file: FileDiff = changedFile(
 			[
 				hunkOfLines([added("h1-a", 1), removed("h1-del", 2)]),
 				hunkOfLines([added("h2-a", 50), added("h2-b", 51)]),
@@ -127,13 +127,13 @@ describe(fileSelectableIndices, () => {
 			"src/multi.ts",
 		);
 
-		expect(fileSelectableIndices(f)).toEqual(new Set([0, 2, 3]));
+		expect(fileSelectableIndices(file)).toEqual(new Set([0, 2, 3]));
 	});
 
 	it("is empty for a pure-deletion file (no new side)", () => {
 		const lines = [removed("gone-a", 1), removed("gone-b", 2)];
-		const f = fileOfLines(lines, { path: "src/dead.ts", status: "Deleted" });
+		const file = fileOfLines(lines, { path: "src/dead.ts", status: "Deleted" });
 
-		expect(fileSelectableIndices(f)).toEqual(new Set());
+		expect(fileSelectableIndices(file)).toEqual(new Set());
 	});
 });

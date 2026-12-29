@@ -26,7 +26,7 @@ fn posts_the_reply_as_the_agents() {
 fn reads_the_text_from_stdin() {
     let repo = Reviewed::new();
     let args = ["reply", repo.note.as_str(), "--stdin"];
-    let mut child = spawn_review(&repo.ctx, &args, Stdio::piped());
+    let mut child = spawn_review(&repo.context, &args, Stdio::piped());
 
     let mut input = child.stdin.take().unwrap();
     input.write_all(b"multi\nline\nreply").unwrap();
@@ -42,7 +42,7 @@ fn two_replies_at_once_both_land() {
     let repo = Reviewed::new();
     let start = |text| {
         let args = ["reply", repo.note.as_str(), text];
-        spawn_review(&repo.ctx, &args, Stdio::null())
+        spawn_review(&repo.context, &args, Stdio::null())
     };
 
     let (first, second) = (start("first writer"), start("second writer"));

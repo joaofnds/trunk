@@ -3,16 +3,16 @@ export function makeScroller({
 	clientHeight = 200,
 	right = 210,
 } = {}) {
-	const el = document.createElement("div");
-	el.style.overflowY = "auto";
-	Object.defineProperty(el, "scrollHeight", { value: scrollHeight });
-	Object.defineProperty(el, "clientHeight", { value: clientHeight });
-	Object.defineProperty(el, "scrollTop", { value: 0, writable: true });
-	el.getBoundingClientRect = () =>
+	const element = document.createElement("div");
+	element.style.overflowY = "auto";
+	Object.defineProperty(element, "scrollHeight", { value: scrollHeight });
+	Object.defineProperty(element, "clientHeight", { value: clientHeight });
+	Object.defineProperty(element, "scrollTop", { value: 0, writable: true });
+	element.getBoundingClientRect = () =>
 		({ top: 10, right, height: clientHeight }) as DOMRect;
-	document.body.append(el);
+	document.body.append(element);
 
-	return el;
+	return element;
 }
 
 export function makePane({
@@ -23,13 +23,13 @@ export function makePane({
 	bottom = 300,
 	overflowX = "auto",
 } = {}) {
-	const el = document.createElement("div");
-	el.style.overflowX = overflowX;
-	Object.defineProperty(el, "scrollWidth", { value: scrollWidth });
-	Object.defineProperty(el, "clientWidth", { value: clientWidth });
-	Object.defineProperty(el, "scrollHeight", { value: scrollHeight });
-	Object.defineProperty(el, "clientHeight", { value: clientHeight });
-	el.getBoundingClientRect = () =>
+	const element = document.createElement("div");
+	element.style.overflowX = overflowX;
+	Object.defineProperty(element, "scrollWidth", { value: scrollWidth });
+	Object.defineProperty(element, "clientWidth", { value: clientWidth });
+	Object.defineProperty(element, "scrollHeight", { value: scrollHeight });
+	Object.defineProperty(element, "clientHeight", { value: clientHeight });
+	element.getBoundingClientRect = () =>
 		({
 			top: bottom - clientHeight,
 			right: 10 + clientWidth,
@@ -38,21 +38,21 @@ export function makePane({
 			width: clientWidth,
 			height: clientHeight,
 		}) as DOMRect;
-	document.body.append(el);
+	document.body.append(element);
 
-	return el;
+	return element;
 }
 
-export function scrollSidewaysTo(el: HTMLElement, scrollLeft: number) {
-	el.scrollLeft = scrollLeft;
-	el.dispatchEvent(new Event("scroll"));
+export function scrollSidewaysTo(element: HTMLElement, scrollLeft: number) {
+	element.scrollLeft = scrollLeft;
+	element.dispatchEvent(new Event("scroll"));
 }
 
-export function putInHiddenTab(el: HTMLElement) {
+export function putInHiddenTab(element: HTMLElement) {
 	const tab = document.createElement("div");
 	tab.style.visibility = "hidden";
 	document.body.append(tab);
-	tab.append(el);
+	tab.append(element);
 }
 
 export function makeTwoWayPane() {

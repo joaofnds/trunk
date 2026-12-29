@@ -9,8 +9,8 @@ pub(crate) fn one_commit() -> TestContext {
         .build()
 }
 
-pub(crate) fn head_and_parent(ctx: &TestContext) -> (String, String) {
-    let repo = ctx.repo();
+pub(crate) fn head_and_parent(context: &TestContext) -> (String, String) {
+    let repo = context.repo();
     let head = repo.head().unwrap().peel_to_commit().unwrap();
 
     (
@@ -19,6 +19,6 @@ pub(crate) fn head_and_parent(ctx: &TestContext) -> (String, String) {
     )
 }
 
-pub(crate) fn head_oid(ctx: &TestContext) -> String {
-    head_commit(&ctx.repo()).to_string()
+pub(crate) fn head_oid(context: &TestContext) -> String {
+    head_commit(&context.repo()).to_string()
 }

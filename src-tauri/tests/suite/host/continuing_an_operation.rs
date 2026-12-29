@@ -11,7 +11,7 @@ use histories::oldest_commit_oid;
 
 #[test]
 fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "a")
         .with_commit_at("First", 1_700_000_000)
         .with_file("b.txt", "b")
@@ -21,18 +21,19 @@ fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {
         .with_file("d.txt", "d")
         .with_commit_at("Fourth", 1_700_259_200)
         .build();
-    let root = oldest_commit_oid(&ctx);
-    ctx.repo()
+    let root = oldest_commit_oid(&context);
+    context
+        .repo()
         .reference("refs/heads/base", root.parse().unwrap(), false, "")
         .unwrap();
     let host = boot(WatcherState::disabled());
     let caller = host.caller();
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    invoke(caller, "open_repo", json!({ "path": context.path() })).expect("open the repository");
 
     let todo = invoke(
         caller,
         "get_rebase_todo",
-        json!({ "path": ctx.path(), "target": { "kind": "branch", "refName": "refs/heads/base" } }),
+        json!({ "path": context.path(), "target": { "kind": "branch", "refName": "refs/heads/base" } }),
     )
     .expect("list the rebase todo");
 
@@ -40,7 +41,7 @@ fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {
     assert_eq!(todo["base_branch"], json!("base"));
     assert_eq!(
         todo["source"],
-        json!({ "ref_name": "refs/heads/main", "tip_oid": ctx.repo().head().unwrap().target().unwrap().to_string() }),
+        json!({ "ref_name": "refs/heads/main", "tip_oid": context.repo().head().unwrap().target().unwrap().to_string() }),
     );
     let summaries: Vec<&str> = todo["items"]
         .as_array()
@@ -53,56 +54,56 @@ fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {
 
 #[test]
 fn continuing_a_resolved_pick_asks_for_its_message_without_rebuilding_the_graph() {
-    let (ctx, side) = diverged_on_one_line();
+    let (context, side) = diverged_on_one_line();
     let host = boot(WatcherState::disabled());
     let (app, caller) = (host.app(), host.caller());
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(caller, "open_repo", json!({ "path": context.path() })).unwrap();
     invoke(
         caller,
         "cherry_pick",
-        json!({ "path": ctx.path(), "oid": side }),
+        json!({ "path": context.path(), "oid": side }),
     )
     .unwrap();
-    ctx.write("f.txt", "resolved\n");
-    ctx.mark_resolved("f.txt").unwrap();
-    let before = graph_revision(app, &ctx);
+    context.write("f.txt", "resolved\n");
+    context.mark_resolved("f.txt").unwrap();
+    let before = graph_revision(app, &context);
 
     let conclusion = invoke(
         caller,
         "cherry_pick_continue",
-        json!({ "path": ctx.path(), "message": null }),
+        json!({ "path": context.path(), "message": null }),
     );
 
     assert_eq!(conclusion, Ok(json!({ "kind": "needs_message" })));
-    assert_eq!(graph_revision(app, &ctx), before);
+    assert_eq!(graph_revision(app, &context), before);
 }
 
 #[test]
 fn continuing_a_staged_revert_asks_for_its_message_without_rebuilding_the_graph() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("f.txt", "one\n")
         .with_commit("First")
         .with_file("f.txt", "two\n")
         .with_commit("Second")
         .build();
-    let second = ctx.resolve_ref("HEAD").unwrap();
+    let second = context.resolve_ref("HEAD").unwrap();
     let host = boot(WatcherState::disabled());
     let (app, caller) = (host.app(), host.caller());
-    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(caller, "open_repo", json!({ "path": context.path() })).unwrap();
     invoke(
         caller,
         "revert_commit_begin",
-        json!({ "path": ctx.path(), "oid": second }),
+        json!({ "path": context.path(), "oid": second }),
     )
     .unwrap();
-    let before = graph_revision(app, &ctx);
+    let before = graph_revision(app, &context);
 
     let conclusion = invoke(
         caller,
         "revert_continue",
-        json!({ "path": ctx.path(), "message": null }),
+        json!({ "path": context.path(), "message": null }),
     );
 
     assert_eq!(conclusion, Ok(json!({ "kind": "needs_message" })));
-    assert_eq!(graph_revision(app, &ctx), before);
+    assert_eq!(graph_revision(app, &context), before);
 }

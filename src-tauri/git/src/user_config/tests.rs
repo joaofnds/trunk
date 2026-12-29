@@ -29,27 +29,27 @@ mod reading {
 
     #[test]
     fn answers_the_settings_whose_names_match() {
-        let ctx = TestRepository::new_empty();
-        ctx.set_config(&[("trunk.one", "1"), ("trunk.two", "2")]);
+        let context = TestRepository::new_empty();
+        context.set_config(&[("trunk.one", "1"), ("trunk.two", "2")]);
 
-        let config = UserConfig::read(&ctx.repo(), r"^trunk\.one$", Code::GitError, on_path);
+        let config = UserConfig::read(&context.repo(), r"^trunk\.one$", Code::GitError, on_path);
 
         assert_eq!(config.unwrap(), UserConfig::parse(b"trunk.one\n1\0"));
     }
 
     #[test]
     fn finds_nothing_where_no_name_matches() {
-        let ctx = TestRepository::new_empty();
+        let context = TestRepository::new_empty();
 
-        let config = UserConfig::read(&ctx.repo(), r"^trunk\.", Code::GitError, on_path);
+        let config = UserConfig::read(&context.repo(), r"^trunk\.", Code::GitError, on_path);
 
         assert_eq!(config.unwrap(), UserConfig::parse(b""));
     }
 
     #[test]
     fn a_broken_file_is_an_error_in_the_callers_code() {
-        let ctx = TestRepository::new_empty();
-        let repo = ctx.repo();
+        let context = TestRepository::new_empty();
+        let repo = context.repo();
         add_to_config(&repo, "[trunk\n");
 
         let refused = UserConfig::read(&repo, r"^trunk\.", Code::BlameError, on_path).unwrap_err();

@@ -114,12 +114,12 @@ export class VersionRead implements PanelDiff {
 
 			this.#shown = { file, content, mode: modeFor(options) };
 			this.#asked = { ...asked, read: READY };
-		} catch (e) {
+		} catch (error) {
 			if (this.#asked !== asked) return;
 
 			this.#asked = {
 				...asked,
-				read: failedWith(reasonOf(e, "Unknown error")),
+				read: failedWith(reasonOf(error, "Unknown error")),
 			};
 		}
 	}

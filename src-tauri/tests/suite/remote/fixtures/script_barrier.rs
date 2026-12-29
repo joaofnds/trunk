@@ -41,11 +41,11 @@ impl ScriptBarrier {
         );
     }
 
-    pub(crate) fn hold_the_fetch(&self, ctx: &TestContext) {
+    pub(crate) fn hold_the_fetch(&self, context: &TestContext) {
         let upload_pack = self.dir.path().join("upload-pack");
         self.write_script(&upload_pack, "exec git-upload-pack \"$@\"\n");
 
-        ctx.set_config(&[(
+        context.set_config(&[(
             "remote.origin.uploadpack",
             &upload_pack.display().to_string(),
         )]);

@@ -12,28 +12,28 @@ pub(super) struct Fence {
 /// `should_panic`, `no_run` or `compile_fail`, is compiled, and all but `no_run` are
 /// executed.
 pub(super) fn is_runnable(info: &str) -> bool {
-    let attrs: Vec<&str> = info
+    let attributes: Vec<&str> = info
         .split(',')
         .map(str::trim)
         .filter(|a| !a.is_empty())
         .collect();
 
-    if attrs
+    if attributes
         .iter()
         .any(|a| *a == "ignore" || a.starts_with("ignore"))
     {
         return false;
     }
 
-    if attrs.is_empty() {
+    if attributes.is_empty() {
         return true;
     }
 
     // Only the words rustdoc knows keep a block Rust. An unknown word (`text`, `json`,
     // `console`) marks it as another language, which rustdoc never runs.
-    attrs.iter().any(|a| {
+    attributes.iter().any(|attribute| {
         matches!(
-            *a,
+            *attribute,
             "rust"
                 | "should_panic"
                 | "no_run"
@@ -51,7 +51,7 @@ pub(super) fn fences(path: &Path) -> Vec<Fence> {
     let mut found = Vec::new();
     let mut open: Option<String> = None;
 
-    for (i, raw) in text.lines().enumerate() {
+    for (index, raw) in text.lines().enumerate() {
         let line = raw.trim_start();
         let Some(rest) = line
             .strip_prefix("///")
@@ -69,7 +69,7 @@ pub(super) fn fences(path: &Path) -> Vec<Fence> {
             open = Some(info.to_string());
             found.push(Fence {
                 file: path.to_path_buf(),
-                line: i + 1,
+                line: index + 1,
                 info: info.trim().to_string(),
             });
         }

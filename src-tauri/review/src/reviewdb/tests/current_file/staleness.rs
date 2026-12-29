@@ -32,8 +32,8 @@ fn a_thread_whose_block_moved_down_is_fresh_on_its_new_line() {
 #[test]
 fn a_thread_on_a_worktree_symlink_is_stale() {
     let repo = a_repo_with_a_pinned_block("a.txt", "PINNED_BLOCK\n", "PINNED_BLOCK", 0);
-    repo.ctx.write("secret.env", "PINNED_BLOCK\n");
-    replace_with_a_link(&repo.ctx.repo(), "a.txt", "secret.env");
+    repo.context.write("secret.env", "PINNED_BLOCK\n");
+    replace_with_a_link(&repo.context.repo(), "a.txt", "secret.env");
 
     let changed = repo.recompute_stale();
 
@@ -85,7 +85,7 @@ fn deleting_an_earlier_twin_raises_no_marker() {
 #[test]
 fn a_thread_whose_file_was_deleted_is_stale_and_keeps_its_excerpt() {
     let repo = a_comment_on_two();
-    std::fs::remove_file(repo.ctx.repo_path().join("a.txt")).unwrap();
+    std::fs::remove_file(repo.context.repo_path().join("a.txt")).unwrap();
 
     repo.recompute_stale();
 
@@ -100,7 +100,7 @@ fn a_thread_whose_file_was_deleted_is_stale_and_keeps_its_excerpt() {
 #[test]
 fn a_thread_whose_file_turned_binary_is_stale() {
     let repo = a_comment_on_two();
-    repo.ctx.write("a.txt", b"\0\ntwo\n");
+    repo.context.write("a.txt", b"\0\ntwo\n");
 
     repo.recompute_stale();
 
@@ -110,7 +110,7 @@ fn a_thread_whose_file_turned_binary_is_stale() {
 #[test]
 fn a_thread_whose_file_was_renamed_is_stale() {
     let repo = a_comment_on_two();
-    let root = repo.ctx.repo_path();
+    let root = repo.context.repo_path();
     std::fs::rename(root.join("a.txt"), root.join("b.txt")).unwrap();
 
     repo.recompute_stale();

@@ -25,19 +25,19 @@ const count = $derived.by(() => {
 		: "0 matches";
 });
 
-function handleKeydown(e: KeyboardEvent) {
-	if (e.defaultPrevented) return;
+function handleKeydown(event: KeyboardEvent) {
+	if (event.defaultPrevented) return;
 
-	if (e.key === "Escape") {
-		e.preventDefault();
+	if (event.key === "Escape") {
+		event.preventDefault();
 		onclose();
-	} else if (e.target !== input) {
+	} else if (event.target !== input) {
 		return;
-	} else if (e.key === "Enter" && e.shiftKey) {
-		e.preventDefault();
+	} else if (event.key === "Enter" && event.shiftKey) {
+		event.preventDefault();
 		finder.step(-1);
-	} else if (e.key === "Enter") {
-		e.preventDefault();
+	} else if (event.key === "Enter") {
+		event.preventDefault();
 		finder.step(1);
 	}
 }

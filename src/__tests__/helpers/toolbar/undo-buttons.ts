@@ -73,13 +73,13 @@ export async function redoFailingWith(
 		headOid: "abc123",
 	});
 	showUndoButtons();
-	const redoBtn = await waitFor(() => {
-		const btn = screen.getByRole("button", { name: "Redo" });
-		expect(btn).toBeEnabled();
+	const redoButton = await waitFor(() => {
+		const button = screen.getByRole("button", { name: "Redo" });
+		expect(button).toBeEnabled();
 
-		return btn;
+		return button;
 	});
-	await fireEvent.click(redoBtn);
+	await fireEvent.click(redoButton);
 	await waitFor(() =>
 		expect(toastsShown()).toContainEqual({
 			message: error.message,

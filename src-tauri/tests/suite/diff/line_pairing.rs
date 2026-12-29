@@ -10,13 +10,13 @@ fn ambiguous_slider_lands_on_the_boundary_git_cli_picks() {
     // alone emits +a +blank +b after the context "b" (old_start 3); git CLI's
     // default indent heuristic emits +b +a +blank before it (old_start 2).
     // Verified against `git diff --indent-heuristic` / `--no-indent-heuristic`.
-    let ctx = uncommitted_edit(
+    let context = uncommitted_edit(
         "slider.txt",
         "1\n2\na\n\nb\n3\n4\n",
         "1\n2\na\n\nb\na\n\nb\n3\n4\n",
     );
 
-    let file = ctx.diff_unstaged("slider.txt").unwrap();
+    let file = context.diff_unstaged("slider.txt").unwrap();
 
     assert_eq!(drawn_changes(&file), "+b\n+a\n+\n");
 }

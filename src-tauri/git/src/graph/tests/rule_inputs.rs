@@ -28,9 +28,9 @@ pub(super) fn walk(name: &str, offset: usize, limit: usize) -> GraphResult {
 
 fn read(name: &str) -> FixtureInput {
     let file = path(name);
-    let text = std::fs::read_to_string(&file).unwrap_or_else(|e| {
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|error| {
         panic!(
-            "read {}: {e}, which `just graph-capture` writes",
+            "read {}: {error}, which `just graph-capture` writes",
             file.display()
         )
     });

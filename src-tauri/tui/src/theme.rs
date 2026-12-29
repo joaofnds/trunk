@@ -59,23 +59,23 @@ pub(crate) fn badge_tint(color: Color) -> Color {
 }
 
 fn over_panel(color: Color, percent: u16) -> Color {
-    let Color::Rgb(r, g, b) = color else {
+    let Color::Rgb(red, green, blue) = color else {
         return color;
     };
 
     Color::Rgb(
         Channel {
-            color: r,
+            color: red,
             base: PANEL_RGB.0,
         }
         .at(percent),
         Channel {
-            color: g,
+            color: green,
             base: PANEL_RGB.1,
         }
         .at(percent),
         Channel {
-            color: b,
+            color: blue,
             base: PANEL_RGB.2,
         }
         .at(percent),

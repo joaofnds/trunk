@@ -47,14 +47,14 @@ export function threadTimeline(
 			key: reply.id,
 			reply,
 		})),
-		...history.map((change, h) => ({
+		...history.map((change, index) => ({
 			kind: "change" as const,
-			key: `change-${h}`,
+			key: `change-${index}`,
 			change,
 		})),
-		...follows.map((follow, f) => ({
+		...follows.map((follow, index) => ({
 			kind: "follow" as const,
-			key: `follow-${f}`,
+			key: `follow-${index}`,
 			follow,
 		})),
 	];

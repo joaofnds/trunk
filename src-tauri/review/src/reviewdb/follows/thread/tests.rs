@@ -19,12 +19,16 @@ fn a_move_another_follow_already_wrote_is_neither_written_nor_recorded_again() {
         code_changed: false,
     }];
 
-    let written = [1, 2].map(|now| repo.store.write(|tx| apply(tx, &decided, now)).unwrap());
+    let written = [1, 2].map(|now| {
+        repo.store
+            .write(|transaction| apply(transaction, &decided, now))
+            .unwrap()
+    });
 
     let recorded: i64 = repo
         .store
-        .read(|conn| {
-            conn.one(
+        .read(|connection| {
+            connection.one(
                 "SELECT count(*) FROM thread_follows WHERE thread_id = ?1",
                 [&id],
                 |row| row.get(0),

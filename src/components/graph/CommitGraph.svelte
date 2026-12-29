@@ -286,35 +286,35 @@ function handleUncommittedSelect() {
 	wip.show();
 }
 
-function handleKeydown(e: KeyboardEvent) {
-	const chord = keyChord(e);
+function handleKeydown(event: KeyboardEvent) {
+	const chord = keyChord(event);
 	if (!isGraphKey(chord)) return;
 
 	if (focusInEditable(document.activeElement)) return;
 
-	e.preventDefault();
+	event.preventDefault();
 
 	const rows = pages.rows;
 	if (rows.length === 0) return;
 
-	const currentIdx =
+	const currentIndex =
 		selection.requestedOid === null && pages.wipLeads
 			? 0
 			: indexOfCommit(rows, ({ oid }) => oid === selection.requestedOid);
 
-	const nextIdx = graphKeyTarget(chord, {
-		current: currentIdx,
+	const nextIndex = graphKeyTarget(chord, {
+		current: currentIndex,
 		count: rows.length,
 		pageRows: scroller.rowsPerPage(),
 	});
-	if (nextIdx === null) return;
+	if (nextIndex === null) return;
 
-	const row = itemAt(rows, nextIdx);
+	const row = itemAt(rows, nextIndex);
 	const isLatest = scroller.claim();
 	if (row instanceof WipRow) wip.show();
 	else selection.select(row.oid);
 
-	void scroller.reveal(nextIdx, isLatest);
+	void scroller.reveal(nextIndex, isLatest);
 }
 
 // A list another pane covers takes no focus, which that pane's keys would otherwise
@@ -352,7 +352,7 @@ $effect(() => {
 	aria-multiselectable="true"
 	bind:this={containerRef}
 	onkeydown={handleKeydown}
-	oncontextmenu={(e) => void header?.openMenu(e)}
+	oncontextmenu={(event) => void header?.openMenu(event)}
 >
 	<GraphHeader
 		bind:this={header}
@@ -370,7 +370,10 @@ $effect(() => {
 		<Button onclick={() => void pages.loadNext()}>Retry</Button>
 	{/snippet}
 
-	<div class="flex-1 overflow-hidden relative" onwheel={(e) => pans.pan(e)}>
+	<div
+		class="flex-1 overflow-hidden relative"
+		onwheel={(event) => pans.pan(event)}
+	>
 		{#if searchOpen}
 			<SearchBar
 				bind:this={searchBar}

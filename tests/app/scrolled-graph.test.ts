@@ -6,9 +6,9 @@ import { waitFor } from "./harness/wait.js";
 const COMMIT_COUNT = 60;
 
 const MANY_COMMITS: RepoSpec = {
-	steps: Array.from({ length: COMMIT_COUNT }, (_, i) => ({
+	steps: Array.from({ length: COMMIT_COUNT }, (_, index) => ({
 		step: "commit" as const,
-		message: `commit ${i}`,
+		message: `commit ${index}`,
 	})),
 };
 

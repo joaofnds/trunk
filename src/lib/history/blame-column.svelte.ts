@@ -108,14 +108,14 @@ export class BlameColumn {
 
 			this.#read = new Map(read);
 			this.#status = { kind: "ready" };
-		} catch (e) {
+		} catch (error) {
 			if (this.#reading !== reading) return;
 
-			const message = reasonOf(e);
+			const message = reasonOf(error);
 			this.#status = {
 				kind: "failed",
 				message,
-				listRefused: e instanceof IgnoreListRefused,
+				listRefused: error instanceof IgnoreListRefused,
 			};
 		}
 	}

@@ -49,12 +49,12 @@ function focusedConflictTop(reflow: Reflow): number | undefined {
 }
 
 function rowShowing(
-	{ regionIdx, slot }: MergeSideRow,
+	{ regionIndex, slot }: MergeSideRow,
 	{ rows, gaps }: SideRows,
 ): number | undefined {
 	const same = rows.findIndex(
-		(row) => row.regionIdx === regionIdx && row.slot === slot,
+		(row) => row.regionIndex === regionIndex && row.slot === slot,
 	);
 
-	return same < 0 ? gaps.get(regionIdx)?.row : same;
+	return same < 0 ? gaps.get(regionIndex)?.row : same;
 }

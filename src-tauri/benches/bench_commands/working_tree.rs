@@ -9,31 +9,31 @@ use crate::repos::BenchRepo;
 
 const README: &str = "README.md";
 
-pub(crate) fn diff_unstaged(c: &mut Criterion) {
+pub(crate) fn diff_unstaged(criterion: &mut Criterion) {
     let bench_repo = rewritten_readme();
 
-    c.bench_function("diff_unstaged_inner", |b| {
-        b.iter(|| {
+    criterion.bench_function("diff_unstaged_inner", |bencher| {
+        bencher.iter(|| {
             unstaged_file(&bench_repo.open(), README, &DiffRequestOptions::default()).unwrap();
         });
     });
 }
 
-pub(crate) fn status(c: &mut Criterion) {
+pub(crate) fn status(criterion: &mut Criterion) {
     let bench_repo = rewritten_readme();
 
-    c.bench_function("get_status_inner", |b| {
-        b.iter(|| {
+    criterion.bench_function("get_status_inner", |bencher| {
+        bencher.iter(|| {
             WorkingTreeStatus::read(&bench_repo.open()).unwrap();
         });
     });
 }
 
-pub(crate) fn stage_hunk(c: &mut Criterion) {
+pub(crate) fn stage_hunk(criterion: &mut Criterion) {
     let shown = shown_rewrite();
 
-    c.bench_function("stage_hunk_inner", |b| {
-        b.iter_batched_ref(
+    criterion.bench_function("stage_hunk_inner", |bencher| {
+        bencher.iter_batched_ref(
             rewritten_readme_line,
             |bench_repo| {
                 stage_lines(

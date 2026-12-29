@@ -53,12 +53,12 @@ pub fn add_range(
 ///
 /// Returns whatever the store returns when the write fails.
 pub fn remove(store: &Store, repo_path: &Path, oid: CommitId) -> Result<(), TrunkError> {
-    store.write(|conn| {
-        let Some(review_id) = reviews::active(conn, repo_path)? else {
+    store.write(|connection| {
+        let Some(review_id) = reviews::active(connection, repo_path)? else {
             return Ok(());
         };
 
-        commits::remove(conn, &review_id, oid)
+        commits::remove(connection, &review_id, oid)
     })
 }
 
@@ -70,10 +70,10 @@ fn seed_active(
     members: &[Member],
     now: i64,
 ) -> Result<(), TrunkError> {
-    store.write(|conn| {
-        let review_id = reviews::ensure_active(conn, repo_path, now)?;
+    store.write(|connection| {
+        let review_id = reviews::ensure_active(connection, repo_path, now)?;
 
-        commits::seed(conn, &review_id, members)
+        commits::seed(connection, &review_id, members)
     })
 }
 

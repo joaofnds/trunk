@@ -18,29 +18,29 @@ fn force_push_never_issues_bare_force() {
 
 #[test]
 fn force_push_to_a_differently_named_upstream_is_refused_as_from_the_terminal() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_file("main.txt", "main work")
         .with_commit("Main commit")
         .with_remote("origin")
         .build();
-    ctx.set_config(&[
+    context.set_config(&[
         ("push.default", "upstream"),
         ("branch.main.remote", "origin"),
         ("branch.main.merge", "refs/heads/trunk"),
     ]);
-    let remote = ctx.remote();
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     let trunk_before = remote_tip(&bare, "trunk");
-    rewrite_tip(&ctx, "main", "rewritten main");
+    rewrite_tip(&context, "main", "rewritten main");
 
-    let err = remote.push_force("origin", "trunk").unwrap_err();
+    let error = remote.push_force("origin", "trunk").unwrap_err();
 
     // `--force-if-includes` reads the reflog of the local branch named after the remote
     // one, so git itself refuses this push from the user's terminal too.
-    assert_eq!(err.code, Code::PushLeaseRefused);
+    assert_eq!(error.code, Code::PushLeaseRefused);
     assert_eq!(remote_tip(&bare, "trunk"), trunk_before);
     assert!(
         git2::Repository::open(&bare)
@@ -53,13 +53,13 @@ fn force_push_to_a_differently_named_upstream_is_refused_as_from_the_terminal() 
 
 #[test]
 fn force_push_targets_only_the_current_branch() {
-    let ctx = on_main_with_a_push_of_every_branch();
-    let remote = ctx.remote();
+    let context = on_main_with_a_push_of_every_branch();
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     let release_before = remote_tip(&bare, "release");
-    rewrite_tip(&ctx, "release", "rewritten release");
-    rewrite_tip(&ctx, "main", "rewritten main");
+    rewrite_tip(&context, "release", "rewritten release");
+    rewrite_tip(&context, "main", "rewritten main");
 
     remote.push_force("origin", "main").unwrap();
 
@@ -70,21 +70,21 @@ fn force_push_targets_only_the_current_branch() {
     );
     assert_eq!(
         remote_tip(&bare, "main"),
-        ctx.repo().head().unwrap().target().unwrap(),
+        context.repo().head().unwrap().target().unwrap(),
         "force-pushing main must move main"
     );
 }
 
 #[test]
 fn force_push_refuses_when_the_repo_left_the_confirmed_branch() {
-    let ctx = on_main_with_a_push_of_every_branch();
-    let remote = ctx.remote();
+    let context = on_main_with_a_push_of_every_branch();
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     let release_before = remote_tip(&bare, "release");
     let main_before = remote_tip(&bare, "main");
-    rewrite_tip(&ctx, "release", "rewritten release");
-    git(ctx.repo_path(), &["checkout", "--quiet", "release"]);
+    rewrite_tip(&context, "release", "rewritten release");
+    git(context.repo_path(), &["checkout", "--quiet", "release"]);
 
     let result = remote.push_force("origin", "main");
 
@@ -103,7 +103,7 @@ fn force_push_refuses_when_the_repo_left_the_confirmed_branch() {
 
 #[test]
 fn force_push_refuses_mid_merge() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_branch("feature")
@@ -116,18 +116,18 @@ fn force_push_refuses_mid_merge() {
         .with_remote("origin")
         .with_conflict("feature")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     commit_on_remote(&bare, "main", "remote.txt", "ahead", "Remote commit");
     let before = remote_tip(&bare, "main");
 
-    let err = remote.push_force("origin", "main").unwrap_err();
+    let error = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, Code::OpInProgressLocal);
+    assert_eq!(error.code, Code::OpInProgressLocal);
     assert_eq!(
-        err.message,
+        error.message,
         "Finish or abort the merge in progress before force pushing."
     );
     assert_eq!(
@@ -139,31 +139,31 @@ fn force_push_refuses_mid_merge() {
 
 #[test]
 fn force_push_names_the_bisect_it_refuses_over() {
-    let ctx = on_main_with_a_push_of_every_branch();
-    git(ctx.repo_path(), &["bisect", "start"]);
+    let context = on_main_with_a_push_of_every_branch();
+    git(context.repo_path(), &["bisect", "start"]);
 
-    let err = ctx.remote().push_force("origin", "main").unwrap_err();
+    let error = context.remote().push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, Code::OpInProgressLocal);
+    assert_eq!(error.code, Code::OpInProgressLocal);
     assert_eq!(
-        err.message,
+        error.message,
         "Finish or abort the bisect in progress before force pushing."
     );
 }
 
 #[test]
 fn force_push_lease_refuses_a_remote_tip_we_never_fetched() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_file("main.txt", "main work")
         .with_commit("Main commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     commit_on_remote(
         &bare,
         "main",
@@ -172,11 +172,11 @@ fn force_push_lease_refuses_a_remote_tip_we_never_fetched() {
         "Remote commit",
     );
     let before = remote_tip(&bare, "main");
-    rewrite_tip(&ctx, "main", "rewritten main");
+    rewrite_tip(&context, "main", "rewritten main");
 
-    let err = remote.push_force("origin", "main").unwrap_err();
+    let error = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, Code::PushLeaseRefused);
+    assert_eq!(error.code, Code::PushLeaseRefused);
     assert_eq!(
         remote_tip(&bare, "main"),
         before,
@@ -186,38 +186,38 @@ fn force_push_lease_refuses_a_remote_tip_we_never_fetched() {
 
 #[test]
 fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "base")
         .with_commit("Initial commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    let remote = ctx.remote();
+    track_upstream(&context, "origin", "main");
+    let remote = context.remote();
     remote.push().unwrap();
-    let bare = bare_remote(&ctx, "origin");
+    let bare = bare_remote(&context, "origin");
     let before = remote_tip(&bare, "main");
-    ctx.write("file.txt", "stashed content");
-    ctx.stage_file("file.txt").unwrap();
-    ctx.stash_save("wip").unwrap();
-    ctx.write("file.txt", "committed content");
-    ctx.stage_file("file.txt").unwrap();
-    ctx.create_commit("Diverging commit", None).unwrap();
-    ctx.stash_pop(ctx.top_stash_oid()).unwrap();
+    context.write("file.txt", "stashed content");
+    context.stage_file("file.txt").unwrap();
+    context.stash_save("wip").unwrap();
+    context.write("file.txt", "committed content");
+    context.stage_file("file.txt").unwrap();
+    context.create_commit("Diverging commit", None).unwrap();
+    context.stash_pop(context.top_stash_oid()).unwrap();
     assert!(
-        has_unmerged_paths(&ctx.repo()).unwrap(),
+        has_unmerged_paths(&context.repo()).unwrap(),
         "setup precondition: the pop leaves conflicted paths behind"
     );
     assert_eq!(
-        ctx.repo().state(),
+        context.repo().state(),
         git2::RepositoryState::Clean,
         "setup precondition: repo.state() alone cannot see this conflict, which is the gap under test"
     );
 
-    let err = remote.push_force("origin", "main").unwrap_err();
+    let error = remote.push_force("origin", "main").unwrap_err();
 
-    assert_eq!(err.code, Code::OpInProgressLocal);
+    assert_eq!(error.code, Code::OpInProgressLocal);
     assert_eq!(
-        err.message,
+        error.message,
         "Resolve the conflicted files before force pushing."
     );
     assert_eq!(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	cx,
 	cy,
-	makeConn,
+	makeConnection,
 	makeGraphData,
 	makeNode,
 } from "../../__tests__/helpers/graph/overlay-fixture.js";
@@ -17,7 +17,7 @@ import {
 
 const LANE = LANE_WIDTH;
 const ROW = ROW_HEIGHT;
-const R = LANE / 2;
+const CORNER = LANE / 2;
 const DOT_R = DOT_RADIUS;
 const DASH_GAP = 3;
 const KAPPA = (4 * (Math.SQRT2 - 1)) / 3;
@@ -38,51 +38,56 @@ describe(buildOverlayPaths, () => {
 
 	describe("same-column paths (vertical lines)", () => {
 		it("produces M...V path from child cy to parent cy", () => {
-			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 3 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 0,
+				parentX: 0,
+				parentY: 3,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 
 			expect(result).toHaveLength(1);
-			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(3)}`);
+			expect(result[0].svgPath).toBe(`M ${cx(0)} ${cy(0)} V ${cy(3)}`);
 		});
 
 		it("carries colorIndex through", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 1,
 				childY: 0,
 				parentX: 1,
 				parentY: 1,
 				colorIndex: 3,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].colorIndex).toBe(3);
 		});
 
 		it("carries dashed flag through", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 0,
 				parentX: 0,
 				parentY: 2,
 				dashed: true,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].dashed).toBe(true);
 		});
 
 		it("solid connection has dashed=false", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 0,
 				parentX: 0,
 				parentY: 2,
 				dashed: false,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].dashed).toBe(false);
 		});
 
 		it("hollow stash tip child: starts at dot edge + dash gap", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 1,
 				parentX: 0,
@@ -97,14 +102,19 @@ describe(buildOverlayPaths, () => {
 					mark: "stash",
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toBe(
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toBe(
 				`M ${cx(0)} ${cy(1) + DOT_R + DASH_GAP} V ${cy(3)}`,
 			);
 		});
 
 		it("hollow merge tip parent: ends at dot edge - dash gap", () => {
-			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 0,
+				parentX: 0,
+				parentY: 2,
+			});
 			const nodes = [
 				makeNode({
 					x: 0,
@@ -113,14 +123,14 @@ describe(buildOverlayPaths, () => {
 					mark: "merge",
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toBe(
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toBe(
 				`M ${cx(0)} ${cy(0)} V ${cy(2) - DOT_R - DASH_GAP}`,
 			);
 		});
 
 		it("hollow WIP child: starts at dot edge + dash gap", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 0,
 				parentX: 0,
@@ -128,71 +138,111 @@ describe(buildOverlayPaths, () => {
 				dashed: true,
 			});
 			const nodes = [makeNode({ x: 0, y: 0, mark: "wip" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toBe(
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toBe(
 				`M ${cx(0)} ${cy(0) + DOT_R + DASH_GAP} V ${cy(2)}`,
 			);
 		});
 
 		it("filled normal tip: starts at cy (no gap)", () => {
-			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 0,
+				parentX: 0,
+				parentY: 2,
+			});
 			const nodes = [makeNode({ x: 0, y: 0, isBranchTip: true })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
 		});
 
 		it("in column 2 uses cx(2) for x coordinate", () => {
-			const conn = makeConn({ childX: 2, childY: 0, parentX: 2, parentY: 1 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toBe(`M ${cx(2)} ${cy(0)} V ${cy(1)}`);
+			const connection = makeConnection({
+				childX: 2,
+				childY: 0,
+				parentX: 2,
+				parentY: 1,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toBe(`M ${cx(2)} ${cy(0)} V ${cy(1)}`);
 		});
 
 		it("produces one path per connection", () => {
-			const conns = [
-				makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 }),
-				makeConn({ childX: 1, childY: 0, parentX: 1, parentY: 3 }),
+			const connections = [
+				makeConnection({ childX: 0, childY: 0, parentX: 0, parentY: 2 }),
+				makeConnection({ childX: 1, childY: 0, parentX: 1, parentY: 3 }),
 			];
-			const result = buildOverlayPaths(makeGraphData(conns), ROW);
+			const result = buildOverlayPaths(makeGraphData(connections), ROW);
 			expect(result).toHaveLength(2);
 		});
 	});
 
 	describe("cross-column paths (vertical + curve + horizontal)", () => {
 		it("starts at cx(childX), cy(childY)", () => {
-			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toMatch(new RegExp(`^M ${cx(0)} ${cy(1)}`));
+			const connection = makeConnection({
+				childX: 0,
+				childY: 1,
+				parentX: 2,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toMatch(new RegExp(`^M ${cx(0)} ${cy(1)}`));
 		});
 
 		it("contains V, C, and H segments", () => {
-			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toContain("V");
-			expect(result[0].d).toContain("C");
-			expect(result[0].d).toContain("H");
+			const connection = makeConnection({
+				childX: 0,
+				childY: 1,
+				parentX: 2,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toContain("V");
+			expect(result[0].svgPath).toContain("C");
+			expect(result[0].svgPath).toContain("H");
 		});
 
 		it("vertical segment stops R above parent row center", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toContain(`V ${cy(5) - R}`);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toContain(`V ${cy(5) - CORNER}`);
 		});
 
 		it("curve corner is at cy(parentY) in child column", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			const hStart = cx(0) + R;
-			expect(result[0].d).toContain(`${hStart} ${cy(5)}`);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			const hStart = cx(0) + CORNER;
+			expect(result[0].svgPath).toContain(`${hStart} ${cy(5)}`);
 		});
 
 		it("horizontal ends at parent cx", () => {
-			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toContain(`H ${cx(2)}`);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 1,
+				parentX: 2,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toContain(`H ${cx(2)}`);
 		});
 
 		it("horizontal ends at hollow parent dot edge - dash gap", () => {
-			const conn = makeConn({ childX: 0, childY: 1, parentX: 2, parentY: 5 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 1,
+				parentX: 2,
+				parentY: 5,
+			});
 			const nodes = [
 				makeNode({
 					x: 2,
@@ -201,24 +251,39 @@ describe(buildOverlayPaths, () => {
 					mark: "merge",
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toContain(`H ${cx(2) - DOT_R - DASH_GAP}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toContain(`H ${cx(2) - DOT_R - DASH_GAP}`);
 		});
 
 		it("left-going: starts at cx(childX), cy(childY)", () => {
-			const conn = makeConn({ childX: 2, childY: 1, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toMatch(new RegExp(`^M ${cx(2)} ${cy(1)}`));
+			const connection = makeConnection({
+				childX: 2,
+				childY: 1,
+				parentX: 0,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toMatch(new RegExp(`^M ${cx(2)} ${cy(1)}`));
 		});
 
 		it("left-going: horizontal ends at parent cx", () => {
-			const conn = makeConn({ childX: 2, childY: 1, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
-			expect(result[0].d).toContain(`H ${cx(0)}`);
+			const connection = makeConnection({
+				childX: 2,
+				childY: 1,
+				parentX: 0,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+			expect(result[0].svgPath).toContain(`H ${cx(0)}`);
 		});
 
 		it("hollow child tip: vertical starts at dot edge + dash gap", () => {
-			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
+			const connection = makeConnection({
+				childX: 1,
+				childY: 0,
+				parentX: 0,
+				parentY: 3,
+			});
 			const nodes = [
 				makeNode({
 					x: 1,
@@ -227,100 +292,130 @@ describe(buildOverlayPaths, () => {
 					mark: "stash",
 				}),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toMatch(
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toMatch(
 				new RegExp(`^M ${cx(1)} ${cy(0) + DOT_R + DASH_GAP}`),
 			);
 		});
 
 		it("multiple cross-column connections produce separate paths", () => {
-			const conns = [
-				makeConn({ childX: 0, childY: 0, parentX: 1, parentY: 3 }),
-				makeConn({ childX: 0, childY: 0, parentX: 2, parentY: 5 }),
+			const connections = [
+				makeConnection({ childX: 0, childY: 0, parentX: 1, parentY: 3 }),
+				makeConnection({ childX: 0, childY: 0, parentX: 2, parentY: 5 }),
 			];
-			const result = buildOverlayPaths(makeGraphData(conns), ROW);
+			const result = buildOverlayPaths(makeGraphData(connections), ROW);
 			expect(result).toHaveLength(2);
 		});
 
 		it("carries colorIndex through", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 1,
 				parentX: 2,
 				parentY: 5,
 				colorIndex: 5,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].colorIndex).toBe(5);
 		});
 
 		it("carries dashed flag through", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 1,
 				parentX: 2,
 				parentY: 5,
 				dashed: true,
 			});
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].dashed).toBe(true);
 		});
 	});
 
 	describe("merge cross-column paths (horizontal + curve + vertical)", () => {
 		it("starts at cx(childX), cy(childY)", () => {
-			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
+			const connection = makeConnection({
+				childX: 1,
+				childY: 0,
+				parentX: 0,
+				parentY: 3,
+			});
 			const nodes = [makeNode({ x: 1, y: 0, mark: "merge" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toMatch(new RegExp(`^M ${cx(1)} ${cy(0)}`));
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toMatch(new RegExp(`^M ${cx(1)} ${cy(0)}`));
 		});
 
 		it("horizontal segment stops R before parent column", () => {
-			const conn = makeConn({ childX: 1, childY: 0, parentX: 0, parentY: 3 });
+			const connection = makeConnection({
+				childX: 1,
+				childY: 0,
+				parentX: 0,
+				parentY: 3,
+			});
 			const nodes = [makeNode({ x: 1, y: 0, mark: "merge" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toContain(`H ${cx(0) + R}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toContain(`H ${cx(0) + CORNER}`);
 		});
 
 		it("curve corner at parent column, cy(childY) + R", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
 			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			const cornerY = cy(2) + R;
-			expect(result[0].d).toContain(`${cx(1)} ${cornerY}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			const cornerY = cy(2) + CORNER;
+			expect(result[0].svgPath).toContain(`${cx(1)} ${cornerY}`);
 		});
 
 		it("vertical tail ends at parent cy", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
 			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toContain(`V ${cy(5)}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toContain(`V ${cy(5)}`);
 		});
 
 		it("vertical tail ends at hollow parent dot edge - dash gap", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
 			const nodes = [
 				makeNode({ x: 0, y: 2, mark: "merge" }),
 				makeNode({ x: 1, y: 5, isBranchTip: true, mark: "merge" }),
 			];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toContain(`V ${cy(5) - DOT_R - DASH_GAP}`);
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toContain(`V ${cy(5) - DOT_R - DASH_GAP}`);
 		});
 
 		it("contains H, C, and V segments", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 1, parentY: 5 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 1,
+				parentY: 5,
+			});
 			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
-			const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
-			expect(result[0].d).toContain("H");
-			expect(result[0].d).toContain("C");
-			expect(result[0].d).toContain("V");
+			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+			expect(result[0].svgPath).toContain("H");
+			expect(result[0].svgPath).toContain("C");
+			expect(result[0].svgPath).toContain("V");
 		});
 	});
 
 	describe("upward connections (parent above child)", () => {
 		describe("same column", () => {
 			it("runs from the child's top edge to the parent's bottom edge", () => {
-				const conn = makeConn({
+				const connection = makeConnection({
 					childX: 0,
 					childY: 2,
 					parentX: 0,
@@ -342,15 +437,18 @@ describe(buildOverlayPaths, () => {
 					}),
 				];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				expect(result[0].d).toBe(
+				expect(result[0].svgPath).toBe(
 					`M ${cx(0)} ${cy(2) - DOT_R - DASH_GAP} V ${cy(0) + DOT_R + DASH_GAP}`,
 				);
 			});
 
 			it("runs to the parent centre when the parent is filled", () => {
-				const conn = makeConn({
+				const connection = makeConnection({
 					childX: 0,
 					childY: 2,
 					parentX: 0,
@@ -367,16 +465,19 @@ describe(buildOverlayPaths, () => {
 					makeNode({ x: 0, y: 0 }),
 				];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				expect(result[0].d).toBe(
+				expect(result[0].svgPath).toBe(
 					`M ${cx(0)} ${cy(2) - DOT_R - DASH_GAP} V ${cy(0)}`,
 				);
 			});
 		});
 
 		describe("fork", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 1,
 				childY: 3,
 				parentX: 0,
@@ -394,25 +495,36 @@ describe(buildOverlayPaths, () => {
 			];
 
 			it("rises from the child's top edge and turns at the parent row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				const cp1y = cy(0) + (1 - KAPPA) * R;
-				const cp2x = cx(1) - KAPPA * R;
-				expect(result[0].d).toBe(
-					`M ${cx(1)} ${cy(3) - DOT_R - DASH_GAP} V ${cy(0) + R} ` +
-						`C ${cx(1)} ${cp1y} ${cp2x} ${cy(0)} ${cx(1) - R} ${cy(0)} H ${cx(0)}`,
+				const cp1y = cy(0) + (1 - KAPPA) * CORNER;
+				const cp2x = cx(1) - KAPPA * CORNER;
+				expect(result[0].svgPath).toBe(
+					`M ${cx(1)} ${cy(3) - DOT_R - DASH_GAP} V ${cy(0) + CORNER} ` +
+						`C ${cx(1)} ${cp1y} ${cp2x} ${cy(0)} ${cx(1) - CORNER} ${cy(0)} H ${cx(0)}`,
 				);
 			});
 
 			it("never rises above the parent row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				expect(Math.min(...pathYs(result[0].d))).toBe(cy(0));
+				expect(Math.min(...pathYs(result[0].svgPath))).toBe(cy(0));
 			});
 		});
 
 		describe("merge", () => {
-			const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 0 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 3,
+				parentX: 1,
+				parentY: 0,
+			});
 			const nodes = [
 				makeNode({ x: 0, y: 3, mark: "merge" }),
 				makeNode({
@@ -424,64 +536,98 @@ describe(buildOverlayPaths, () => {
 			];
 
 			it("turns its corner above the child row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				const cp1x = cx(1) - (1 - KAPPA) * R;
-				const cp2y = cy(3) - KAPPA * R;
-				expect(result[0].d).toBe(
-					`M ${cx(0)} ${cy(3)} H ${cx(1) - R} ` +
-						`C ${cp1x} ${cy(3)} ${cx(1)} ${cp2y} ${cx(1)} ${cy(3) - R} ` +
+				const cp1x = cx(1) - (1 - KAPPA) * CORNER;
+				const cp2y = cy(3) - KAPPA * CORNER;
+				expect(result[0].svgPath).toBe(
+					`M ${cx(0)} ${cy(3)} H ${cx(1) - CORNER} ` +
+						`C ${cp1x} ${cy(3)} ${cx(1)} ${cp2y} ${cx(1)} ${cy(3) - CORNER} ` +
 						`V ${cy(0) + DOT_R + DASH_GAP}`,
 				);
 			});
 
 			it("never drops below the child row", () => {
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
-				expect(Math.max(...pathYs(result[0].d))).toBe(cy(3));
+				expect(Math.max(...pathYs(result[0].svgPath))).toBe(cy(3));
 			});
 		});
 	});
 
 	describe("minRow/maxRow metadata", () => {
 		it("same-column: minRow=childY, maxRow=parentY", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 0, parentY: 5 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 0,
+				parentY: 5,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].minRow).toBe(2);
 			expect(result[0].maxRow).toBe(5);
 		});
 
 		it("cross-column: minRow=childY, maxRow=parentY", () => {
-			const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 7 });
-			const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+			const connection = makeConnection({
+				childX: 0,
+				childY: 3,
+				parentX: 1,
+				parentY: 7,
+			});
+			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 			expect(result[0].minRow).toBe(3);
 			expect(result[0].maxRow).toBe(7);
 		});
 
 		describe("when the parent sits above the child", () => {
 			it("same-column: minRow=parentY, maxRow=childY", () => {
-				const conn = makeConn({ childX: 0, childY: 3, parentX: 0, parentY: 0 });
+				const connection = makeConnection({
+					childX: 0,
+					childY: 3,
+					parentX: 0,
+					parentY: 0,
+				});
 
-				const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+				const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
 			});
 
 			it("fork: minRow=parentY, maxRow=childY", () => {
-				const conn = makeConn({ childX: 1, childY: 3, parentX: 0, parentY: 0 });
+				const connection = makeConnection({
+					childX: 1,
+					childY: 3,
+					parentX: 0,
+					parentY: 0,
+				});
 
-				const result = buildOverlayPaths(makeGraphData([conn]), ROW);
+				const result = buildOverlayPaths(makeGraphData([connection]), ROW);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
 			});
 
 			it("merge: minRow=parentY, maxRow=childY", () => {
-				const conn = makeConn({ childX: 0, childY: 3, parentX: 1, parentY: 0 });
+				const connection = makeConnection({
+					childX: 0,
+					childY: 3,
+					parentX: 1,
+					parentY: 0,
+				});
 				const nodes = [makeNode({ x: 0, y: 3, mark: "merge" })];
 
-				const result = buildOverlayPaths(makeGraphData([conn], nodes), ROW);
+				const result = buildOverlayPaths(
+					makeGraphData([connection], nodes),
+					ROW,
+				);
 
 				expect(result[0].minRow).toBe(0);
 				expect(result[0].maxRow).toBe(3);
@@ -498,7 +644,7 @@ describe(buildOverlayPaths, () => {
 		});
 
 		it("ends the rail from above at the square's top edge", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 0,
 				childY: 0,
 				parentX: 0,
@@ -506,25 +652,36 @@ describe(buildOverlayPaths, () => {
 				dashed: true,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
+			const result = buildOverlayPaths(
+				makeGraphData([connection], [stash]),
+				ROW,
+			);
 
-			expect(result[0].d).toBe(
+			expect(result[0].svgPath).toBe(
 				`M ${cx(0)} ${cy(0)} V ${cy(2) - DOT_R - DASH_GAP}`,
 			);
 		});
 
 		it("starts the rail below at the square's bottom edge", () => {
-			const conn = makeConn({ childX: 0, childY: 2, parentX: 0, parentY: 4 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 2,
+				parentX: 0,
+				parentY: 4,
+			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
+			const result = buildOverlayPaths(
+				makeGraphData([connection], [stash]),
+				ROW,
+			);
 
-			expect(result[0].d).toBe(
+			expect(result[0].svgPath).toBe(
 				`M ${cx(0)} ${cy(2) + DOT_R + DASH_GAP} V ${cy(4)}`,
 			);
 		});
 
 		it("ends a fork from another column at the square's side", () => {
-			const conn = makeConn({
+			const connection = makeConnection({
 				childX: 1,
 				childY: 0,
 				parentX: 0,
@@ -532,15 +689,25 @@ describe(buildOverlayPaths, () => {
 				dashed: true,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [stash]), ROW);
+			const result = buildOverlayPaths(
+				makeGraphData([connection], [stash]),
+				ROW,
+			);
 
-			expect(result[0].d).toMatch(new RegExp(`H ${cx(0) + DOT_R + DASH_GAP}$`));
+			expect(result[0].svgPath).toMatch(
+				new RegExp(`H ${cx(0) + DOT_R + DASH_GAP}$`),
+			);
 		});
 	});
 
 	describe("when a merge is not a branch tip", () => {
 		it("runs the rail from above to its centre", () => {
-			const conn = makeConn({ childX: 0, childY: 0, parentX: 0, parentY: 2 });
+			const connection = makeConnection({
+				childX: 0,
+				childY: 0,
+				parentX: 0,
+				parentY: 2,
+			});
 			const merge = makeNode({
 				x: 0,
 				y: 2,
@@ -548,9 +715,12 @@ describe(buildOverlayPaths, () => {
 				isBranchTip: false,
 			});
 
-			const result = buildOverlayPaths(makeGraphData([conn], [merge]), ROW);
+			const result = buildOverlayPaths(
+				makeGraphData([connection], [merge]),
+				ROW,
+			);
 
-			expect(result[0].d).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
+			expect(result[0].svgPath).toBe(`M ${cx(0)} ${cy(0)} V ${cy(2)}`);
 		});
 	});
 });
@@ -575,9 +745,9 @@ describe(wipMarkerPath, () => {
 	it("dashes the ring clockwise from its rightmost point, 3px on and 3px off", () => {
 		const radius = 9 / Math.PI;
 
-		const d = wipMarkerPath(8, 14, radius);
+		const path = wipMarkerPath(8, 14, radius);
 
-		expect(dashSpans(d, 8, 14, radius)).toEqual([
+		expect(dashSpans(path, 8, 14, radius)).toEqual([
 			[0, 3],
 			[6, 9],
 			[12, 15],

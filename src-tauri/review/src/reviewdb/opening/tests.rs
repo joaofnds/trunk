@@ -13,7 +13,7 @@ fn opens_migrates_and_reopens() {
     let reopened = open(dir.path()).unwrap();
 
     assert_eq!(
-        schema::user_version(&reopened.conn.lock().unwrap()).unwrap(),
+        schema::user_version(&reopened.connection.lock().unwrap()).unwrap(),
         schema::CURRENT_VERSION,
         "an empty data dir must migrate to the current schema version",
     );
@@ -29,15 +29,16 @@ fn a_newer_user_version_is_refused_untouched() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join(DB_FILE);
     {
-        let conn = Connection::open(&path).unwrap();
-        conn.pragma_update(None, "user_version", schema::CURRENT_VERSION + 1)
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .pragma_update(None, "user_version", schema::CURRENT_VERSION + 1)
             .unwrap();
     }
     let before = std::fs::read(&path).unwrap();
 
-    let err = open(dir.path()).expect_err("a newer store must be refused");
+    let error = open(dir.path()).expect_err("a newer store must be refused");
 
-    assert_eq!(err.code, Code::StoreNewer);
+    assert_eq!(error.code, Code::StoreNewer);
     assert_eq!(
         before,
         std::fs::read(&path).unwrap(),
@@ -141,12 +142,13 @@ mod checking_that_a_store_is_readable {
     fn refuses_an_unversioned_partial_schema() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join(DB_FILE);
-        let conn = Connection::open(&path).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE store_meta (revision INTEGER); INSERT INTO store_meta VALUES (0);",
-        )
-        .unwrap();
-        drop(conn);
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE store_meta (revision INTEGER); INSERT INTO store_meta VALUES (0);",
+            )
+            .unwrap();
+        drop(connection);
         let before = std::fs::read(&path).unwrap();
 
         let error = verify_readable(dir.path()).unwrap_err();
@@ -200,10 +202,11 @@ mod checking_that_a_store_is_readable {
     fn refuses_a_newer_store_without_mutating_it() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join(DB_FILE);
-        let conn = Connection::open(&path).unwrap();
-        conn.pragma_update(None, "user_version", schema::CURRENT_VERSION + 1)
+        let connection = Connection::open(&path).unwrap();
+        connection
+            .pragma_update(None, "user_version", schema::CURRENT_VERSION + 1)
             .unwrap();
-        drop(conn);
+        drop(connection);
         let before = std::fs::read(&path).unwrap();
 
         let error = verify_readable(dir.path()).unwrap_err();
@@ -225,9 +228,9 @@ mod checking_that_a_store_is_readable {
     fn does_not_migrate_an_old_store() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join(DB_FILE);
-        let conn = Connection::open(&path).unwrap();
-        conn.pragma_update(None, "user_version", 1).unwrap();
-        drop(conn);
+        let connection = Connection::open(&path).unwrap();
+        connection.pragma_update(None, "user_version", 1).unwrap();
+        drop(connection);
         let before = std::fs::read(&path).unwrap();
 
         assert!(verify_readable(dir.path()).is_err());

@@ -5,25 +5,25 @@ use trunk_lib::file_diff::DiffLine;
 use crate::common::context::TestContext;
 
 pub(crate) fn uncommitted_edit(file: &str, before: &str, after: &str) -> TestContext {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file(file, before)
         .with_commit("Initial commit")
         .build();
-    ctx.write(file, after);
+    context.write(file, after);
 
-    ctx
+    context
 }
 
 /// Git stores the file with LF and checks it out with CRLF, and `after` is written so.
 pub(crate) fn uncommitted_crlf_edit(file: &str, before: &str, after: &str) -> TestContext {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file(".gitattributes", "* text eol=crlf\n")
         .with_file(file, before)
         .with_commit("Initial commit")
         .build();
-    ctx.write(file, after.replace('\n', "\r\n"));
+    context.write(file, after.replace('\n', "\r\n"));
 
-    ctx
+    context
 }
 
 pub(crate) fn committed_edit(file: &str, before: &str, after: &str) -> TestContext {
@@ -36,21 +36,22 @@ pub(crate) fn committed_edit(file: &str, before: &str, after: &str) -> TestConte
 }
 
 pub(crate) fn lines_of_edit(file: &str, before: &str, after: &str) -> Vec<DiffLine> {
-    let ctx = uncommitted_edit(file, before, after);
+    let context = uncommitted_edit(file, before, after);
 
-    let mut diff = ctx.diff_unstaged(file).unwrap();
+    let mut diff = context.diff_unstaged(file).unwrap();
 
     diff.hunks.remove(0).lines
 }
 
 pub(crate) fn hidden_whitespace_changes(before: &str, after: &str) -> usize {
-    let ctx = uncommitted_edit("a.txt", before, after);
+    let context = uncommitted_edit("a.txt", before, after);
     let ignoring = DiffRequestOptions {
         ignore_whitespace: true,
         ..Default::default()
     };
 
-    ctx.diff_unstaged_with_options("a.txt", &ignoring)
+    context
+        .diff_unstaged_with_options("a.txt", &ignoring)
         .unwrap()
         .hidden_whitespace_changes
 }

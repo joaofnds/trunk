@@ -21,7 +21,7 @@ pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
     // repository's reviews looks to the user like losing them.
     match open_in(data_dir) {
         Ok(store) => Ok(store),
-        Err(e) if e.code == Code::StoreCorrupt => {
+        Err(error) if error.code == Code::StoreCorrupt => {
             quarantine_db(&data_dir.join(DB_FILE))?;
             open_in(data_dir)
         }
@@ -33,18 +33,20 @@ pub fn open(data_dir: &Path) -> Result<Store, TrunkError> {
 /// Returns `store_newer` for an unsupported schema, or the SQLite error when
 /// the existing database or its revision record cannot be read.
 pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
-    let mut conn = Connection::open_with_flags(
+    let mut connection = Connection::open_with_flags(
         data_dir.join(DB_FILE),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(sqlite_error)?;
-    conn.busy_timeout(BUSY_TIMEOUT).map_err(sqlite_error)?;
-    let tx = conn
+    connection
+        .busy_timeout(BUSY_TIMEOUT)
+        .map_err(sqlite_error)?;
+    let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Deferred)
         .map_err(sqlite_error)?;
-    schema::version_guard(&tx)?;
-    if schema::user_version(&tx)? == 0 {
-        let empty: bool = tx.one(
+    schema::version_guard(&transaction)?;
+    if schema::user_version(&transaction)? == 0 {
+        let empty: bool = transaction.one(
             "SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*')",
             [],
             |row| row.get(0),
@@ -56,34 +58,39 @@ pub fn verify_readable(data_dir: &Path) -> Result<(), TrunkError> {
             ));
         }
     } else {
-        revision(&tx)?;
+        revision(&transaction)?;
     }
 
-    tx.commit().map_err(sqlite_error)
+    transaction.commit().map_err(sqlite_error)
 }
 
 fn open_in(data_dir: &Path) -> Result<Store, TrunkError> {
-    let conn = Connection::open(data_dir.join(DB_FILE)).map_err(sqlite_error)?;
-    conn.busy_timeout(BUSY_TIMEOUT).map_err(sqlite_error)?;
+    let connection = Connection::open(data_dir.join(DB_FILE)).map_err(sqlite_error)?;
+    connection
+        .busy_timeout(BUSY_TIMEOUT)
+        .map_err(sqlite_error)?;
 
     // Before any pragma that writes the file: `journal_mode = WAL` rewrites the
     // header, so a store this build must refuse would be modified on the way to
     // refusing it.
-    schema::version_guard(&conn)?;
+    schema::version_guard(&connection)?;
 
-    conn.pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
+    connection
+        .pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
         .map_err(sqlite_error)?;
-    conn.pragma_update(None, "synchronous", "NORMAL")
+    connection
+        .pragma_update(None, "synchronous", "NORMAL")
         .map_err(sqlite_error)?;
     // SQLite defaults foreign keys OFF, per connection. `active_review`'s cascade
     // is what makes review deletion leave no dangling pointer.
-    conn.pragma_update(None, "foreign_keys", "ON")
+    connection
+        .pragma_update(None, "foreign_keys", "ON")
         .map_err(sqlite_error)?;
 
-    schema::migrate(&conn)?;
+    schema::migrate(&connection)?;
 
     Ok(Store {
-        conn: Mutex::new(conn),
+        connection: Mutex::new(connection),
         data_dir: data_dir.to_path_buf(),
     })
 }
@@ -92,10 +99,10 @@ fn open_in(data_dir: &Path) -> Result<Store, TrunkError> {
 /// corrupt store again.
 fn quarantine_db(path: &Path) -> Result<(), TrunkError> {
     let mut suffix = String::from("corrupt");
-    let mut n = 2;
+    let mut attempt = 2;
     while path.with_extension(format!("db.{suffix}")).exists() {
-        suffix = format!("corrupt-{n}");
-        n += 1;
+        suffix = format!("corrupt-{attempt}");
+        attempt += 1;
     }
 
     for sidecar in ["", "-wal", "-shm"] {

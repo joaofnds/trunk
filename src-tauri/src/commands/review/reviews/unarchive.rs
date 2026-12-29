@@ -16,7 +16,7 @@ pub(crate) async fn unarchive_review<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| reviews::unarchive(tx, repo, &review_id, now_secs()))
+            store.write(|transaction| reviews::unarchive(transaction, repo, &review_id, now_secs()))
         })
         .await
 }

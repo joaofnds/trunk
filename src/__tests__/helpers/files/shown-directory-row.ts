@@ -10,11 +10,11 @@ export function directoryOf(count: number, name = "src"): DirectoryNode {
 		type: "directory",
 		name,
 		path: pathKey(name),
-		children: Array.from({ length: count }, (_, i) => ({
+		children: Array.from({ length: count }, (_, index) => ({
 			type: "file",
-			name: `file${i}.ts`,
-			path: pathKey(`${name}/file${i}.ts`),
-			file: makeFile(`${name}/file${i}.ts`),
+			name: `file${index}.ts`,
+			path: pathKey(`${name}/file${index}.ts`),
+			file: makeFile(`${name}/file${index}.ts`),
 		})),
 		compressedParents: [],
 		positions: [],

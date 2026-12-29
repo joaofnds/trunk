@@ -46,9 +46,11 @@ beforeEach(() => {
 
 describe(ReviewComments, () => {
 	describe("a burst of picks", () => {
-		const archives = Array.from({ length: 8 }, (_, i) => ({
-			review: { ...other, id: aReviewId(`archive-${i}`) },
-			threads: [new ThreadBuilder({ id: aThreadId(`thread-${i}`) }).build()],
+		const archives = Array.from({ length: 8 }, (_, index) => ({
+			review: { ...other, id: aReviewId(`archive-${index}`) },
+			threads: [
+				new ThreadBuilder({ id: aThreadId(`thread-${index}`) }).build(),
+			],
 			commits: [],
 		}));
 

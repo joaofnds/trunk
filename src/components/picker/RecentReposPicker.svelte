@@ -66,15 +66,15 @@ function toggleHidden() {
 	hiddenFolders.choose(!showHidden);
 }
 
-function handleKeydown(e: KeyboardEvent) {
+function handleKeydown(event: KeyboardEvent) {
 	const { action, preventDefault } = pickerKeyAction({
-		key: e.key,
+		key: event.key,
 		queryEmpty: picker.search.text.length === 0,
-		command: shortcutModifier(e),
-		shift: e.shiftKey,
+		command: shortcutModifier(event),
+		shift: event.shiftKey,
 		completes: picker.completes,
 	});
-	if (preventDefault) e.preventDefault();
+	if (preventDefault) event.preventDefault();
 
 	picker.act(action);
 }

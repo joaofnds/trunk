@@ -28,9 +28,9 @@ pub(super) struct ThreadSnap {
 }
 
 pub(super) fn read(store: &Store, canonical: &Path) -> Result<Snapshot, TrunkError> {
-    store.read(|conn| {
+    store.read(|connection| {
         let mut snapshot = Snapshot::new();
-        for review in reviews::list(conn, canonical)? {
+        for review in reviews::list(connection, canonical)? {
             if review.sent_thread_count == 0 {
                 continue;
             }
@@ -38,7 +38,7 @@ pub(super) fn read(store: &Store, canonical: &Path) -> Result<Snapshot, TrunkErr
             let threads = if review.archived {
                 Vec::new()
             } else {
-                threads::list_with_replies(conn, &review.id, Channel::Agent)?
+                threads::list_with_replies(connection, &review.id, Channel::Agent)?
             };
             snapshot.insert(review.id.clone(), ReviewSnap::new(review, threads));
         }

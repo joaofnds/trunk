@@ -124,10 +124,12 @@ impl<'a> Utf16Offsets<'a> {
 
     fn at(&mut self, byte: u32) -> u32 {
         while self.byte < byte {
-            let Some(c) = self.chars.next() else { break };
+            let Some(character) = self.chars.next() else {
+                break;
+            };
 
-            self.byte += u32::from(u8::try_from(c.len_utf8()).unwrap_or(4));
-            self.utf16 += u32::from(u8::try_from(c.len_utf16()).unwrap_or(2));
+            self.byte += u32::from(u8::try_from(character.len_utf8()).unwrap_or(4));
+            self.utf16 += u32::from(u8::try_from(character.len_utf16()).unwrap_or(2));
         }
 
         self.utf16

@@ -195,9 +195,9 @@ describe(reviewSections, () => {
 		});
 
 		expect(
-			sections.map((s) => [
-				s.branch,
-				s.groups.map((g) => [g.kind, g.commit?.short_oid]),
+			sections.map((section) => [
+				section.branch,
+				section.groups.map((g) => [g.kind, g.commit?.short_oid]),
 			]),
 		).toEqual([[null, [["commit", "zzzzzzz"]]]]);
 	});

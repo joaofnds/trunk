@@ -27,11 +27,15 @@ pub struct Member {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn seed(conn: &Connection, review_id: &ReviewId, members: &[Member]) -> Result<(), TrunkError> {
-    let mut next = next_position(conn, review_id)?;
+pub fn seed(
+    connection: &Connection,
+    review_id: &ReviewId,
+    members: &[Member],
+) -> Result<(), TrunkError> {
+    let mut next = next_position(connection, review_id)?;
 
     for member in members {
-        let inserted = conn.run(
+        let inserted = connection.run(
             "INSERT OR IGNORE INTO review_commits (review_id, oid, position, subject)
                  VALUES (?1, ?2, ?3, ?4)",
             rusqlite::params![review_id, StoredCommit(member.oid), next, member.subject],
@@ -47,8 +51,12 @@ pub fn seed(conn: &Connection, review_id: &ReviewId, members: &[Member]) -> Resu
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn remove(conn: &Connection, review_id: &ReviewId, oid: CommitId) -> Result<(), TrunkError> {
-    conn.run(
+pub fn remove(
+    connection: &Connection,
+    review_id: &ReviewId,
+    oid: CommitId,
+) -> Result<(), TrunkError> {
+    connection.run(
         "DELETE FROM review_commits WHERE review_id = ?1 AND oid = ?2",
         rusqlite::params![review_id, StoredCommit(oid)],
     )?;
@@ -59,8 +67,8 @@ pub fn remove(conn: &Connection, review_id: &ReviewId, oid: CommitId) -> Result<
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<Member>, TrunkError> {
-    conn.all(
+pub fn list(connection: &Connection, review_id: &ReviewId) -> Result<Vec<Member>, TrunkError> {
+    connection.all(
         "SELECT oid, subject FROM review_commits WHERE review_id = ?1 ORDER BY position",
         [review_id],
         |row| {
@@ -76,10 +84,10 @@ pub fn list(conn: &Connection, review_id: &ReviewId) -> Result<Vec<Member>, Trun
 ///
 /// Returns the `SQLite` error when the query fails.
 pub(crate) fn threaded(
-    conn: &Connection,
+    connection: &Connection,
     review_id: &ReviewId,
 ) -> Result<Vec<CommitId>, TrunkError> {
-    conn.all(
+    connection.all(
         "SELECT commit_oid FROM threads
              WHERE review_id = ?1 AND commit_oid IS NOT NULL
              GROUP BY commit_oid
@@ -89,8 +97,8 @@ pub(crate) fn threaded(
     )
 }
 
-fn next_position(conn: &Connection, review_id: &ReviewId) -> Result<i64, TrunkError> {
-    conn.one(
+fn next_position(connection: &Connection, review_id: &ReviewId) -> Result<i64, TrunkError> {
+    connection.one(
         "SELECT COALESCE(MAX(position), -1) + 1 FROM review_commits WHERE review_id = ?1",
         [review_id],
         |row| row.get(0),
@@ -103,8 +111,11 @@ pub(crate) struct Rewrite {
     pub subject: String,
 }
 
-pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitId>, TrunkError> {
-    conn.all(
+pub(crate) fn in_repo(
+    connection: &Connection,
+    repo_path: &Path,
+) -> Result<Vec<CommitId>, TrunkError> {
+    connection.all(
         "SELECT DISTINCT oid FROM review_commits
              WHERE review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",
         [repo_key(repo_path)],
@@ -115,19 +126,19 @@ pub(crate) fn in_repo(conn: &Connection, repo_path: &Path) -> Result<Vec<CommitI
 /// A set that already holds the copy drops the original rather than listing the commit
 /// twice.
 pub(crate) fn replace_in_repo(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     rewrite: &Rewrite,
 ) -> Result<usize, TrunkError> {
     let repo = repo_key(repo_path);
-    let dropped = conn.run(
+    let dropped = connection.run(
         "DELETE FROM review_commits
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND review_id IN (SELECT review_id FROM review_commits WHERE oid = ?3)",
         rusqlite::params![repo, StoredCommit(rewrite.from), StoredCommit(rewrite.to)],
     )?;
-    let replaced = conn.run(
+    let replaced = connection.run(
         "UPDATE review_commits SET oid = ?3, subject = ?4
              WHERE oid = ?2
                AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)",

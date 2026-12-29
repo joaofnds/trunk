@@ -15,7 +15,7 @@ pub fn delete_review(
     id: &ReviewId,
     now: i64,
 ) -> Result<(), TrunkError> {
-    store.write(|conn| reviews::delete(conn, repo_path, id))?;
+    store.write(|connection| reviews::delete(connection, repo_path, id))?;
     snapshot_pins::sweep_or_report(store, repo_path, now);
 
     Ok(())

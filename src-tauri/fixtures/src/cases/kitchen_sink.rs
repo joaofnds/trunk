@@ -16,11 +16,11 @@ struct Sink {
 }
 
 impl Sink {
-    fn commit(&mut self, file: &str, content: &str, msg: &str) {
+    fn commit(&mut self, file: &str, content: &str, message: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);
         let when = self.now();
-        self.repo.commit(when, msg);
+        self.repo.commit(when, message);
         self.day += 1;
     }
 
@@ -28,27 +28,27 @@ impl Sink {
         FIXTURE.on_day(self.day)
     }
 
-    fn merge(&mut self, branch: &str, msg: &str) {
+    fn merge(&mut self, branch: &str, message: &str) {
         let when = self.now();
-        self.repo.merge(when, msg, &[branch]);
+        self.repo.merge(when, message, &[branch]);
         self.day += 1;
     }
 
-    fn stash(&mut self, msg: &str) {
+    fn stash(&mut self, message: &str) {
         let when = self.now();
-        self.repo.stash(when, msg);
+        self.repo.stash(when, message);
         self.day += 1;
     }
 
-    fn stash_with_untracked(&mut self, msg: &str) {
+    fn stash_with_untracked(&mut self, message: &str) {
         let when = self.now();
-        self.repo.stash_with_untracked(when, msg);
+        self.repo.stash_with_untracked(when, message);
         self.day += 1;
     }
 
-    fn tag_annotated(&mut self, name: &str, msg: &str) {
+    fn tag_annotated(&mut self, name: &str, message: &str) {
         let when = self.now();
-        self.repo.tag_annotated(name, when, msg);
+        self.repo.tag_annotated(name, when, message);
     }
 
     fn checkout_new(&mut self, name: &str) {
@@ -60,300 +60,300 @@ impl Sink {
 fn build(out: &Path) {
     let mut repo = Repo::init(&out.join("kitchen-sink"), "main", FIXTURE);
     repo.config("commit.gpgsign", "false");
-    let mut s = Sink { repo, day: 0 };
+    let mut sink = Sink { repo, day: 0 };
 
-    first_commits(&mut s);
-    a_branch_merged_back(&mut s);
-    three_branches_at_once(&mut s);
-    a_branch_merged_while_main_moves(&mut s);
-    a_branch_off_a_branch(&mut s);
-    three_stashes(&mut s);
-    a_hotfix(&mut s);
-    an_orphan_root(&mut s);
-    branches_left_behind_main(&mut s);
-    a_release(&mut s);
-    a_long_chain(&mut s);
-    a_criss_cross_merge(&mut s);
-    a_fast_forward(&mut s);
-    main_merged_into_a_branch(&mut s);
-    a_dirty_worktree(&mut s);
+    first_commits(&mut sink);
+    a_branch_merged_back(&mut sink);
+    three_branches_at_once(&mut sink);
+    a_branch_merged_while_main_moves(&mut sink);
+    a_branch_off_a_branch(&mut sink);
+    three_stashes(&mut sink);
+    a_hotfix(&mut sink);
+    an_orphan_root(&mut sink);
+    branches_left_behind_main(&mut sink);
+    a_release(&mut sink);
+    a_long_chain(&mut sink);
+    a_criss_cross_merge(&mut sink);
+    a_fast_forward(&mut sink);
+    main_merged_into_a_branch(&mut sink);
+    a_dirty_worktree(&mut sink);
 }
 
-fn first_commits(s: &mut Sink) {
-    s.commit("README.md", "# Test repository", "Initial commit");
+fn first_commits(sink: &mut Sink) {
+    sink.commit("README.md", "# Test repository", "Initial commit");
 
-    s.commit(
+    sink.commit(
         "src/main.ts",
         "console.log('hello')",
         "feat: add main entry point",
     );
-    s.commit(
+    sink.commit(
         "src/utils.ts",
         "export function add(a: number, b: number) { return a + b }",
         "feat: add utils module",
     );
-    s.repo.tag("v0.1.0", "HEAD");
-    s.tag_annotated("v0.2.0", "Annotated tag for v0.2.0");
+    sink.repo.tag("v0.1.0", "HEAD");
+    sink.tag_annotated("v0.2.0", "Annotated tag for v0.2.0");
 }
 
-fn a_branch_merged_back(s: &mut Sink) {
-    s.checkout_new("feature/auth");
-    s.commit(
+fn a_branch_merged_back(sink: &mut Sink) {
+    sink.checkout_new("feature/auth");
+    sink.commit(
         "src/auth.ts",
         "export function login() {}",
         "feat: add auth module",
     );
-    s.commit(
+    sink.commit(
         "src/auth.ts",
         "export function login()\nexport function logout() {}",
         "feat: add logout",
     );
-    s.repo.checkout("main");
-    s.commit(
+    sink.repo.checkout("main");
+    sink.commit(
         "src/config.ts",
         "export const PORT = 3000",
         "feat: add config",
     );
-    s.merge("feature/auth", "Merge branch 'feature/auth' into main");
+    sink.merge("feature/auth", "Merge branch 'feature/auth' into main");
 }
 
-fn three_branches_at_once(s: &mut Sink) {
-    s.checkout_new("feature/api");
-    s.commit(
+fn three_branches_at_once(sink: &mut Sink) {
+    sink.checkout_new("feature/api");
+    sink.commit(
         "src/api.ts",
         "export function fetchUsers() {}",
         "feat: add API client",
     );
-    s.commit(
+    sink.commit(
         "src/api.ts",
         "export function fetchPosts() {}",
         "feat: add fetchPosts",
     );
-    s.repo.checkout("main");
-    s.checkout_new("feature/ui");
-    s.commit(
+    sink.repo.checkout("main");
+    sink.checkout_new("feature/ui");
+    sink.commit(
         "src/ui.ts",
         "export function render() {}",
         "feat: add UI renderer",
     );
-    s.commit(
+    sink.commit(
         "src/ui.ts",
         "export function hydrate() {}",
         "feat: add hydrate",
     );
-    s.repo.checkout("main");
-    s.checkout_new("feature/db");
-    s.commit(
+    sink.repo.checkout("main");
+    sink.checkout_new("feature/db");
+    sink.commit(
         "src/db.ts",
         "export function connect() {}",
         "feat: add database module",
     );
-    s.repo.checkout("main");
-    s.merge("feature/api", "Merge branch 'feature/api' into main");
-    s.merge("feature/ui", "Merge branch 'feature/ui' into main");
-    s.merge("feature/db", "Merge branch 'feature/db' into main");
-    s.repo.tag("v0.3.0", "HEAD");
+    sink.repo.checkout("main");
+    sink.merge("feature/api", "Merge branch 'feature/api' into main");
+    sink.merge("feature/ui", "Merge branch 'feature/ui' into main");
+    sink.merge("feature/db", "Merge branch 'feature/db' into main");
+    sink.repo.tag("v0.3.0", "HEAD");
 }
 
-fn a_branch_merged_while_main_moves(s: &mut Sink) {
-    s.checkout_new("develop");
-    s.commit(
+fn a_branch_merged_while_main_moves(sink: &mut Sink) {
+    sink.checkout_new("develop");
+    sink.commit(
         "src/logger.ts",
         "export function log(msg: string) { console.log(msg) }",
         "feat: add logger",
     );
-    s.commit(
+    sink.commit(
         "src/logger.ts",
         "export function log(msg: string) { console.log('[LOG]', msg) }",
         "refactor: prefix log messages",
     );
-    s.commit(
+    sink.commit(
         "src/errors.ts",
         "export class AppError extends Error {}",
         "feat: add custom error class",
     );
-    s.repo.checkout("main");
-    s.commit(
+    sink.repo.checkout("main");
+    sink.commit(
         "docs/README.md",
         "# Documentation",
         "docs: add documentation folder",
     );
-    s.commit("docs/api.md", "# API Docs", "docs: add API documentation");
-    s.merge("develop", "Merge branch 'develop' into main");
+    sink.commit("docs/api.md", "# API Docs", "docs: add API documentation");
+    sink.merge("develop", "Merge branch 'develop' into main");
 }
 
-fn a_branch_off_a_branch(s: &mut Sink) {
-    s.checkout_new("feature/notifications");
-    s.commit(
+fn a_branch_off_a_branch(sink: &mut Sink) {
+    sink.checkout_new("feature/notifications");
+    sink.commit(
         "src/notify.ts",
         "export function notify() {}",
         "feat: add notification system",
     );
-    s.checkout_new("feature/notifications-email");
-    s.commit(
+    sink.checkout_new("feature/notifications-email");
+    sink.commit(
         "src/email.ts",
         "export function sendEmail() {}",
         "feat: add email notifications",
     );
-    s.commit(
+    sink.commit(
         "src/email.ts",
         "export function formatEmail() {}",
         "feat: add email formatting",
     );
-    s.repo.checkout("feature/notifications");
-    s.commit(
+    sink.repo.checkout("feature/notifications");
+    sink.commit(
         "src/notify.ts",
         "export function subscribe() {}",
         "feat: add subscribe",
     );
-    s.merge(
+    sink.merge(
         "feature/notifications-email",
         "Merge email into notifications",
     );
-    s.repo.checkout("main");
-    s.merge(
+    sink.repo.checkout("main");
+    sink.merge(
         "feature/notifications",
         "Merge branch 'feature/notifications' into main",
     );
 }
 
-fn three_stashes(s: &mut Sink) {
-    s.repo.write("src/wip1.ts", "work in progress 1\n");
-    s.repo.add(&["src/wip1.ts"]);
-    s.stash("WIP: experimental feature");
-    s.repo.write("src/wip2.ts", "work in progress 2\n");
-    s.repo.add(&["src/wip2.ts"]);
-    s.stash("WIP: another experiment");
-    s.repo.write("src/wip3.ts", "unstaged changes\n");
-    append(&mut s.repo, "src/main.ts", "modified\n");
-    s.stash_with_untracked("WIP: mixed staged and untracked");
+fn three_stashes(sink: &mut Sink) {
+    sink.repo.write("src/wip1.ts", "work in progress 1\n");
+    sink.repo.add(&["src/wip1.ts"]);
+    sink.stash("WIP: experimental feature");
+    sink.repo.write("src/wip2.ts", "work in progress 2\n");
+    sink.repo.add(&["src/wip2.ts"]);
+    sink.stash("WIP: another experiment");
+    sink.repo.write("src/wip3.ts", "unstaged changes\n");
+    append(&mut sink.repo, "src/main.ts", "modified\n");
+    sink.stash_with_untracked("WIP: mixed staged and untracked");
 }
 
-fn a_hotfix(s: &mut Sink) {
-    s.checkout_new("hotfix/typo");
-    s.commit(
+fn a_hotfix(sink: &mut Sink) {
+    sink.checkout_new("hotfix/typo");
+    sink.commit(
         "docs/README.md",
         "# Documentation\nFixed typo",
         "fix: typo in docs",
     );
-    s.repo.checkout("main");
-    s.merge("hotfix/typo", "Merge branch 'hotfix/typo' into main");
+    sink.repo.checkout("main");
+    sink.merge("hotfix/typo", "Merge branch 'hotfix/typo' into main");
 }
 
-fn an_orphan_root(s: &mut Sink) {
-    s.repo.checkout_orphan("gh-pages");
-    s.commit(
+fn an_orphan_root(sink: &mut Sink) {
+    sink.repo.checkout_orphan("gh-pages");
+    sink.commit(
         "index.html",
         "<html><body>Hello</body></html>",
         "Initial GitHub Pages commit",
     );
-    s.commit("style.css", "body { margin: 0 }", "Add styles");
+    sink.commit("style.css", "body { margin: 0 }", "Add styles");
 
-    s.repo.checkout("main");
+    sink.repo.checkout("main");
 }
 
-fn branches_left_behind_main(s: &mut Sink) {
-    s.checkout_new("feature/search");
-    s.commit(
+fn branches_left_behind_main(sink: &mut Sink) {
+    sink.checkout_new("feature/search");
+    sink.commit(
         "src/search.ts",
         "export function search() {}",
         "feat: add search",
     );
-    s.commit(
+    sink.commit(
         "src/search.ts",
         "export function filter() {}",
         "feat: add filter",
     );
-    s.commit(
+    sink.commit(
         "src/search.ts",
         "export function sort() {}",
         "feat: add sort",
     );
-    s.repo.checkout("main");
-    s.checkout_new("feature/cache");
-    s.commit(
+    sink.repo.checkout("main");
+    sink.checkout_new("feature/cache");
+    sink.commit(
         "src/cache.ts",
         "export function cache() {}",
         "feat: add caching layer",
     );
-    s.repo.checkout("main");
-    s.checkout_new("bugfix/memory-leak");
-    s.commit("src/utils.ts", "// fixed leak", "fix: memory leak in utils");
+    sink.repo.checkout("main");
+    sink.checkout_new("bugfix/memory-leak");
+    sink.commit("src/utils.ts", "// fixed leak", "fix: memory leak in utils");
 
-    s.repo.checkout("main");
+    sink.repo.checkout("main");
 }
 
-fn a_release(s: &mut Sink) {
-    s.commit("CHANGELOG.md", "# Changelog", "docs: add changelog");
-    s.commit(
+fn a_release(sink: &mut Sink) {
+    sink.commit("CHANGELOG.md", "# Changelog", "docs: add changelog");
+    sink.commit(
         "package.json",
         "{\"name\":\"trunk-test\",\"version\":\"0.4.0\"}",
         "chore: bump version",
     );
-    s.repo.tag("v0.4.0", "HEAD");
+    sink.repo.tag("v0.4.0", "HEAD");
 }
 
-fn a_long_chain(s: &mut Sink) {
-    s.checkout_new("feature/refactor");
-    for i in 1..=8 {
-        s.commit(
-            &format!("src/refactor-{i}.ts"),
-            &format!("// refactor step {i}"),
-            &format!("refactor: step {i} of migration"),
+fn a_long_chain(sink: &mut Sink) {
+    sink.checkout_new("feature/refactor");
+    for step in 1..=8 {
+        sink.commit(
+            &format!("src/refactor-{step}.ts"),
+            &format!("// refactor step {step}"),
+            &format!("refactor: step {step} of migration"),
         );
     }
 
-    s.repo.checkout("main");
+    sink.repo.checkout("main");
 }
 
-fn a_criss_cross_merge(s: &mut Sink) {
-    s.checkout_new("branch-a");
-    s.commit("src/a1.ts", "// a1", "feat: branch-a commit 1");
-    s.repo.checkout("main");
-    s.checkout_new("branch-b");
-    s.commit("src/b1.ts", "// b1", "feat: branch-b commit 1");
-    s.merge("branch-a", "Merge branch-a into branch-b");
-    s.repo.checkout("branch-a");
-    s.commit("src/a2.ts", "// a2", "feat: branch-a commit 2");
-    s.merge("branch-b", "Merge branch-b into branch-a");
-    s.repo.checkout("main");
-    s.merge("branch-a", "Merge branch-a (criss-cross) into main");
+fn a_criss_cross_merge(sink: &mut Sink) {
+    sink.checkout_new("branch-a");
+    sink.commit("src/a1.ts", "// a1", "feat: branch-a commit 1");
+    sink.repo.checkout("main");
+    sink.checkout_new("branch-b");
+    sink.commit("src/b1.ts", "// b1", "feat: branch-b commit 1");
+    sink.merge("branch-a", "Merge branch-a into branch-b");
+    sink.repo.checkout("branch-a");
+    sink.commit("src/a2.ts", "// a2", "feat: branch-a commit 2");
+    sink.merge("branch-b", "Merge branch-b into branch-a");
+    sink.repo.checkout("main");
+    sink.merge("branch-a", "Merge branch-a (criss-cross) into main");
 
-    s.tag_annotated("v0.5.0-rc1", "Release candidate 1");
+    sink.tag_annotated("v0.5.0-rc1", "Release candidate 1");
 }
 
-fn a_fast_forward(s: &mut Sink) {
-    s.checkout_new("feature/quick-fix");
-    s.commit("src/fix.ts", "// quick fix", "fix: quick patch");
-    s.repo.checkout("main");
-    s.repo.merge_ff("feature/quick-fix");
+fn a_fast_forward(sink: &mut Sink) {
+    sink.checkout_new("feature/quick-fix");
+    sink.commit("src/fix.ts", "// quick fix", "fix: quick patch");
+    sink.repo.checkout("main");
+    sink.repo.merge_ff("feature/quick-fix");
 }
 
-fn main_merged_into_a_branch(s: &mut Sink) {
-    s.checkout_new("feature/long-lived");
-    s.commit("src/ll1.ts", "// ll1", "feat: long-lived work 1");
-    s.repo.checkout("main");
-    s.commit("src/hotpatch.ts", "// hotpatch", "fix: critical hotpatch");
-    s.repo.checkout("feature/long-lived");
-    s.merge("main", "Merge main into feature/long-lived (update)");
-    s.commit("src/ll2.ts", "// ll2", "feat: long-lived work 2");
+fn main_merged_into_a_branch(sink: &mut Sink) {
+    sink.checkout_new("feature/long-lived");
+    sink.commit("src/ll1.ts", "// ll1", "feat: long-lived work 1");
+    sink.repo.checkout("main");
+    sink.commit("src/hotpatch.ts", "// hotpatch", "fix: critical hotpatch");
+    sink.repo.checkout("feature/long-lived");
+    sink.merge("main", "Merge main into feature/long-lived (update)");
+    sink.commit("src/ll2.ts", "// ll2", "feat: long-lived work 2");
 
-    s.repo.checkout("main");
+    sink.repo.checkout("main");
 }
 
-fn a_dirty_worktree(s: &mut Sink) {
-    s.repo
+fn a_dirty_worktree(sink: &mut Sink) {
+    sink.repo
         .write("src/uncommitted.ts", "// uncommitted new file\n");
-    append(&mut s.repo, "CHANGELOG.md", "// modified\n");
-    s.repo.add(&["CHANGELOG.md"]);
+    append(&mut sink.repo, "CHANGELOG.md", "// modified\n");
+    sink.repo.add(&["CHANGELOG.md"]);
 
-    s.repo.write("SCENARIO.md", &format!("{SCENARIO}\n"));
+    sink.repo.write("SCENARIO.md", &format!("{SCENARIO}\n"));
 }
 
-fn append(repo: &mut Repo, rel: &str, text: &str) {
-    let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
+fn append(repo: &mut Repo, path: &str, text: &str) {
+    let mut content = std::fs::read_to_string(repo.path().join(path)).expect("read the file");
     content.push_str(text);
-    repo.write(rel, &content);
+    repo.write(path, &content);
 }
 
 const SCENARIO: &str = r"# Kitchen sink — every graph shape in one repository

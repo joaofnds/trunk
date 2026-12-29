@@ -21,17 +21,19 @@ impl ReviewRepo {
 
     pub(crate) fn add_members(&self, review: &ReviewId, members: &[Member]) {
         self.store
-            .write(|tx| commits::seed(tx, review, members))
+            .write(|transaction| commits::seed(transaction, review, members))
             .unwrap();
     }
 
     pub(crate) fn remove_member(&self, review: &ReviewId, oid: CommitId) {
         self.store
-            .write(|tx| commits::remove(tx, review, oid))
+            .write(|transaction| commits::remove(transaction, review, oid))
             .unwrap();
     }
 
     pub(crate) fn members(&self, review: &ReviewId) -> Vec<Member> {
-        self.store.read(|conn| commits::list(conn, review)).unwrap()
+        self.store
+            .read(|connection| commits::list(connection, review))
+            .unwrap()
     }
 }

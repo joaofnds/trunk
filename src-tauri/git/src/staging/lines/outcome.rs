@@ -23,11 +23,11 @@ impl LineActionOutcome {
     }
 
     pub(super) fn staged(repo: &Repository, file_path: &[u8]) -> Result<Self, TrunkError> {
-        let mut opts = new_diff_options();
-        opts.pathspec(file_path);
-        opts.disable_pathspec_match(true);
+        let mut options = new_diff_options();
+        options.pathspec(file_path);
+        options.disable_pathspec_match(true);
 
-        let diff = repo.diff_tree_to_index(head::tree(repo)?.as_ref(), None, Some(&mut opts))?;
+        let diff = repo.diff_tree_to_index(head::tree(repo)?.as_ref(), None, Some(&mut options))?;
 
         Ok(Self {
             file_still_changed: diff.deltas().len() > 0,

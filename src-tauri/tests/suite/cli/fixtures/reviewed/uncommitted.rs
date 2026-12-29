@@ -25,7 +25,7 @@ impl Reviewed {
     }
 
     pub(crate) fn snapshot(&self, content: &str) -> CommitId {
-        self.ctx.write("a.txt", content);
+        self.context.write("a.txt", content);
 
         snapshot_pins::ensure(&self.store, &self.canonical, SnapshotKind::Workdir, 500).unwrap()
     }

@@ -20,9 +20,9 @@ pub(super) fn threads(
     format: Format,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
-    let (review, mut listed) = store.read(|conn| {
-        let review = visible::review(conn, canonical, review)?;
-        let listed = threads::list_for_review(conn, &review.id, Channel::Agent)?;
+    let (review, mut listed) = store.read(|connection| {
+        let review = visible::review(connection, canonical, review)?;
+        let listed = threads::list_for_review(connection, &review.id, Channel::Agent)?;
 
         Ok((review, listed))
     })?;
@@ -40,15 +40,15 @@ pub(super) fn threads(
 }
 
 fn index(threads: &[Thread]) -> String {
-    threads.iter().fold(String::new(), |mut out, t| {
+    threads.iter().fold(String::new(), |mut out, thread| {
         let _ = writeln!(
             out,
             "- {id} {state}{stale} {location}: {summary}",
-            id = t.id,
-            state = t.state.as_str(),
-            stale = doc::stale_marker(t.stale),
-            location = doc::sanitize_heading_text(&thread_location(t)),
-            summary = first_line(&t.text),
+            id = thread.id,
+            state = thread.state.as_str(),
+            stale = doc::stale_marker(thread.stale),
+            location = doc::sanitize_heading_text(&thread_location(thread)),
+            summary = first_line(&thread.text),
         );
         out
     })

@@ -7,11 +7,11 @@ pub(super) fn assert_refused(file_path: &str) {
     let dir = TempDir::new().unwrap();
     let repo = git2::Repository::init(dir.path()).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, file_path)
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound, "{file_path} should be refused");
+    assert_eq!(error.code, Code::NotFound, "{file_path} should be refused");
 }
 
 macro_rules! refuses_path {

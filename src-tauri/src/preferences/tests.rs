@@ -109,11 +109,11 @@ fn an_unreadable_file_reports_an_error_instead_of_serving_an_empty_map() {
     fs::write(&path, r#"{"zoom_level":1.5}"#).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
 
-    let err = Preferences::default()
+    let error = Preferences::default()
         .get(dir.path(), "zoom_level")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::IoError);
+    assert_eq!(error.code, Code::IoError);
     assert!(!dir.path().join("trunk-prefs.json.corrupt").exists());
 }
 
@@ -243,14 +243,14 @@ fn the_tab_groups_come_back_with_the_tabs_they_were_saved_with() {
 }
 
 #[test]
-fn leaves_no_tmp_file_after_a_set() {
+fn leaves_no_temporary_file_after_a_set() {
     let dir = TempDir::new().unwrap();
 
     Preferences::default()
         .set(dir.path(), "k".into(), json!(true))
         .unwrap();
 
-    let tmp_leftovers: Vec<String> = fs::read_dir(dir.path())
+    let temporary_leftovers: Vec<String> = fs::read_dir(dir.path())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .filter(|name| {
@@ -259,7 +259,7 @@ fn leaves_no_tmp_file_after_a_set() {
                 .is_some_and(|e| e.eq_ignore_ascii_case("tmp"))
         })
         .collect();
-    assert_eq!(tmp_leftovers, Vec::<String>::new());
+    assert_eq!(temporary_leftovers, Vec::<String>::new());
 }
 
 #[test]

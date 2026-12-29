@@ -28,16 +28,16 @@ describe(ReviewButtons, () => {
 	it("shows active state while the review panel is on show", () => {
 		review.show(true);
 		showReviewButtons(review);
-		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(btn).toHaveAttribute("aria-pressed", "true");
+		const button = screen.getByRole("button", { name: /Review/ });
+		expect(button).toHaveAttribute("aria-pressed", "true");
 	});
 
 	it("shows inactive state when a diff is showing inside an active review", () => {
 		review.show(true);
 		review.join(new FakeTabReview("diff"));
 		showReviewButtons(review);
-		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(btn).toHaveAttribute("aria-pressed", "false");
+		const button = screen.getByRole("button", { name: /Review/ });
+		expect(button).toHaveAttribute("aria-pressed", "false");
 	});
 
 	it("go back to the panel when clicked while a diff is showing in review", async () => {
@@ -83,8 +83,8 @@ describe(ReviewButtons, () => {
 
 	it("shows the review-comment count on the Review button badge", () => {
 		showReviewButtons(review, { total: 4 });
-		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(within(btn).getByRole("img")).toHaveTextContent(/^4$/);
+		const button = screen.getByRole("button", { name: /Review/ });
+		expect(within(button).getByRole("img")).toHaveTextContent(/^4$/);
 	});
 
 	it("draws the count in the most urgent thread's color", () => {
@@ -101,8 +101,8 @@ describe(ReviewButtons, () => {
 
 	it("hides the Review button badge when review-comment count is zero", () => {
 		showReviewButtons(review);
-		const btn = screen.getByRole("button", { name: /Review/ });
-		expect(within(btn).queryByRole("img")).toBeNull();
+		const button = screen.getByRole("button", { name: /Review/ });
+		expect(within(button).queryByRole("img")).toBeNull();
 	});
 
 	it("renders distinct badges for the view and total counts", () => {
@@ -110,9 +110,9 @@ describe(ReviewButtons, () => {
 		const threadsButton = screen.getByRole("button", {
 			name: "Hide review threads",
 		});
-		const reviewBtn = screen.getByRole("button", { name: /Review/ });
+		const reviewButton = screen.getByRole("button", { name: /Review/ });
 		expect(within(threadsButton).getByRole("img")).toHaveTextContent(/^2$/);
-		expect(within(reviewBtn).getByRole("img")).toHaveTextContent(/^4$/);
+		expect(within(reviewButton).getByRole("img")).toHaveTextContent(/^4$/);
 	});
 
 	it("keeps badge accessible names neutral when tone is only visual priority", () => {

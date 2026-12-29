@@ -5,10 +5,13 @@ export const EVERYTHING_VISIBLE: RefVisibility = {
 	hiddenStashes: [],
 };
 
-export function sameVisibility(a: RefVisibility, b: RefVisibility): boolean {
+export function sameVisibility(
+	one: RefVisibility,
+	other: RefVisibility,
+): boolean {
 	return (
-		sameMembers(a.hiddenRefs, b.hiddenRefs) &&
-		sameMembers(a.hiddenStashes, b.hiddenStashes)
+		sameMembers(one.hiddenRefs, other.hiddenRefs) &&
+		sameMembers(one.hiddenStashes, other.hiddenStashes)
 	);
 }
 

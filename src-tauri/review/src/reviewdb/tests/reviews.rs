@@ -18,7 +18,7 @@ fn a_new_review_is_titled_with_the_day_it_was_opened() {
 
     let review = repo
         .store
-        .write(|tx| reviews::create(tx, &repo.canonical, DAY_ONE))
+        .write(|transaction| reviews::create(transaction, &repo.canonical, DAY_ONE))
         .unwrap();
 
     assert_eq!(repo.review(&review).title, "Review 1970-01-01");
@@ -64,7 +64,7 @@ fn a_review_opened_earlier_is_listed_first() {
     let repo = ReviewRepo::empty();
     let later = repo
         .store
-        .write(|tx| reviews::create(tx, &repo.canonical, 2_000))
+        .write(|transaction| reviews::create(transaction, &repo.canonical, 2_000))
         .unwrap();
 
     let earlier = repo.create_review();

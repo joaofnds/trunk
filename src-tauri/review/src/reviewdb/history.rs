@@ -22,14 +22,14 @@ pub struct StateChange {
 }
 
 pub(crate) fn record(
-    conn: &Connection,
+    connection: &Connection,
     thread_id: &ThreadId,
     state: ThreadState,
     channel: Channel,
     commit: Option<CommitId>,
     now: i64,
 ) -> Result<(), TrunkError> {
-    conn.run(
+    connection.run(
         "INSERT INTO thread_history (thread_id, state, channel, commit_oid, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5)",
         rusqlite::params![thread_id, state, channel, commit.map(StoredCommit), now],
@@ -42,14 +42,14 @@ pub(crate) fn record(
 /// Returns the `SQLite` error when the read fails or a stored state or channel is one
 /// this build does not know.
 pub fn list_for_threads(
-    conn: &Connection,
+    connection: &Connection,
     thread_ids: &[ThreadId],
 ) -> Result<HashMap<ThreadId, Vec<StateChange>>, TrunkError> {
     if thread_ids.is_empty() {
         return Ok(HashMap::new());
     }
 
-    let rows = conn.all(
+    let rows = connection.all(
         &format!(
             "SELECT thread_id, state, channel, commit_oid, created_at FROM thread_history
              WHERE thread_id IN ({}) ORDER BY created_at, rowid",
@@ -75,10 +75,10 @@ pub fn list_for_threads(
 }
 
 pub(crate) fn fix_commits_in_repo(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
 ) -> Result<Vec<CommitId>, TrunkError> {
-    conn.all(
+    connection.all(
         "SELECT DISTINCT h.commit_oid FROM thread_history h JOIN threads t ON t.id = h.thread_id
              WHERE t.review_id IN (SELECT id FROM reviews WHERE repo_path = ?1)
                AND h.commit_oid IS NOT NULL",
@@ -88,11 +88,11 @@ pub(crate) fn fix_commits_in_repo(
 }
 
 pub(crate) fn replace_fix_commit(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     rewrite: &Rewrite,
 ) -> Result<usize, TrunkError> {
-    conn.run(
+    connection.run(
         "UPDATE thread_history SET commit_oid = ?3
          WHERE commit_oid = ?2
            AND thread_id IN (SELECT id FROM threads WHERE review_id IN

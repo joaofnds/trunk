@@ -86,10 +86,10 @@ describe(focusInEditable, () => {
 		{
 			name: "a contenteditable element",
 			make: () => {
-				const el = document.createElement("div");
-				el.setAttribute("contenteditable", "true");
+				const element = document.createElement("div");
+				element.setAttribute("contenteditable", "true");
 
-				return el;
+				return element;
 			},
 		},
 	])("is true for $name", ({ make }) => {

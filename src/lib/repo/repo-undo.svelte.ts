@@ -119,8 +119,8 @@ export class RepoUndo {
 		await this.#movingHead(path, async () => {
 			try {
 				await this.#undoLatest(path, { shownHeadOid });
-			} catch (e) {
-				reportErrorToast(e, "Could not undo");
+			} catch (error) {
+				reportErrorToast(error, "Could not undo");
 			}
 		});
 	}
@@ -135,11 +135,11 @@ export class RepoUndo {
 		await this.#movingHead(path, async () => {
 			try {
 				await take(path, entry);
-			} catch (e) {
-				if (!refusedFor(REDO_NEVER_LANDS[entry.kind], e)) {
+			} catch (error) {
+				if (!refusedFor(REDO_NEVER_LANDS[entry.kind], error)) {
 					pushRedo(path, entry);
 				}
-				reportErrorToast(e, "Could not redo");
+				reportErrorToast(error, "Could not redo");
 			}
 		});
 	}
@@ -249,9 +249,9 @@ async function undoDeletion(
 		});
 		pushRedo(path, { kind: "delete", deleted, headOid: seenHeadOid });
 		showToast(`Restored branch ${named(deleted)}`, "success");
-	} catch (e) {
-		if (!refusedFor(UNDO_NEVER_LANDS, e)) reofferDeletion(path, deleted);
-		throw e;
+	} catch (error) {
+		if (!refusedFor(UNDO_NEVER_LANDS, error)) reofferDeletion(path, deleted);
+		throw error;
 	}
 }
 

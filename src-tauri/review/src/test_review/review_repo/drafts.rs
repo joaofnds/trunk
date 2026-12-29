@@ -8,7 +8,7 @@ impl ReviewRepo {
 
     pub(crate) fn draft(&self) -> Option<Draft> {
         self.store
-            .read(|conn| drafts::get(conn, &self.canonical))
+            .read(|connection| drafts::get(connection, &self.canonical))
             .unwrap()
     }
 

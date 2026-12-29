@@ -92,11 +92,11 @@ pub(crate) fn seed(spec: RepoSpec) -> TestContext {
         }
     }
 
-    let ctx = builder.build();
+    let context = builder.build();
     let directories: HashMap<String, PathBuf> = worktrees
         .into_iter()
         .map(|(name, branch)| {
-            let directory = ctx.add_linked_worktree(&name, &branch);
+            let directory = context.add_linked_worktree(&name, &branch);
             (name, directory)
         })
         .collect();
@@ -105,7 +105,7 @@ pub(crate) fn seed(spec: RepoSpec) -> TestContext {
             .expect("failed to write into the worktree");
     }
 
-    ctx
+    context
 }
 
 fn take(step: SpecStep, builder: &mut RepositoryBuilder<TestContext>) {

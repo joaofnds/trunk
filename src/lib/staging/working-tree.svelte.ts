@@ -156,10 +156,12 @@ export class WorkingTree {
 				path: this.repo,
 				ignoreWhitespace: this.view.ignoresWhitespace(),
 			});
-		} catch (e) {
-			if (e instanceof TrunkError && e.code === "git_bare_repo") return null;
+		} catch (error) {
+			if (error instanceof TrunkError && error.code === "git_bare_repo") {
+				return null;
+			}
 
-			throw e;
+			throw error;
 		}
 	}
 }

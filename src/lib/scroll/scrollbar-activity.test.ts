@@ -39,51 +39,51 @@ afterEach(() => {
 
 describe(trackScrollActivity, () => {
 	it("appends a themed thumb overlay while a scroller scrolls", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		const thumb = thumbFor(el);
+		const thumb = thumbFor(element);
 		expect(thumb).not.toBeNull();
 		expect(thumb?.style.height).toBe("40px");
 	});
 
 	it("names the thumb's axis, which the stylesheet sizes it by", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		expect(thumbFor(el)?.dataset.axis).toBe("vertical");
+		expect(thumbFor(element)?.dataset.axis).toBe("vertical");
 	});
 
 	it("positions the thumb from the scroller's own viewport edge, as a body-level overlay", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		const thumb = thumbFor(el);
+		const thumb = thumbFor(element);
 		expect(thumb?.parentElement).toBe(document.body);
 		expect(thumb?.style.right).toBe(`${window.innerWidth - 210 + 3}px`);
 	});
 
 	it("removes the thumb once scrolling stops", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 		clock.advanceBy(PAST_LINGER_MS);
 
-		expect(thumbFor(el)).toBeNull();
+		expect(thumbFor(element)).toBeNull();
 	});
 
 	it("keeps the thumb up while scrolling continues", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 		clock.advanceBy(WITHIN_LINGER_MS);
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 		clock.advanceBy(WITHIN_LINGER_MS);
 
-		expect(thumbFor(el)).not.toBeNull();
+		expect(thumbFor(element)).not.toBeNull();
 	});
 
 	it.each([
@@ -91,31 +91,31 @@ describe(trackScrollActivity, () => {
 		{ name: "a rounding artifact", overflow: 1 },
 		{ name: "exactly the ignored maximum", overflow: 2 },
 	])("ignores a scroller with $name", ({ overflow }) => {
-		const el = makeScroller({
+		const element = makeScroller({
 			scrollHeight: 200 + overflow,
 			clientHeight: 200,
 		});
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		expect(thumbFor(el)).toBeNull();
+		expect(thumbFor(element)).toBeNull();
 	});
 
 	it("reveals a scroller one pixel past the ignored maximum", () => {
-		const el = makeScroller({ scrollHeight: 203, clientHeight: 200 });
+		const element = makeScroller({ scrollHeight: 203, clientHeight: 200 });
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		expect(thumbFor(el)).not.toBeNull();
+		expect(thumbFor(element)).not.toBeNull();
 	});
 
 	it("stops responding once torn down", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
 		stop();
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 
-		expect(thumbFor(el)).toBeNull();
+		expect(thumbFor(element)).toBeNull();
 	});
 
 	it("reveals each scroller independently", () => {
@@ -129,75 +129,75 @@ describe(trackScrollActivity, () => {
 	});
 
 	it("scrolls the pane in proportion to how far the thumb is dragged", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
 
-		pressThumb(thumbFor(el), 100);
+		pressThumb(thumbFor(element), 100);
 		movePointerTo(180);
 
-		expect(el.scrollTop).toBe(400);
+		expect(element.scrollTop).toBe(400);
 	});
 
 	it("stops following the pointer once the thumb is released", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
 
-		pressThumb(thumbFor(el), 100);
+		pressThumb(thumbFor(element), 100);
 		movePointerTo(180);
 		releasePointer();
 		movePointerTo(500);
 
-		expect(el.scrollTop).toBe(400);
+		expect(element.scrollTop).toBe(400);
 	});
 
 	it("holds the thumb up for the whole drag, however long the user pauses", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
 
-		pressThumb(thumbFor(el), 100);
+		pressThumb(thumbFor(element), 100);
 		clock.advanceBy(PAST_LINGER_MS);
 
-		expect(thumbFor(el)).not.toBeNull();
+		expect(thumbFor(element)).not.toBeNull();
 	});
 
 	it("lets the thumb fade again once the drag ends", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
 
-		pressThumb(thumbFor(el), 100);
+		pressThumb(thumbFor(element), 100);
 		releasePointer();
 		clock.advanceBy(PAST_LINGER_MS);
 
-		expect(thumbFor(el)).toBeNull();
+		expect(thumbFor(element)).toBeNull();
 	});
 
 	it("holds the thumb up while the pointer rests on the thumb itself", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
-		const thumb = thumbFor(el);
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
+		const thumb = thumbFor(element);
 
 		pointerEnter(thumb as HTMLElement);
 		clock.advanceBy(PAST_LINGER_MS);
 
-		expect(thumbFor(el)).not.toBeNull();
+		expect(thumbFor(element)).not.toBeNull();
 	});
 
 	it("lets the thumb fade once the pointer leaves it for something else", () => {
-		const el = makeScroller();
-		el.dispatchEvent(new Event("scroll"));
-		const thumb = thumbFor(el);
+		const element = makeScroller();
+		element.dispatchEvent(new Event("scroll"));
+		const thumb = thumbFor(element);
 
 		pointerEnter(thumb as HTMLElement);
 		pointerLeave(thumb as HTMLElement);
 		clock.advanceBy(PAST_LINGER_MS);
 
-		expect(thumbFor(el)).toBeNull();
+		expect(thumbFor(element)).toBeNull();
 	});
 
 	it("clears a pending hide timer and its thumb on teardown", () => {
-		const el = makeScroller();
+		const element = makeScroller();
 
-		el.dispatchEvent(new Event("scroll"));
+		element.dispatchEvent(new Event("scroll"));
 		stop();
 
 		expect(document.body.querySelector(`.${THUMB_CLASS}`)).toBeNull();
@@ -205,27 +205,27 @@ describe(trackScrollActivity, () => {
 
 	describe("when a pane scrolls sideways", () => {
 		it("lays a thumb along the pane's bottom edge, sized to the share it shows", () => {
-			const el = makePane();
+			const element = makePane();
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 
-			expect(sidewaysThumbFor(el)?.style.width).toBe("40px");
+			expect(sidewaysThumbFor(element)?.style.width).toBe("40px");
 		});
 
 		it("names the thumb's axis, which the stylesheet sizes it by", () => {
-			const el = makePane();
+			const element = makePane();
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 
-			expect(sidewaysThumbFor(el)?.dataset.axis).toBe("horizontal");
+			expect(sidewaysThumbFor(element)?.dataset.axis).toBe("horizontal");
 		});
 
 		it("places the thumb as far along the edge as the pane has scrolled", () => {
-			const el = makePane();
+			const element = makePane();
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 
-			expect(sidewaysThumbFor(el)?.style.left).toBe("90px");
+			expect(sidewaysThumbFor(element)?.style.left).toBe("90px");
 		});
 
 		it.each([
@@ -233,122 +233,125 @@ describe(trackScrollActivity, () => {
 			{ name: "a rounding artifact", overflow: 1 },
 			{ name: "exactly the ignored maximum", overflow: 2 },
 		])("ignores a sideways range of $name", ({ overflow }) => {
-			const el = makePane({ scrollWidth: 200 + overflow, clientWidth: 200 });
+			const element = makePane({
+				scrollWidth: 200 + overflow,
+				clientWidth: 200,
+			});
 
-			scrollSidewaysTo(el, 1);
+			scrollSidewaysTo(element, 1);
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		it("reveals a sideways range one pixel past the ignored maximum", () => {
-			const el = makePane({ scrollWidth: 203, clientWidth: 200 });
+			const element = makePane({ scrollWidth: 203, clientWidth: 200 });
 
-			scrollSidewaysTo(el, 3);
+			scrollSidewaysTo(element, 3);
 
-			expect(sidewaysThumbFor(el)).not.toBeNull();
+			expect(sidewaysThumbFor(element)).not.toBeNull();
 		});
 
 		it("gives no thumb to a pane the user cannot scroll sideways", () => {
-			const el = makePane({ overflowX: "hidden" });
+			const element = makePane({ overflowX: "hidden" });
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		it("gives no thumb to a pane that asks for none", () => {
-			const el = makePane();
-			el.dataset.scrollThumb = "none";
+			const element = makePane();
+			element.dataset.scrollThumb = "none";
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		it("gives no sideways thumb while only the vertical position moves", () => {
-			const el = makePane({ scrollHeight: 1000, clientHeight: 200 });
+			const element = makePane({ scrollHeight: 1000, clientHeight: 200 });
 
-			el.dispatchEvent(new Event("scroll"));
+			element.dispatchEvent(new Event("scroll"));
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		it("removes the thumb once scrolling stops", () => {
-			const el = makePane();
+			const element = makePane();
 
-			scrollSidewaysTo(el, 400);
+			scrollSidewaysTo(element, 400);
 			clock.advanceBy(PAST_LINGER_MS);
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		describe("on a pane that also scrolls up and down", () => {
 			it("shows a thumb of its own for each axis", () => {
-				const el = makeTwoWayPane();
+				const element = makeTwoWayPane();
 
-				el.dispatchEvent(new Event("scroll"));
-				scrollSidewaysTo(el, 400);
+				element.dispatchEvent(new Event("scroll"));
+				scrollSidewaysTo(element, 400);
 
 				expect({
-					vertical: thumbFor(el)?.dataset.axis,
-					horizontal: sidewaysThumbFor(el)?.dataset.axis,
+					vertical: thumbFor(element)?.dataset.axis,
+					horizontal: sidewaysThumbFor(element)?.dataset.axis,
 				}).toEqual({ vertical: "vertical", horizontal: "horizontal" });
 			});
 
 			it("removes both thumbs once scrolling stops", () => {
-				const el = makeTwoWayPane();
+				const element = makeTwoWayPane();
 
-				el.dispatchEvent(new Event("scroll"));
-				scrollSidewaysTo(el, 400);
+				element.dispatchEvent(new Event("scroll"));
+				scrollSidewaysTo(element, 400);
 				clock.advanceBy(PAST_LINGER_MS);
 
 				expect({
-					vertical: thumbFor(el),
-					horizontal: sidewaysThumbFor(el),
+					vertical: thumbFor(element),
+					horizontal: sidewaysThumbFor(element),
 				}).toEqual({ vertical: null, horizontal: null });
 			});
 		});
 
 		it("scrolls the pane sideways in proportion to how far the thumb is dragged", () => {
-			const el = makePane();
-			scrollSidewaysTo(el, 100);
+			const element = makePane();
+			scrollSidewaysTo(element, 100);
 
-			sidewaysThumbFor(el)?.dispatchEvent(
+			sidewaysThumbFor(element)?.dispatchEvent(
 				new MouseEvent("pointerdown", { bubbles: true, clientX: 100 }),
 			);
 			window.dispatchEvent(
 				new MouseEvent("pointermove", { bubbles: true, clientX: 180 }),
 			);
 
-			expect(el.scrollLeft).toBe(500);
+			expect(element.scrollLeft).toBe(500);
 		});
 	});
 
 	describe("when a component pans", () => {
 		it("lays a thumb over the pan's band along the pane's bottom edge, sized to the share the band shows", () => {
-			const el = makePane();
+			const element = makePane();
 
-			announcePan(el, new FakePan());
+			announcePan(element, new FakePan());
 
-			expect(sidewaysThumbFor(el)?.style.width).toBe("25px");
+			expect(sidewaysThumbFor(element)?.style.width).toBe("25px");
 		});
 
 		it("places the thumb as far along the band as the pan has gone", () => {
-			const el = makePane();
+			const element = makePane();
 			const pan = new FakePan();
 			pan.scrollTo(150);
 
-			announcePan(el, pan);
+			announcePan(element, pan);
 
-			expect(sidewaysThumbFor(el)?.style.left).toBe("87.5px");
+			expect(sidewaysThumbFor(element)?.style.left).toBe("87.5px");
 		});
 
 		it("moves the pan in proportion to how far the thumb is dragged", () => {
-			const el = makePane();
+			const element = makePane();
 			const pan = new FakePan();
-			announcePan(el, pan);
+			announcePan(element, pan);
 
-			sidewaysThumbFor(el)?.dispatchEvent(
+			sidewaysThumbFor(element)?.dispatchEvent(
 				new MouseEvent("pointerdown", { bubbles: true, clientX: 60 }),
 			);
 			window.dispatchEvent(
@@ -359,40 +362,40 @@ describe(trackScrollActivity, () => {
 		});
 
 		it("removes the thumb once the pan stops", () => {
-			const el = makePane();
+			const element = makePane();
 
-			announcePan(el, new FakePan());
+			announcePan(element, new FakePan());
 			clock.advanceBy(PAST_LINGER_MS);
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 
 		it("keeps one thumb for a pan that goes on moving", () => {
-			const el = makePane();
+			const element = makePane();
 			const pan = new FakePan();
 
-			announcePan(el, pan);
-			announcePan(el, pan);
+			announcePan(element, pan);
+			announcePan(element, pan);
 
 			expect(document.body.querySelectorAll(`.${THUMB_CLASS}`)).toHaveLength(1);
 		});
 
 		it("carries the thumb along with its band when the pane scrolls", () => {
-			const el = makePane({ overflowX: "hidden" });
-			announcePan(el, new FakePan());
+			const element = makePane({ overflowX: "hidden" });
+			announcePan(element, new FakePan());
 
-			scrollSidewaysTo(el, 40);
+			scrollSidewaysTo(element, 40);
 
-			expect(sidewaysThumbFor(el)?.style.left).toBe("10px");
+			expect(sidewaysThumbFor(element)?.style.left).toBe("10px");
 		});
 
 		it("cuts the thumb off at the pane's edge, where the pane cuts off the band", () => {
-			const el = makePane({ overflowX: "hidden" });
-			announcePan(el, new FakePan());
+			const element = makePane({ overflowX: "hidden" });
+			announcePan(element, new FakePan());
 
-			scrollSidewaysTo(el, 45);
+			scrollSidewaysTo(element, 45);
 
-			const thumb = sidewaysThumbFor(el);
+			const thumb = sidewaysThumbFor(element);
 			expect({ left: thumb?.style.left, width: thumb?.style.width }).toEqual({
 				left: "10px",
 				width: "20px",
@@ -400,32 +403,32 @@ describe(trackScrollActivity, () => {
 		});
 
 		it("draws nothing of the thumb once its band has left the pane", () => {
-			const el = makePane({ overflowX: "hidden" });
-			announcePan(el, new FakePan());
+			const element = makePane({ overflowX: "hidden" });
+			announcePan(element, new FakePan());
 
-			scrollSidewaysTo(el, 100);
+			scrollSidewaysTo(element, 100);
 
-			expect(sidewaysThumbFor(el)?.style.width).toBe("0px");
+			expect(sidewaysThumbFor(element)?.style.width).toBe("0px");
 		});
 	});
 
 	describe("when the pane sits in a hidden tab", () => {
 		it("shows no thumb while it scrolls", () => {
-			const el = makeScroller();
-			putInHiddenTab(el);
+			const element = makeScroller();
+			putInHiddenTab(element);
 
-			el.dispatchEvent(new Event("scroll"));
+			element.dispatchEvent(new Event("scroll"));
 
-			expect(thumbFor(el)).toBeNull();
+			expect(thumbFor(element)).toBeNull();
 		});
 
 		it("shows no thumb while a component pans it", () => {
-			const el = makePane();
-			putInHiddenTab(el);
+			const element = makePane();
+			putInHiddenTab(element);
 
-			announcePan(el, new FakePan());
+			announcePan(element, new FakePan());
 
-			expect(sidewaysThumbFor(el)).toBeNull();
+			expect(sidewaysThumbFor(element)).toBeNull();
 		});
 	});
 });

@@ -3,25 +3,25 @@ use std::path::{Path, PathBuf};
 use trunk_fixtures::repo::{Repo, Signature};
 
 pub(crate) trait Build {
-    fn write(&mut self, rel: &str, content: &str);
+    fn write(&mut self, path: &str, content: &str);
     fn add_all(&mut self);
-    fn add(&mut self, rels: &[&str]);
-    fn commit(&mut self, sig: Signature, msg: &str);
-    fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str);
+    fn add(&mut self, paths: &[&str]);
+    fn commit(&mut self, signature: Signature, message: &str);
+    fn commit_split(&mut self, author: Signature, committer: Signature, message: &str);
     fn branch(&mut self, name: &str);
     fn branch_at(&mut self, name: &str, revspec: &str);
     fn checkout(&mut self, branch: &str);
-    fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]);
+    fn merge(&mut self, signature: Signature, message: &str, heads: &[&str]);
     fn tag(&mut self, name: &str, revspec: &str);
-    fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str);
-    fn stash(&mut self, sig: Signature, msg: &str);
-    fn stash_with_untracked(&mut self, sig: Signature, msg: &str);
+    fn tag_annotated(&mut self, name: &str, signature: Signature, message: &str);
+    fn stash(&mut self, signature: Signature, message: &str);
+    fn stash_with_untracked(&mut self, signature: Signature, message: &str);
     fn checkout_detached(&mut self, revspec: &str);
-    fn gitlink(&mut self, rel: &str, oid: &str);
+    fn gitlink(&mut self, path: &str, oid: &str);
     fn checkout_orphan(&mut self, name: &str);
     fn rename_branch(&mut self, old: &str, new: &str);
     fn delete_branch(&mut self, name: &str);
-    fn rm(&mut self, rel: &str);
+    fn rm(&mut self, path: &str);
     fn mv(&mut self, from: &str, to: &str);
     fn merge_ff(&mut self, branch: &str);
     fn reset_hard(&mut self, revspec: &str);
@@ -32,9 +32,9 @@ pub(crate) trait Build {
     fn clone_bare(&mut self, name: &str);
     fn remote_existing(&mut self, name: &str);
     fn config(&mut self, key: &str, value: &str);
-    fn merge_stopped(&mut self, msg: Option<&str>, branch: &str);
+    fn merge_stopped(&mut self, message: Option<&str>, branch: &str);
     fn merge_no_commit(&mut self, branch: &str);
-    fn recheckout_diff3(&mut self, rel: &str);
+    fn recheckout_diff3(&mut self, path: &str);
 }
 
 pub(crate) fn remote_path(dir: &Path, name: &str) -> PathBuf {
@@ -46,20 +46,20 @@ pub(crate) fn remote_path(dir: &Path, name: &str) -> PathBuf {
 }
 
 impl Build for Repo {
-    fn write(&mut self, rel: &str, content: &str) {
-        Self::write(self, rel, content);
+    fn write(&mut self, path: &str, content: &str) {
+        Self::write(self, path, content);
     }
     fn add_all(&mut self) {
         Self::add_all(self);
     }
-    fn add(&mut self, rels: &[&str]) {
-        Self::add(self, rels);
+    fn add(&mut self, paths: &[&str]) {
+        Self::add(self, paths);
     }
-    fn commit(&mut self, sig: Signature, msg: &str) {
-        Self::commit(self, sig, msg);
+    fn commit(&mut self, signature: Signature, message: &str) {
+        Self::commit(self, signature, message);
     }
-    fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str) {
-        Self::commit_split(self, author, committer, msg);
+    fn commit_split(&mut self, author: Signature, committer: Signature, message: &str) {
+        Self::commit_split(self, author, committer, message);
     }
     fn branch(&mut self, name: &str) {
         Self::branch(self, name);
@@ -70,26 +70,26 @@ impl Build for Repo {
     fn checkout(&mut self, branch: &str) {
         Self::checkout(self, branch);
     }
-    fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) {
-        Self::merge(self, sig, msg, heads);
+    fn merge(&mut self, signature: Signature, message: &str, heads: &[&str]) {
+        Self::merge(self, signature, message, heads);
     }
     fn tag(&mut self, name: &str, revspec: &str) {
         Self::tag(self, name, revspec);
     }
-    fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str) {
-        Self::tag_annotated(self, name, sig, msg);
+    fn tag_annotated(&mut self, name: &str, signature: Signature, message: &str) {
+        Self::tag_annotated(self, name, signature, message);
     }
-    fn stash(&mut self, sig: Signature, msg: &str) {
-        Self::stash(self, sig, msg);
+    fn stash(&mut self, signature: Signature, message: &str) {
+        Self::stash(self, signature, message);
     }
-    fn stash_with_untracked(&mut self, sig: Signature, msg: &str) {
-        Self::stash_with_untracked(self, sig, msg);
+    fn stash_with_untracked(&mut self, signature: Signature, message: &str) {
+        Self::stash_with_untracked(self, signature, message);
     }
     fn checkout_detached(&mut self, revspec: &str) {
         Self::checkout_detached(self, revspec);
     }
-    fn gitlink(&mut self, rel: &str, oid: &str) {
-        Self::gitlink(self, rel, oid);
+    fn gitlink(&mut self, path: &str, oid: &str) {
+        Self::gitlink(self, path, oid);
     }
     fn checkout_orphan(&mut self, name: &str) {
         Self::checkout_orphan(self, name);
@@ -100,8 +100,8 @@ impl Build for Repo {
     fn delete_branch(&mut self, name: &str) {
         Self::delete_branch(self, name);
     }
-    fn rm(&mut self, rel: &str) {
-        Self::rm(self, rel);
+    fn rm(&mut self, path: &str) {
+        Self::rm(self, path);
     }
     fn mv(&mut self, from: &str, to: &str) {
         Self::mv(self, from, to);
@@ -137,13 +137,13 @@ impl Build for Repo {
     fn config(&mut self, key: &str, value: &str) {
         Self::config(self, key, value);
     }
-    fn merge_stopped(&mut self, msg: Option<&str>, branch: &str) {
-        Self::merge_stopped(self, msg, branch).expect("the merge conflicts");
+    fn merge_stopped(&mut self, message: Option<&str>, branch: &str) {
+        Self::merge_stopped(self, message, branch).expect("the merge conflicts");
     }
     fn merge_no_commit(&mut self, branch: &str) {
         Self::merge_no_commit(self, branch);
     }
-    fn recheckout_diff3(&mut self, rel: &str) {
-        Self::recheckout_diff3(self, rel);
+    fn recheckout_diff3(&mut self, path: &str) {
+        Self::recheckout_diff3(self, path);
     }
 }

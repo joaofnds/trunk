@@ -38,10 +38,10 @@ export function showFromTop() {
 		aria-busy={picker.listing}
 		class="col-start-1 row-start-1 flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
 	>
-		{#each picker.items as item, i (i)}
+		{#each picker.items as item, index (index)}
 			{#if isChoice(item)}
 				<PickerOption
-					id={optionId(id, i)}
+					id={optionId(id, index)}
 					choice={item}
 					machines={picker.machines}
 					selected={item === picker.highlighted}

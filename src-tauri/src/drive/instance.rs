@@ -79,9 +79,9 @@ pub(crate) fn let_go_at_exit() {
     }
 
     if let Some(dir) = INSTANCE_DIR.get()
-        && let Err(e) = std::fs::remove_dir_all(dir)
+        && let Err(error) = std::fs::remove_dir_all(dir)
     {
-        eprintln!("drive: {} stays behind: {e}", dir.display());
+        eprintln!("drive: {} stays behind: {error}", dir.display());
     }
 }
 

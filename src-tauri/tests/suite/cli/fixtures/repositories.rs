@@ -18,11 +18,14 @@ pub(crate) fn bare_repository() -> TestContext {
     TestContext::from(dir)
 }
 
-pub(crate) fn comment_in_the_window(ctx: &TestContext) {
+pub(crate) fn comment_in_the_window(context: &TestContext) {
     let anchor = Anchor {
         commit_oid: CommitId::repeating('a'),
         lines: lines_of("a.txt", 1..=1),
     };
 
-    ctx.review().add_thread("a note", &anchor, "+one").unwrap();
+    context
+        .review()
+        .add_thread("a note", &anchor, "+one")
+        .unwrap();
 }

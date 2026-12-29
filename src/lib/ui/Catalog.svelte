@@ -387,8 +387,8 @@ const SECTIONS = [
 					><span data-catalog-text>busy</span></Row
 				>
 				<div role="listbox" aria-label="Branches" class="flex flex-col">
-					{#each BRANCHES as branch, i (branch)}
-						<Row variant="item" role="option" selected={i === 1}
+					{#each BRANCHES as branch, index (branch)}
+						<Row variant="item" role="option" selected={index === 1}
 							><span data-catalog-text>{branch}</span></Row
 						>
 					{/each}
@@ -430,15 +430,15 @@ const SECTIONS = [
 		>
 		<div class="flex gap-4">
 			<div role="listbox" aria-label="Files" class="flex-1 text-callout">
-				{#each FILES as file, i (file)}
-					<ListOption selected={i === 1}
+				{#each FILES as file, index (file)}
+					<ListOption selected={index === 1}
 						><span data-catalog-text>{file}</span></ListOption
 					>
 				{/each}
 			</div>
 			<div role="listbox" aria-label="Recent repositories" class="flex-1">
-				{#each REPOS as repo, i (repo)}
-					<ListOption layout="stack" highlight="hover" selected={i === 0}>
+				{#each REPOS as repo, index (repo)}
+					<ListOption layout="stack" highlight="hover" selected={index === 0}>
 						<span data-catalog-text class="text-body font-semibold text-text"
 							>{repo}</span
 						>
@@ -466,8 +466,8 @@ const SECTIONS = [
 		>
 		<div class="flex items-center gap-2">
 			<Chip><ArrowUp /><span data-catalog-text>c7d8e9f</span></Chip>
-			{#each PARENTS as parent, i (parent)}
-				<Chip tone={i === 0 ? "accent" : "neutral"}
+			{#each PARENTS as parent, index (parent)}
+				<Chip tone={index === 0 ? "accent" : "neutral"}
 					><ArrowDown /><span data-catalog-text>{parent}</span></Chip
 				>
 			{/each}
@@ -582,23 +582,25 @@ const SECTIONS = [
 		>
 		<div class="bg-surface-raised">
 			<TabStrip aria-label="Commit mode">
-				{#each MODES as mode, i (mode)}
-					<Tab selected={i === 1}><span data-catalog-text>{mode}</span></Tab>
+				{#each MODES as mode, index (mode)}
+					<Tab selected={index === 1}
+						><span data-catalog-text>{mode}</span></Tab
+					>
 				{/each}
 			</TabStrip>
 		</div>
 		<div role="tablist" aria-label="Repositories" class="flex gap-1">
-			{#each REPOS as repo, i (repo)}
+			{#each REPOS as repo, index (repo)}
 				<div
 					role="presentation"
 					class={[
 						"grid h-control shrink-0 rounded text-callout font-medium whitespace-nowrap",
-						i === 0
+						index === 0
 							? "bg-surface-raised text-text-strong ring-1 ring-inset ring-border"
 							: "text-text-muted hover:bg-hover hover:text-text",
 					]}
 				>
-					<Tab variant="framed" selected={i === 0}>
+					<Tab variant="framed" selected={index === 0}>
 						<span data-catalog-text>{repo}</span>
 						{#snippet trailing()}
 							<Button icon size="xs" variant="ghost" aria-label="Close {repo}"

@@ -42,13 +42,14 @@ fn a_failed_store_write_leaves_the_old_pin_in_place() {
     let repo = ReviewRepo::new();
     let old = repo.snapshot("edit 1", 1_000);
     repo.store
-        .write(|tx| {
-            tx.execute(
-                "CREATE TRIGGER fail_snapshot_write BEFORE INSERT ON repo_snapshots
+        .write(|transaction| {
+            transaction
+                .execute(
+                    "CREATE TRIGGER fail_snapshot_write BEFORE INSERT ON repo_snapshots
                  BEGIN SELECT RAISE(ABORT, 'simulated store.write failure'); END",
-                [],
-            )
-            .map_err(reviewdb::sqlite_error)?;
+                    [],
+                )
+                .map_err(reviewdb::sqlite_error)?;
             Ok(())
         })
         .unwrap();

@@ -15,6 +15,8 @@ pub(crate) async fn delete_thread<R: Runtime>(
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .change(move |store, repo| store.write(|tx| threads::delete(tx, repo, &id)))
+        .change(move |store, repo| {
+            store.write(|transaction| threads::delete(transaction, repo, &id))
+        })
         .await
 }

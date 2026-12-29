@@ -37,8 +37,8 @@ export async function deleteRemoteBranch(
 			{ title: "Delete Remote Branch", kind: "warning", okLabel: "Delete" },
 		);
 		if (!confirmed) return;
-	} catch (e) {
-		reportErrorToast(e, "Could not delete the remote branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not delete the remote branch");
 		return;
 	}
 
@@ -62,8 +62,8 @@ export async function deleteTag(
 		if (!confirmed) return;
 
 		await safeInvoke("delete_tag", { path: repoPath, tagName });
-	} catch (e) {
-		reportErrorToast(e, "Could not delete the tag");
+	} catch (error) {
+		reportErrorToast(error, "Could not delete the tag");
 		return;
 	}
 
@@ -75,10 +75,10 @@ export async function listRemotes(
 ): Promise<readonly RemoteName[]> {
 	try {
 		return await safeInvoke("list_remotes", { path: repoPath });
-	} catch (e) {
+	} catch (error) {
 		showFailure(
-			`Could not read the remotes, so the menu leaves them out. ${reasonOf(e, "The repository did not answer")}`,
-			e,
+			`Could not read the remotes, so the menu leaves them out. ${reasonOf(error, "The repository did not answer")}`,
+			error,
 		);
 		return [];
 	}
@@ -112,8 +112,8 @@ export async function runTagAction(
 			{ title: "Delete Remote Tag", kind: "warning", okLabel: "Delete" },
 		);
 		if (!confirmed) return;
-	} catch (e) {
-		reportErrorToast(e, "Could not delete the tag");
+	} catch (error) {
+		reportErrorToast(error, "Could not delete the tag");
 		return;
 	}
 
@@ -194,8 +194,8 @@ async function agreesToPublish(untracked: string): Promise<boolean> {
 			kind: "info",
 			okLabel: "Push and Track",
 		});
-	} catch (e) {
-		reportErrorToast(e, "Could not push the branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not push the branch");
 		return false;
 	}
 }
@@ -257,9 +257,11 @@ export async function renameBranch(
 
 	try {
 		await safeInvoke("rename_branch", { path: repoPath, oldName, newName });
-	} catch (e) {
-		const refusal = refusedName(e);
-		if (refusal === null) reportErrorToast(e, "Could not rename the branch");
+	} catch (error) {
+		const refusal = refusedName(error);
+		if (refusal === null) {
+			reportErrorToast(error, "Could not rename the branch");
+		}
 
 		return refusal;
 	}

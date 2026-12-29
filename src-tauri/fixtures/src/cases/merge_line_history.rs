@@ -59,14 +59,14 @@ or aborted merge.
 ";
 
 fn build(out: &Path) {
-    let dest = out.join("merge-line-history");
-    let mut repo = Repo::init(&dest, "main", MIA);
+    let destination = out.join("merge-line-history");
+    let mut repo = Repo::init(&destination, "main", MIA);
     let mut day = 0;
-    let mut commit = |repo: &mut Repo, author: Identity, settings: &[&str], msg: &str| {
+    let mut commit = |repo: &mut Repo, author: Identity, settings: &[&str], message: &str| {
         repo.write("retry.ts", &(settings.join("\n") + "\n"));
         repo.add_all();
         day += 1;
-        repo.commit(author.on_day(day), msg);
+        repo.commit(author.on_day(day), message);
     };
 
     commit(&mut repo, MIA, &SETTINGS, "Add the retry settings");

@@ -15,21 +15,21 @@ use trunk_git::error::TrunkError;
 /// `illegal_transition` when `channel` may not make that move, and the
 /// `SQLite` error when a query or the write fails.
 pub fn set_state(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ThreadId,
     next: ThreadState,
     channel: Channel,
     now: i64,
 ) -> Result<(), TrunkError> {
-    set_state_at_commit(conn, repo_path, id, next, channel, None, now)
+    set_state_at_commit(connection, repo_path, id, next, channel, None, now)
 }
 
 /// # Errors
 ///
 /// As `set_state`.
 pub fn set_state_at_commit(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ThreadId,
     next: ThreadState,
@@ -37,7 +37,7 @@ pub fn set_state_at_commit(
     commit: Option<CommitId>,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let current: Option<ThreadState> = conn.first(
+    let current: Option<ThreadState> = connection.first(
         "SELECT state FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
@@ -50,11 +50,11 @@ pub fn set_state_at_commit(
 
     let next = current.transition(next, channel)?;
 
-    conn.run(
+    connection.run(
         "UPDATE threads SET state = ?2, updated_at = ?3 WHERE id = ?1",
         rusqlite::params![id, next, now],
     )?;
-    history::record(conn, id, next, channel, commit, now)?;
+    history::record(connection, id, next, channel, commit, now)?;
 
     Ok(())
 }
@@ -69,8 +69,8 @@ pub fn set_state_at_commit(
 ///
 /// Returns `not_found` when `id` names no thread, and the `SQLite` error when
 /// the read fails.
-pub fn last_action(conn: &Connection, id: &ThreadId) -> Result<Channel, TrunkError> {
-    let channel: Option<Channel> = conn
+pub fn last_action(connection: &Connection, id: &ThreadId) -> Result<Channel, TrunkError> {
+    let channel: Option<Channel> = connection
         .first(
             "SELECT channel FROM (
                  SELECT channel, created_at AS at FROM threads WHERE id = ?1

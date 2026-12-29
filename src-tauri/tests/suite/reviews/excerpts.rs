@@ -2,8 +2,8 @@ use crate::common::context::TestContext;
 
 #[test]
 fn each_line_is_coloured_past_its_gutter() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
 
     review.comment_quoting("src/main.rs", "+let x = 1;\n fn y() {}");
 
@@ -17,8 +17,8 @@ fn each_line_is_coloured_past_its_gutter() {
 
 #[test]
 fn a_file_in_an_unknown_language_is_left_uncoloured() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
 
     review.comment_quoting("notes.unknownext", "+plain words");
 

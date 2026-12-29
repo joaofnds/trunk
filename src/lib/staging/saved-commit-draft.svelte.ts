@@ -54,10 +54,10 @@ export class SavedCommitDraft {
 		try {
 			const saved = await getCommitDraft(repository());
 			if (saved) form.draft = saved;
-		} catch (failure) {
+		} catch (error) {
 			const message = "Could not restore the saved commit draft";
-			this.#error = errorMessage(failure, message);
-			reportErrorToast(failure, message);
+			this.#error = errorMessage(error, message);
+			reportErrorToast(error, message);
 		} finally {
 			this.#loaded = true;
 		}

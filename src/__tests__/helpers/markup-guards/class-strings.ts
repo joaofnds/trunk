@@ -88,10 +88,10 @@ function templateTexts(
 	of: TextsOf,
 ): string[] {
 	return quasis.reduce(
-		(written, quasi, i) => {
+		(written, quasi, index) => {
 			const longer = written.map((text) => text + (quasi.value.cooked ?? ""));
-			return i < expressions.length
-				? product(longer, of(expressions[i]))
+			return index < expressions.length
+				? product(longer, of(expressions[index]))
 				: longer;
 		},
 		[""],
@@ -139,16 +139,16 @@ type Chunks = AST.Attribute["value"];
 export function texts(value: Chunks, bindings: Scope): string[] {
 	if (value === true) return [""];
 
-	let acc = [""];
+	let written = [""];
 	for (const chunk of Array.isArray(value) ? value : [value]) {
 		const options =
 			chunk.type === "Text"
 				? [chunk.data]
 				: (literals(chunk.expression, bindings) ?? [OPAQUE]);
-		acc = product(acc, options);
+		written = product(written, options);
 	}
 
-	return acc;
+	return written;
 }
 
 export function words(value: Chunks, bindings: Scope): string[] {

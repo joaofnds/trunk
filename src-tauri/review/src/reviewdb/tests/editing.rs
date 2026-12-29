@@ -36,7 +36,9 @@ fn a_sent_reply_takes_an_edit() {
     let reply = repo.reply(&thread);
 
     repo.store
-        .write(|tx| replies::edit(tx, &repo.canonical, &reply, "edited reply", 1_002))
+        .write(|transaction| {
+            replies::edit(transaction, &repo.canonical, &reply, "edited reply", 1_002)
+        })
         .unwrap();
 
     assert_eq!(repo.replies(&thread)[0].text, "edited reply");
@@ -48,7 +50,8 @@ fn an_agent_reply_refuses_an_edit() {
     let thread = repo.comment("x");
     let reply = repo.agent_reply(&thread);
 
-    let refused = repo.refusal_of(|tx, repo| replies::edit(tx, repo, &reply, "hacked", 1_002));
+    let refused = repo
+        .refusal_of(|transaction, repo| replies::edit(transaction, repo, &reply, "hacked", 1_002));
 
     assert_eq!(refused, Code::NotEditable);
 }
@@ -58,10 +61,11 @@ fn an_agent_thread_refuses_an_edit() {
     let repo = ReviewRepo::empty();
     let thread = repo.comment("x");
     repo.store
-        .write(|tx| tx.run("UPDATE threads SET channel = 'agent'", []))
+        .write(|transaction| transaction.run("UPDATE threads SET channel = 'agent'", []))
         .unwrap();
 
-    let refused = repo.refusal_of(|tx, repo| threads::edit(tx, repo, &thread, "hacked", 1_002));
+    let refused = repo
+        .refusal_of(|transaction, repo| threads::edit(transaction, repo, &thread, "hacked", 1_002));
 
     assert_eq!(refused, Code::NotEditable);
 }
@@ -72,7 +76,9 @@ fn an_unknown_thread_is_not_found_and_leaves_the_others_as_they_were() {
     repo.comment("untouched");
     let unknown = ThreadId::from("no-such-id");
 
-    let refused = repo.refusal_of(|tx, repo| threads::edit(tx, repo, &unknown, "ignored", 2_000));
+    let refused = repo.refusal_of(|transaction, repo| {
+        threads::edit(transaction, repo, &unknown, "ignored", 2_000)
+    });
 
     assert_eq!(refused, Code::NotFound);
     assert_eq!(texts(&repo), ["untouched"]);

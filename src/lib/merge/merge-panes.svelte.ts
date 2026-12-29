@@ -170,12 +170,12 @@ export class MergePanes {
 	unfold(row: MergeSideRow, side: MergeSide, control: HTMLElement): void {
 		const focused = document.activeElement === control;
 		this.#reading = side;
-		this.view.rows.unfold(row.regionIdx);
+		this.view.rows.unfold(row.regionIndex);
 		if (!focused) return;
 
 		const line = this.view.rows.model.rows.find(
 			(shown) =>
-				shown.regionIdx === row.regionIdx &&
+				shown.regionIndex === row.regionIndex &&
 				shown.slot >= row.slot &&
 				shown[side],
 		);
@@ -184,7 +184,7 @@ export class MergePanes {
 			const first =
 				line &&
 				pane?.querySelector<HTMLElement>(
-					`[data-context="${line.regionIdx}-${line.slot}"]`,
+					`[data-context="${line.regionIndex}-${line.slot}"]`,
 				);
 			(first ?? pane)?.focus({ preventScroll: true });
 		});

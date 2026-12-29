@@ -7,14 +7,14 @@ use crate::common::context::TestContext;
 use crate::host::fixtures::application::boot;
 
 pub(super) struct Diverged {
-    pub(super) ctx: TestContext,
+    pub(super) context: TestContext,
     pub(super) host: Headless,
     pub(super) main: String,
     pub(super) feature: String,
 }
 
 pub(super) fn diverged() -> Diverged {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "one\n")
         .with_commit_at("root", 1_700_000_000)
         .with_branch("feature")
@@ -25,13 +25,18 @@ pub(super) fn diverged() -> Diverged {
         .with_file("a.txt", "two\n")
         .with_commit_at("main edits a.txt", 1_700_172_800)
         .build();
-    let main = ctx.resolve_ref("main").unwrap();
-    let feature = ctx.resolve_ref("feature").unwrap();
+    let main = context.resolve_ref("main").unwrap();
+    let feature = context.resolve_ref("feature").unwrap();
     let host = boot(WatcherState::disabled());
-    invoke(host.caller(), "open_repo", json!({ "path": ctx.path() })).unwrap();
+    invoke(
+        host.caller(),
+        "open_repo",
+        json!({ "path": context.path() }),
+    )
+    .unwrap();
 
     Diverged {
-        ctx,
+        context,
         host,
         main,
         feature,

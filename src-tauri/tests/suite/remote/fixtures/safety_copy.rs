@@ -11,20 +11,20 @@ pub(crate) fn the_kept_copy() -> CopyAfterPull {
     }
 }
 
-pub(crate) fn pull_safety_copy_tree(ctx: &TestContext) -> Option<git2::Oid> {
-    let entry = ctx
+pub(crate) fn pull_safety_copy_tree(context: &TestContext) -> Option<git2::Oid> {
+    let entry = context
         .list_stashes()
         .unwrap()
         .into_iter()
         .find(|entry| entry.message.ends_with("Trunk: changes before pull"))?;
-    let repo = ctx.repo();
+    let repo = context.repo();
     let commit = repo.find_commit(entry.oid.oid()).unwrap();
 
     Some(commit.tree_id())
 }
 
-pub(crate) fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String {
-    let repo = ctx.repo();
+pub(crate) fn blob_at(context: &TestContext, tree: git2::Oid, file: &str) -> String {
+    let repo = context.repo();
     let tree = repo.find_tree(tree).unwrap();
     let blob = tree_entry::at(&tree, Path::new(file))
         .unwrap()
@@ -37,8 +37,9 @@ pub(crate) fn blob_at(ctx: &TestContext, tree: git2::Oid, file: &str) -> String 
     String::from_utf8(blob.content().to_vec()).unwrap()
 }
 
-pub(crate) fn stash_names(ctx: &TestContext) -> Vec<String> {
-    ctx.list_stashes()
+pub(crate) fn stash_names(context: &TestContext) -> Vec<String> {
+    context
+        .list_stashes()
         .unwrap()
         .into_iter()
         .map(|entry| entry.message)

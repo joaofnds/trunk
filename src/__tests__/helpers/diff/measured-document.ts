@@ -72,15 +72,15 @@ export async function openMeasured(
 	stubLayout({
 		width: 900,
 		height: 400,
-		measure(el) {
-			if (el.matches(RENDERED_DIFF)) {
+		measure(element) {
+			if (element.matches(RENDERED_DIFF)) {
 				return { top: paneTop, height: viewportHeight };
 			}
 
-			if (!el.matches(RENDERED_BLOCK)) return;
+			if (!element.matches(RENDERED_BLOCK)) return;
 
-			const block = el.querySelector<HTMLElement>("[data-test-top]");
-			const viewport = el.closest<HTMLElement>(RENDERED_DIFF);
+			const block = element.querySelector<HTMLElement>("[data-test-top]");
+			const viewport = element.closest<HTMLElement>(RENDERED_DIFF);
 			if (!block || !viewport) return;
 
 			return {

@@ -47,8 +47,8 @@ describe(CommentComposer, () => {
 
 	it("does not seed an already restored editor again after remount", async () => {
 		host.draft = draftOn(linesTaken(1), "old disk text");
-		const p = composerProps();
-		const view = mountComposer(scheduler, p);
+		const props = composerProps();
+		const view = mountComposer(scheduler, props);
 		await waitFor(() =>
 			expect(screen.getByRole("textbox")).toHaveValue("old disk text"),
 		);
@@ -57,16 +57,16 @@ describe(CommentComposer, () => {
 		});
 		view.unmount();
 
-		mountComposer(scheduler, p);
+		mountComposer(scheduler, props);
 		await repliesShown();
 
 		expect(screen.getByRole("textbox")).toHaveValue("");
 	});
 
 	it("saves the pending edit when the rendered composer moves from footer to block", async () => {
-		const p = composerProps();
-		const footer = { ...p, placement: "footer" as const };
-		const block = { ...p, placement: "block" as const };
+		const props = composerProps();
+		const footer = { ...props, placement: "footer" as const };
+		const block = { ...props, placement: "block" as const };
 		const view = mountComposer(scheduler, footer);
 		await repliesShown();
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -84,9 +84,9 @@ describe(CommentComposer, () => {
 	});
 
 	it("waits for the footer's save before the block composer cancels the draft", async () => {
-		const p = composerProps();
-		const footer = { ...p, placement: "footer" as const };
-		const block = { ...p, placement: "block" as const };
+		const props = composerProps();
+		const footer = { ...props, placement: "footer" as const };
+		const block = { ...props, placement: "block" as const };
 		const view = mountComposer(scheduler, footer);
 		await repliesShown();
 		const release = host.hold("save_draft");
@@ -147,11 +147,11 @@ describe(CommentComposer, () => {
 	});
 
 	it("keeps its text when another review becomes active before the draft is saved", async () => {
-		const p = {
+		const props = {
 			...composerProps(),
 			activeReview: aReview({ id: aReviewId("review-a") }),
 		};
-		const view = mountComposer(scheduler, p);
+		const view = mountComposer(scheduler, props);
 		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -161,20 +161,20 @@ describe(CommentComposer, () => {
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
 		await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 		await view.rerender({
-			...p,
+			...props,
 			activeReview: aReview({ id: aReviewId("review-b") }),
 		});
 
 		release();
-		await waitFor(() => expect(p.composerSession.submitting).toBe(false));
+		await waitFor(() => expect(props.composerSession.submitting).toBe(false));
 
 		expect(host.threads).toEqual([]);
 		expect(screen.getByRole("textbox")).toHaveValue("belongs to a");
 	});
 
 	it("goes into the first review that becomes active before the draft is saved", async () => {
-		const p = composerProps();
-		const view = mountComposer(scheduler, p);
+		const props = composerProps();
+		const view = mountComposer(scheduler, props);
 		await repliesShown();
 		const release = host.hold("save_draft");
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -184,15 +184,15 @@ describe(CommentComposer, () => {
 		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
 		await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 		await view.rerender({
-			...p,
+			...props,
 			activeReview: aReview({ id: aReviewId("review-a") }),
 		});
 
 		release();
-		await waitFor(() => expect(p.composerSession.submitting).toBe(false));
+		await waitFor(() => expect(props.composerSession.submitting).toBe(false));
 
 		expect(host.threads).toHaveLength(1);
-		expect(p.composerSession.draft.text).toBe("");
+		expect(props.composerSession.draft.text).toBe("");
 	});
 
 	it("submits to the captured commit when navigation occurs during autosave", async () => {

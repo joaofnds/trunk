@@ -5,10 +5,10 @@ use git2::{ObjectType, Oid, Repository, RepositoryInitOptions, Signature, Time};
 const FIRST_COMMIT_SECS: i64 = 1_767_225_600;
 
 pub(crate) fn init(dir: &Path) -> Repository {
-    let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    let mut options = RepositoryInitOptions::new();
+    options.initial_head("main");
 
-    Repository::init_opts(dir, &opts).unwrap()
+    Repository::init_opts(dir, &options).unwrap()
 }
 
 pub(crate) fn commit_file(repo: &Repository, path: &str, content: &str, message: &str) -> Oid {
@@ -19,10 +19,17 @@ pub(crate) fn commit_file(repo: &Repository, path: &str, content: &str, message:
     let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
     let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
     let parents: Vec<&git2::Commit> = parent.iter().collect();
-    let sig = pinned();
+    let signature = pinned();
 
-    repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &parents)
-        .unwrap()
+    repo.commit(
+        Some("HEAD"),
+        &signature,
+        &signature,
+        message,
+        &tree,
+        &parents,
+    )
+    .unwrap()
 }
 
 fn pinned() -> Signature<'static> {

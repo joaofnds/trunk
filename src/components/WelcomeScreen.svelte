@@ -19,7 +19,7 @@ interface Props {
 	/** A missing choice opens the native folder chooser. */
 	onopen: (choice?: RecentRepo) => void;
 	opening: Opening | null;
-	error: string | null;
+	failure: string | null;
 }
 
 interface OpenStatus {
@@ -27,12 +27,12 @@ interface OpenStatus {
 	readonly words: string;
 }
 
-const { onopen, opening, error }: Props = $props();
+const { onopen, opening, failure }: Props = $props();
 
 const says = $derived.by((): OpenStatus | null => {
 	if (opening) return { tone: "busy", words: underWay(opening) };
 
-	return error === null ? null : { tone: "fault", words: error };
+	return failure === null ? null : { tone: "fault", words: failure };
 });
 
 let openRow: HTMLDivElement;
@@ -61,8 +61,8 @@ onMount(showRecents);
 async function showRecents(): Promise<void> {
 	try {
 		recents = await readRecents();
-	} catch (e) {
-		reportErrorToast(e, "Could not load the recent repositories");
+	} catch (error) {
+		reportErrorToast(error, "Could not load the recent repositories");
 	}
 }
 
@@ -84,8 +84,8 @@ async function readRecents(): Promise<RecentEntry[]> {
 async function handleRemoveRecent(path: string) {
 	try {
 		await removeRecentRepo(path);
-	} catch (e) {
-		reportErrorToast(e, "Could not remove the recent repository");
+	} catch (error) {
+		reportErrorToast(error, "Could not remove the recent repository");
 		return;
 	}
 

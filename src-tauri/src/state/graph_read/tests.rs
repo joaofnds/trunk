@@ -107,8 +107,8 @@ fn a_changed_fetch_mapping_retries_with_the_current_upstream() {
 
 #[test]
 fn a_reference_change_during_capture_is_never_stamped_as_current() {
-    let temp = tempfile::tempdir().unwrap();
-    let repo = git2::Repository::init_bare(temp.path()).unwrap();
+    let temporary = tempfile::tempdir().unwrap();
+    let repo = git2::Repository::init_bare(temporary.path()).unwrap();
     let oid = commit_beside(&repo, &[], &[], &by("Mia", 100), "Initial");
     repo.reference("refs/heads/main", oid, false, "commit")
         .unwrap();

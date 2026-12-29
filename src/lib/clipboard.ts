@@ -26,8 +26,8 @@ async function copy({
 	try {
 		await writeText(text);
 		showToast(`Copied ${shown}`, "success");
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
 		showToast(`Could not copy: ${message}`, "error");
 	}
 }

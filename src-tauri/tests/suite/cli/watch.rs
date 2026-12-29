@@ -24,9 +24,9 @@ fn prints_the_id_once_for_two_changes_made_together() {
     let watch = repo.watch();
 
     repo.store
-        .write(|tx| {
-            reviews::rename(tx, &repo.canonical, &repo.sent, "renamed", 900)?;
-            threads::edit(tx, &repo.canonical, &repo.note, "reworded", 900)
+        .write(|transaction| {
+            reviews::rename(transaction, &repo.canonical, &repo.sent, "renamed", 900)?;
+            threads::edit(transaction, &repo.canonical, &repo.note, "reworded", 900)
         })
         .unwrap();
 
@@ -89,9 +89,9 @@ fn as_json_tells_of_a_new_title_before_the_thread_changed_with_it() {
     let watch = repo.watch_json();
 
     repo.store
-        .write(|tx| {
-            reviews::rename(tx, &repo.canonical, &repo.sent, "renamed", 900)?;
-            threads::edit(tx, &repo.canonical, &repo.note, "reworded", 900)
+        .write(|transaction| {
+            reviews::rename(transaction, &repo.canonical, &repo.sent, "renamed", 900)?;
+            threads::edit(transaction, &repo.canonical, &repo.note, "reworded", 900)
         })
         .unwrap();
 

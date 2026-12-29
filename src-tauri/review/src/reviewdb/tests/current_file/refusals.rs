@@ -14,7 +14,7 @@ use selections::first_line;
 #[test]
 fn an_untracked_file_is_not_found() {
     let repo = ReviewRepo::new();
-    repo.ctx.write("secret.env", "TOKEN=abc123");
+    repo.context.write("secret.env", "TOKEN=abc123");
 
     let refused = repo
         .comment_on_current_file("secret.env", first_line())
@@ -38,8 +38,8 @@ fn a_path_inside_the_git_directory_is_not_found() {
 #[test]
 fn a_tracked_symlink_is_not_found() {
     let repo = ReviewRepo::new();
-    repo.ctx.write("secret.env", "TOKEN=abc123");
-    stage_link(&repo.ctx.repo(), "a.txt", "secret.env");
+    repo.context.write("secret.env", "TOKEN=abc123");
+    stage_link(&repo.context.repo(), "a.txt", "secret.env");
 
     let refused = repo
         .comment_on_current_file("a.txt", first_line())
@@ -51,8 +51,8 @@ fn a_tracked_symlink_is_not_found() {
 #[test]
 fn a_tracked_file_replaced_by_a_symlink_is_not_found_and_says_nothing_of_its_target() {
     let repo = ReviewRepo::new();
-    repo.ctx.write("secret.env", "DUMMY_SECRET");
-    replace_with_a_link(&repo.ctx.repo(), "a.txt", "secret.env");
+    repo.context.write("secret.env", "DUMMY_SECRET");
+    replace_with_a_link(&repo.context.repo(), "a.txt", "secret.env");
 
     let refused = repo
         .comment_on_current_file("a.txt", first_line())
@@ -80,7 +80,7 @@ fn a_tracked_file_below_a_symlinked_parent_is_not_found_and_says_nothing_of_its_
 #[test]
 fn an_index_that_will_not_read_is_reported_and_leaves_no_thread() {
     let repo = ReviewRepo::new();
-    repo.ctx.write(".git/index", "not a git index");
+    repo.context.write(".git/index", "not a git index");
 
     let refused = repo
         .comment_on_current_file("a.txt", first_line())

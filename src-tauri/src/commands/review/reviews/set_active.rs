@@ -16,7 +16,7 @@ pub(crate) async fn set_active_review<R: Runtime>(
     RepoReviews::open(&activity, &app, &path)
         .await?
         .change(move |store, repo| {
-            store.write(|tx| reviews::set_active_checked(tx, repo, &review_id))
+            store.write(|transaction| reviews::set_active_checked(transaction, repo, &review_id))
         })
         .await
 }

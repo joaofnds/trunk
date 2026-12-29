@@ -106,8 +106,8 @@ fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
 
     builder
-        .register_asynchronous_uri_scheme_protocol("trunk-asset", |ctx, request, responder| {
-            let app = ctx.app_handle().clone();
+        .register_asynchronous_uri_scheme_protocol("trunk-asset", |context, request, responder| {
+            let app = context.app_handle().clone();
             let uri = request.uri().to_string();
             tauri::async_runtime::spawn_blocking(move || {
                 responder.respond(asset_protocol::serve_trunk_asset(&app, &uri));

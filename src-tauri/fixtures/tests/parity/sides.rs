@@ -11,8 +11,8 @@ use super::verbs::Build;
 pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &str) {
     let git_paths = repositories_of(root, git_side);
     let repo_paths = repositories_of(root, repo_side);
-    let expected = fingerprint::fingerprint(root, &as_strs(&git_paths)).unwrap();
-    let actual = fingerprint::fingerprint(root, &as_strs(&repo_paths)).unwrap();
+    let expected = fingerprint::fingerprint(root, &borrowed(&git_paths)).unwrap();
+    let actual = fingerprint::fingerprint(root, &borrowed(&repo_paths)).unwrap();
     let strip = |text: &str| {
         text.lines()
             .filter(|line| !line.starts_with("repo "))
@@ -60,7 +60,7 @@ fn repositories_of(root: &Path, side: &str) -> Vec<String> {
     paths
 }
 
-fn as_strs(paths: &[String]) -> Vec<&str> {
+fn borrowed(paths: &[String]) -> Vec<&str> {
     paths.iter().map(String::as_str).collect()
 }
 

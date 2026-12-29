@@ -8,19 +8,19 @@ use crate::test_context::TestContext;
 
 pub(crate) struct LostObject {
     path: PathBuf,
-    content: Vec<u8>,
+    bytes: Vec<u8>,
 }
 
 impl LostObject {
-    pub(crate) fn from(ctx: &TestContext, oid: CommitId) -> Self {
-        let path = loose_object(ctx, oid);
-        let content = fs::read(&path).unwrap();
+    pub(crate) fn from(context: &TestContext, oid: CommitId) -> Self {
+        let path = loose_object(context, oid);
+        let bytes = fs::read(&path).unwrap();
         fs::remove_file(&path).unwrap();
 
-        Self { path, content }
+        Self { path, bytes }
     }
 
     pub(crate) fn give_back(self) {
-        fs::write(self.path, self.content).unwrap();
+        fs::write(self.path, self.bytes).unwrap();
     }
 }

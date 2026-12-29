@@ -30,10 +30,10 @@ pub(super) fn feature_diverged_from_main() -> TestContext {
 }
 
 pub(super) fn main_behind_feature() -> TestContext {
-    let ctx = one_commit();
-    ctx.create_branch("feature", None).unwrap();
-    commit_file(&ctx, "feature.txt");
-    ctx.checkout_branch("main").unwrap();
+    let context = one_commit();
+    context.create_branch("feature", None).unwrap();
+    commit_file(&context, "feature.txt");
+    context.checkout_branch("main").unwrap();
 
-    ctx
+    context
 }

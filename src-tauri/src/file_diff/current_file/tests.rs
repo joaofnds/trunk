@@ -394,12 +394,12 @@ fn a_path_escaping_the_repository_is_refused() {
         outside.path().file_name().unwrap().to_str().unwrap()
     );
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, &escape)
         .unwrap_err();
 
     assert_eq!(
-        err.code,
+        error.code,
         Code::NotFound,
         "a path resolving outside the repository is refused"
     );
@@ -417,12 +417,12 @@ fn a_tracked_symlink_into_the_repository_cannot_read_an_ignored_file() {
     index.write().unwrap();
     drop(index);
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "leak.txt")
         .unwrap_err();
 
     assert_eq!(
-        err.code,
+        error.code,
         Code::NotFound,
         "a symlink git tracks must not hand back the ignored file it points at"
     );
@@ -435,12 +435,12 @@ fn a_regular_index_entry_replaced_by_a_worktree_symlink_is_refused() {
     fs::remove_file(dir.path().join("leak.txt")).unwrap();
     std::os::unix::fs::symlink("secret.env", dir.path().join("leak.txt")).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "leak.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
-    assert!(!err.message.contains("DUMMY_SECRET"));
+    assert_eq!(error.code, Code::NotFound);
+    assert!(!error.message.contains("DUMMY_SECRET"));
 }
 
 #[test]
@@ -451,12 +451,12 @@ fn a_regular_index_entry_below_a_symlinked_parent_is_refused() {
     fs::write(dir.path().join(".git/private"), "DUMMY_SECRET\n").unwrap();
     std::os::unix::fs::symlink(".git", dir.path().join("alias")).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "alias/private")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
-    assert!(!err.message.contains("DUMMY_SECRET"));
+    assert_eq!(error.code, Code::NotFound);
+    assert!(!error.message.contains("DUMMY_SECRET"));
 }
 
 #[test]
@@ -468,22 +468,22 @@ fn an_untracked_file_inside_the_repository_is_refused() {
     index.write().unwrap();
     drop(index);
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "untracked.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
 fn a_missing_file_is_not_found() {
     let (_dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "absent.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
@@ -491,11 +491,11 @@ fn a_tracked_file_missing_from_the_worktree_is_not_found() {
     let (dir, repo) = fixture_with_a_staged_file("present.txt", "one\n");
     fs::remove_file(dir.path().join("present.txt")).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "present.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
@@ -504,11 +504,11 @@ fn a_tracked_file_replaced_by_a_directory_is_not_found() {
     fs::remove_file(dir.path().join("present.txt")).unwrap();
     fs::create_dir(dir.path().join("present.txt")).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "present.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFound);
+    assert_eq!(error.code, Code::NotFound);
 }
 
 #[test]
@@ -518,9 +518,9 @@ fn an_unreadable_index_is_not_reported_as_a_missing_file() {
     fs::write(dir.path().join(".git/index"), "not a git index").unwrap();
     let repo = git2::Repository::open(dir.path()).unwrap();
 
-    let err = CurrentSourceCache::default()
+    let error = CurrentSourceCache::default()
         .current_file_diff(&repo, "present.txt")
         .unwrap_err();
 
-    assert_eq!(err.code, Code::GitError);
+    assert_eq!(error.code, Code::GitError);
 }

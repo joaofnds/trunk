@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use git2::{Diff, Patch, Repository};
 use trunk_git::diff::{
     DiffRequestOptions, Hunk, commit_diff, file_indices, hunks_of, staged_diff, unstaged_view_diff,
-    workdir_diff_opts,
+    workdir_diff_options,
 };
 use trunk_git::error::TrunkError;
 use trunk_git::git_path::GitPath;
@@ -106,7 +106,7 @@ fn diff_of<'r>(
         Changeset::Uncommitted(Group::Conflicted) => tree_to_working_tree(
             repo,
             head::tree(repo)?.as_ref(),
-            &mut workdir_diff_opts(file_path.as_bytes()),
+            &mut workdir_diff_options(file_path.as_bytes()),
         ),
         Changeset::Uncommitted(Group::Unstaged) => {
             unstaged_view_diff(repo, file_path.as_bytes(), &view_options())

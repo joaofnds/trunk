@@ -25,14 +25,17 @@ export class MergeBase {
 	}
 
 	async show(
-		{ regionIdx, conflictNum }: { regionIdx: number; conflictNum: number },
+		{
+			regionIndex,
+			conflictNumber,
+		}: { regionIndex: number; conflictNumber: number },
 		opener: HTMLElement,
 	): Promise<void> {
 		const { open, loading } = this.file;
-		const region = open?.sides.regions[regionIdx];
+		const region = open?.sides.regions[regionIndex];
 		if (loading || !open?.sides.base_oid || region?.type !== "conflict") return;
 
-		const asked: ShownBase = { conflict: conflictNum, step: "reading" };
+		const asked: ShownBase = { conflict: conflictNumber, step: "reading" };
 		this.#shown = asked;
 		this.#opener = opener;
 		try {
@@ -41,18 +44,18 @@ export class MergeBase {
 				filePath: open.path,
 				baseOid: open.sides.base_oid,
 				selection: {
-					ordinal: conflictNum - 1,
+					ordinal: conflictNumber - 1,
 					ours: region.oursLines,
 					theirs: region.theirsLines,
 				},
 			});
 			if (this.#shown === asked) {
-				this.#shown = { conflict: conflictNum, step: "read", content };
+				this.#shown = { conflict: conflictNumber, step: "read", content };
 			}
 		} catch (error) {
 			if (this.#shown === asked) {
 				this.#shown = {
-					conflict: conflictNum,
+					conflict: conflictNumber,
 					step: "failed",
 					error: errorMessage(error, "Could not read the merge base"),
 				};

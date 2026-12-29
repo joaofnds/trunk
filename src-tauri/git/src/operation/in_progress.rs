@@ -211,15 +211,15 @@ fn lossy(name: &[u8]) -> String {
 /// In the forms `git fmt-merge-msg` writes for a single branch, remote-tracking branch or
 /// tag.
 #[must_use]
-pub(crate) fn extract_merge_source(merge_msg: Option<&str>) -> Option<String> {
-    let msg = merge_msg?.lines().next()?;
+pub(crate) fn extract_merge_source(merge_message: Option<&str>) -> Option<String> {
+    let message = merge_message?.lines().next()?;
     [
         "Merge branch '",
         "Merge remote-tracking branch '",
         "Merge tag '",
     ]
     .iter()
-    .find_map(|prefix| msg.strip_prefix(prefix))
+    .find_map(|prefix| message.strip_prefix(prefix))
     .and_then(|rest| {
         rest.split_once("' of ")
             .or_else(|| rest.split_once("' into "))

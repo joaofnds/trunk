@@ -151,9 +151,9 @@ pub(super) fn evaluate<R: Runtime>(app: &AppHandle<R>, page: &Page, js: &str) ->
 
     let (id, reply) = page.expect_reply();
     let source = serde_json::to_string(js).expect("a string serializes");
-    if let Err(e) = webview.eval(format!("window.__trunkDrive.run({id}, {source})")) {
+    if let Err(error) = webview.eval(format!("window.__trunkDrive.run({id}, {source})")) {
         page.forget(id);
-        return Err(format!("eval: {e}").into());
+        return Err(format!("eval: {error}").into());
     }
 
     let reply = reply.recv_timeout(PAGE_DEADLINE).map_err(|error| {

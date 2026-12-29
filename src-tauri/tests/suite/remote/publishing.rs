@@ -9,16 +9,16 @@ use unpublished::on_a_branch_the_remote_lacks;
 
 #[test]
 fn publishing_a_branch_puts_it_on_the_remote_and_tracks_it() {
-    let ctx = on_a_branch_the_remote_lacks();
-    let remote = ctx.remote();
+    let context = on_a_branch_the_remote_lacks();
+    let remote = context.remote();
 
     remote.push_publish("origin", "topic").unwrap();
 
     assert_eq!(
-        remote_tip(&bare_remote(&ctx, "origin"), "topic"),
-        ctx.repo().head().unwrap().target().unwrap()
+        remote_tip(&bare_remote(&context, "origin"), "topic"),
+        context.repo().head().unwrap().target().unwrap()
     );
-    let config = ctx.repo().config().unwrap().snapshot().unwrap();
+    let config = context.repo().config().unwrap().snapshot().unwrap();
     assert_eq!(config.get_str("branch.topic.remote").unwrap(), "origin");
     assert_eq!(
         config.get_str("branch.topic.merge").unwrap(),
@@ -28,14 +28,14 @@ fn publishing_a_branch_puts_it_on_the_remote_and_tracks_it() {
 
 #[test]
 fn publishing_refuses_when_the_repo_left_the_confirmed_branch() {
-    let ctx = on_a_branch_the_remote_lacks();
-    git(ctx.repo_path(), &["checkout", "--quiet", "main"]);
+    let context = on_a_branch_the_remote_lacks();
+    git(context.repo_path(), &["checkout", "--quiet", "main"]);
 
-    let result = ctx.remote().push_publish("origin", "topic");
+    let result = context.remote().push_publish("origin", "topic");
 
     assert_eq!(result.unwrap_err().code, Code::PushTargetChanged);
     assert!(
-        git2::Repository::open(bare_remote(&ctx, "origin"))
+        git2::Repository::open(bare_remote(&context, "origin"))
             .unwrap()
             .find_reference("refs/heads/topic")
             .is_err(),
@@ -45,9 +45,9 @@ fn publishing_refuses_when_the_repo_left_the_confirmed_branch() {
 
 #[test]
 fn publishing_names_the_remote_when_only_the_remote_changed() {
-    let ctx = on_a_branch_the_remote_lacks();
+    let context = on_a_branch_the_remote_lacks();
 
-    let result = ctx.remote().push_publish("mirror", "topic");
+    let result = context.remote().push_publish("mirror", "topic");
 
     assert_eq!(
         result.unwrap_err().message,
@@ -57,16 +57,16 @@ fn publishing_names_the_remote_when_only_the_remote_changed() {
 
 #[test]
 fn publishing_names_both_the_branch_and_the_remote_when_both_changed() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_branch("topic")
         .with_remote("origin")
         .with_remote("upstream")
         .build();
-    track_upstream(&ctx, "upstream", "main");
+    track_upstream(&context, "upstream", "main");
 
-    let result = ctx.remote().push_publish("origin", "topic");
+    let result = context.remote().push_publish("origin", "topic");
 
     assert_eq!(
         result.unwrap_err().message,

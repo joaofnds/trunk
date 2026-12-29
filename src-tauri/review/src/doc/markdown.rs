@@ -6,11 +6,11 @@ pub(super) fn fence_length(body: &str) -> usize {
 
 /// The delimiter around some code has to be longer than any run of backticks in it
 /// (`CommonMark` §4.5 for a block, §6.1 for a span).
-fn longest_backtick_run(s: &str) -> usize {
+fn longest_backtick_run(text: &str) -> usize {
     let mut longest = 0usize;
     let mut current = 0usize;
-    for b in s.as_bytes() {
-        if *b == b'`' {
+    for byte in text.as_bytes() {
+        if *byte == b'`' {
             current += 1;
             longest = longest.max(current);
         } else {
@@ -46,20 +46,20 @@ pub(super) fn fence_language(file_path: &str) -> &'static str {
     }
 }
 
-pub(super) fn inline_code(s: &str) -> String {
-    let delim = "`".repeat(longest_backtick_run(s) + 1);
-    if s.starts_with('`') || s.ends_with('`') {
-        format!("{delim} {s} {delim}")
+pub(super) fn inline_code(text: &str) -> String {
+    let delim = "`".repeat(longest_backtick_run(text) + 1);
+    if text.starts_with('`') || text.ends_with('`') {
+        format!("{delim} {text} {delim}")
     } else {
-        format!("{delim}{s}{delim}")
+        format!("{delim}{text}{delim}")
     }
 }
 
 /// The name of a file in a git tree may hold a newline, and could forge a heading of the
 /// document or a line of the CLI's index.
 #[must_use]
-pub fn sanitize_heading_text(s: &str) -> String {
-    s.chars()
+pub fn sanitize_heading_text(text: &str) -> String {
+    text.chars()
         .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
         .collect()
 }

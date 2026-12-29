@@ -30,7 +30,7 @@ fn a_subscriber_that_refused_a_doorbell_hears_the_next_one() {
     let socket = only_socket(&repo);
     let full = FullQueue::at(&socket);
 
-    events::ring(repo.ctx.data_dir());
+    events::ring(repo.context.data_dir());
 
     assert!(socket.exists());
     drop(full);
@@ -46,7 +46,7 @@ fn a_doorbell_does_not_wait_for_a_subscriber_that_stopped_answering() {
     let _suspended = bound_socket(&socket);
     let _full = FullQueue::at(&socket);
 
-    events::ring(repo.ctx.data_dir());
+    events::ring(repo.context.data_dir());
 
     assert!(socket.exists());
 }
@@ -69,7 +69,7 @@ fn a_doorbell_removes_a_socket_whose_owner_is_gone() {
     drop(bound_socket(&orphan));
     assert!(orphan.exists());
 
-    events::ring(repo.ctx.data_dir());
+    events::ring(repo.context.data_dir());
 
     assert!(!orphan.exists());
 }
@@ -82,7 +82,7 @@ fn a_doorbell_is_queued_by_a_socket_that_is_bound_but_not_yet_accepting() {
     let socket = ring_dir(&repo).join(format!("{}-0.sock", std::process::id()));
     let listener = bound_socket(&socket);
 
-    events::ring(repo.ctx.data_dir());
+    events::ring(repo.context.data_dir());
 
     assert!(socket.exists());
     listener.set_nonblocking(true).unwrap();

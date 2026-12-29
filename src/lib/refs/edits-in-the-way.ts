@@ -11,12 +11,14 @@ export async function bringingEditsAlong<T>(
 ): Promise<T | null> {
 	try {
 		return await checkOut("refuse");
-	} catch (e) {
-		if (!(e instanceof TrunkError && e.code === "dirty_workdir")) throw e;
+	} catch (error) {
+		if (!(error instanceof TrunkError && error.code === "dirty_workdir")) {
+			throw error;
+		}
 
 		const agreed = await ask(
 			[
-				e.message,
+				error.message,
 				"",
 				`Trunk can stash all your changes, check out '${forDisplay(destination)}' and put them back there. If they conflict with it, the stash is kept.`,
 			],

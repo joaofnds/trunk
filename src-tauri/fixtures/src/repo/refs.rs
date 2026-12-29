@@ -85,7 +85,7 @@ impl Repo {
             .expect("create the tag");
     }
 
-    pub fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str) {
+    pub fn tag_annotated(&mut self, name: &str, signature: Signature, message: &str) {
         let head = self
             .head_commit()
             .expect("an annotated tag needs a commit to point at");
@@ -93,8 +93,8 @@ impl Repo {
             .tag(
                 name,
                 head.as_object(),
-                &sig.to_git2(),
-                &format!("{msg}\n"),
+                &signature.to_git2(),
+                &format!("{message}\n"),
                 false,
             )
             .expect("create the annotated tag");

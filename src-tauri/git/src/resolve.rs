@@ -48,12 +48,12 @@ pub fn commit_hashes(
                 resolved.insert(hash.clone(), oid.into());
             }
             Ok(_) => {}
-            Err(err)
+            Err(error)
                 if matches!(
-                    err.code(),
+                    error.code(),
                     git2::ErrorCode::NotFound | git2::ErrorCode::Ambiguous
                 ) => {}
-            Err(err) => eprintln!("could not resolve commit hash {hash}: {err}"),
+            Err(error) => eprintln!("could not resolve commit hash {hash}: {error}"),
         }
     }
 

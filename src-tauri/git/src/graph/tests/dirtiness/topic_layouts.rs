@@ -28,7 +28,7 @@ pub(super) fn topic_layout_clean_then_dirty(t1_secs: i64) -> (TopicLayout, Topic
 }
 
 pub(super) fn place(commits: &[GraphCommit], summary: &str) -> (usize, usize) {
-    let c = row(commits, summary);
+    let placed = row(commits, summary);
 
-    (c.column, c.color_index)
+    (placed.column, placed.color_index)
 }

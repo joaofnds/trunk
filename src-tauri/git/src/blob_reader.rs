@@ -58,13 +58,13 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
         TrunkError::new(Code::BareRepo, "cannot read working tree of a bare repo")
     })?;
     let root = workdir.canonicalize()?;
-    let target = root.join(file_path).canonicalize().map_err(|e| {
-        let code = if e.kind() == std::io::ErrorKind::NotFound {
+    let target = root.join(file_path).canonicalize().map_err(|error| {
+        let code = if error.kind() == std::io::ErrorKind::NotFound {
             Code::NotFound
         } else {
             Code::IoError
         };
-        TrunkError::new(code, format!("{file_path}: {e}"))
+        TrunkError::new(code, format!("{file_path}: {error}"))
     })?;
     if !target.starts_with(&root) {
         return Err(TrunkError::new(
@@ -104,8 +104,8 @@ fn read_tree_blob(
 ) -> Result<Vec<u8>, TrunkError> {
     let entry = tree_entry::at(tree, Path::new(file_path))?
         .ok_or_else(|| TrunkError::new(Code::NotFound, format!("not in tree: {file_path}")))?;
-    let obj = entry.to_object(repo)?;
-    let blob = obj
+    let object = entry.to_object(repo)?;
+    let blob = object
         .as_blob()
         .ok_or_else(|| TrunkError::new(Code::NotABlob, format!("not a file: {file_path}")))?;
 

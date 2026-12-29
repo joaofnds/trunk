@@ -67,16 +67,16 @@ function cancelled(event: Event) {
 	onclose();
 }
 
-let el: HTMLDialogElement | undefined = $state();
+let dialog: HTMLDialogElement | undefined = $state();
 
 /** Whether the press under way began on the backdrop, so a press that began
  *  in the box and was let go outside it dismisses nothing. */
 let pressedBackdrop = false;
 
 function onBackdrop(event: MouseEvent): boolean {
-	if (!el || event.target !== el) return false;
+	if (!dialog || event.target !== dialog) return false;
 
-	const box = el.getBoundingClientRect();
+	const box = dialog.getBoundingClientRect();
 
 	return (
 		event.clientX < box.left ||
@@ -97,7 +97,7 @@ function released(event: PointerEvent) {
 	pressedBackdrop = false;
 	if (!dismissed) return;
 
-	el?.dispatchEvent(new Event("cancel", { cancelable: true }));
+	dialog?.dispatchEvent(new Event("cancel", { cancelable: true }));
 }
 
 const titleId = $props.id();
@@ -143,11 +143,11 @@ const TITLES: Record<"modal" | "anchored", string> = {
 };
 
 $effect(() => {
-	if (!el || el.open) return;
+	if (!dialog || dialog.open) return;
 
-	if (variant === "anchored") el.show();
-	else el.showModal();
-	if (variant === "window") el.focus();
+	if (variant === "anchored") dialog.show();
+	else dialog.showModal();
+	if (variant === "window") dialog.focus();
 });
 </script>
 
@@ -161,7 +161,7 @@ $effect(() => {
 	from its own.
 -->
 <dialog
-	bind:this={el}
+	bind:this={dialog}
 	class={[
 		FRAME,
 		VARIANTS[variant],

@@ -157,7 +157,7 @@ export function reveal(index: number): void {
 		data-testid="list-viewport"
 		class="viewport absolute inset-0 overflow-x-auto overflow-y-scroll py-2"
 		{@attach holdViewport}
-		onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
+		onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
 	>
 		<div
 			data-testid="list-content"

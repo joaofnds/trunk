@@ -15,6 +15,8 @@ pub(crate) async fn delete_reply<R: Runtime>(
 ) -> Result<(), TrunkError> {
     RepoReviews::open(&activity, &app, &path)
         .await?
-        .change(move |store, repo| store.write(|tx| replies::delete(tx, repo, &id)))
+        .change(move |store, repo| {
+            store.write(|transaction| replies::delete(transaction, repo, &id))
+        })
         .await
 }

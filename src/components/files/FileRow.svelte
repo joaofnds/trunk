@@ -21,7 +21,7 @@ interface Props {
 	staging: RowStaging | null;
 	onclick: () => void;
 	onfocus: () => void;
-	oncontextmenu: (e: MouseEvent) => void;
+	oncontextmenu: (event: MouseEvent) => void;
 	depth: number;
 	selected: boolean;
 	commentTally: ReviewTally | null;
@@ -51,9 +51,9 @@ const keepsActionRoom = $derived(
 	marked || (role === "option" && labels.current === "full-path"),
 );
 
-function openMenu(e: MouseEvent) {
-	e.preventDefault();
-	oncontextmenu(e);
+function openMenu(event: MouseEvent) {
+	event.preventDefault();
+	oncontextmenu(event);
 }
 </script>
 

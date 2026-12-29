@@ -122,7 +122,7 @@ function openPathMenu(event: MouseEvent) {
 		oldPath: null,
 		opener,
 		onfilehistory: null,
-	}).catch((e) => reportErrorToast(e, "Could not open path menu"));
+	}).catch((error) => reportErrorToast(error, "Could not open path menu"));
 }
 </script>
 

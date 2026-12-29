@@ -11,7 +11,7 @@ export interface LayoutBox {
 }
 
 interface LayoutStubOptions extends Partial<LayoutBox> {
-	readonly measure?: (el: Element) => Partial<LayoutBox> | undefined;
+	readonly measure?: (element: Element) => Partial<LayoutBox> | undefined;
 }
 
 const EMPTY: LayoutBox = { width: 0, height: 0, top: 0, left: 0 };
@@ -25,11 +25,11 @@ const overrides = new WeakMap<Element, Partial<LayoutBox>>();
  * both. A second call in one test replaces the box.
  */
 export function stubLayout({ measure, ...box }: LayoutStubOptions = {}): void {
-	const boxOf = (el: Element): LayoutBox => ({
+	const boxOf = (element: Element): LayoutBox => ({
 		...EMPTY,
 		...box,
-		...measure?.(el),
-		...overrides.get(el),
+		...measure?.(element),
+		...overrides.get(element),
 	});
 
 	readFrom(boxOf, "clientWidth", "width");
@@ -48,12 +48,12 @@ export function stubLayout({ measure, ...box }: LayoutStubOptions = {}): void {
 	);
 }
 
-export function setLayout(el: Element, box: Partial<LayoutBox>): void {
-	overrides.set(el, { ...overrides.get(el), ...box });
+export function setLayout(element: Element, box: Partial<LayoutBox>): void {
+	overrides.set(element, { ...overrides.get(element), ...box });
 }
 
 function readFrom(
-	boxOf: (el: Element) => LayoutBox,
+	boxOf: (element: Element) => LayoutBox,
 	property: string,
 	side: keyof LayoutBox,
 ): void {

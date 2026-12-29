@@ -9,7 +9,7 @@ use crate::test_review::ReviewRepo;
 fn committing_the_worktree_as_it_is_keeps_its_snapshot() {
     let repo = ReviewRepo::new();
     let first = repo.snapshot("edited", 1_000);
-    commit_files(&repo.ctx.repo(), &[("a.txt", Some("edited"))]);
+    commit_files(&repo.context.repo(), &[("a.txt", Some("edited"))]);
 
     let second = repo.snapshot_kind(SnapshotKind::Workdir, 1_001);
 
@@ -41,8 +41,14 @@ fn a_snapshot_the_repository_no_longer_holds_is_taken_again() {
     let repo = ReviewRepo::new();
     let gone = CommitId::repeating('5');
     repo.store
-        .write(|tx| {
-            reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, gone, 1_000)
+        .write(|transaction| {
+            reviewdb::snapshots::set(
+                transaction,
+                &repo.canonical,
+                SnapshotKind::Workdir,
+                gone,
+                1_000,
+            )
         })
         .unwrap();
 
@@ -91,12 +97,18 @@ fn a_newer_snapshot_pinned_meanwhile_stays_the_latest() {
     let mut newer = None;
 
     let minted = repo
-        .snapshot_during_a_write("edited", |tx| {
+        .snapshot_during_a_write("edited", |transaction| {
             repo.edit("edited again");
-            let oid = snapshot::current(&repo.ctx.repo(), SnapshotKind::Workdir, None)?.into();
+            let oid = snapshot::current(&repo.context.repo(), SnapshotKind::Workdir, None)?.into();
             newer = Some(oid);
 
-            reviewdb::snapshots::set(tx, &repo.canonical, SnapshotKind::Workdir, oid, 1_000)
+            reviewdb::snapshots::set(
+                transaction,
+                &repo.canonical,
+                SnapshotKind::Workdir,
+                oid,
+                1_000,
+            )
         })
         .unwrap();
 

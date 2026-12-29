@@ -76,14 +76,14 @@ fn solid(var: &str) -> Oklch {
 }
 
 fn composited(color: Color, base: Color, percent: f64) -> Color {
-    let (Color::Rgb(r, g, b), Color::Rgb(base_r, base_g, base_b)) = (color, base) else {
+    let (Color::Rgb(red, green, blue), Color::Rgb(base_r, base_g, base_b)) = (color, base) else {
         panic!("a token is not an rgb colour");
     };
 
     let over =
         |color: u8, base: u8| byte(weighed(f64::from(color), f64::from(base), percent) / 255.0);
 
-    Color::Rgb(over(r, base_r), over(g, base_g), over(b, base_b))
+    Color::Rgb(over(red, base_r), over(green, base_g), over(blue, base_b))
 }
 
 fn weighed(color: f64, base: f64, percent: f64) -> f64 {
@@ -132,16 +132,25 @@ impl Oklch {
     /// <https://bottosson.github.io/posts/oklab/>, each channel cut to its range.
     fn srgb(&self) -> Color {
         let (sin, cos) = self.hue.to_radians().sin_cos();
-        let (a, b) = (self.chroma * cos, self.chroma * sin);
+        let (green_red, blue_yellow) = (self.chroma * cos, self.chroma * sin);
         let lightness = self.lightness;
 
-        let long =
-            (0.215_803_757_3f64.mul_add(b, 0.396_337_777_4f64.mul_add(a, lightness))).powi(3);
+        let long = (0.215_803_757_3f64.mul_add(
+            blue_yellow,
+            0.396_337_777_4f64.mul_add(green_red, lightness),
+        ))
+        .powi(3);
         let medium = (-0.063_854_172_8f64)
-            .mul_add(b, (-0.105_561_345_8f64).mul_add(a, lightness))
+            .mul_add(
+                blue_yellow,
+                (-0.105_561_345_8f64).mul_add(green_red, lightness),
+            )
             .powi(3);
         let short = (-1.291_485_548f64)
-            .mul_add(b, (-0.089_484_177_5f64).mul_add(a, lightness))
+            .mul_add(
+                blue_yellow,
+                (-0.089_484_177_5f64).mul_add(green_red, lightness),
+            )
             .powi(3);
 
         Color::Rgb(

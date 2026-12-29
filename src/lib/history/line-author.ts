@@ -181,12 +181,12 @@ export class GitLineAuthors implements LineAuthors {
 			shownId: shown.shownId,
 			ignoreLists,
 			detection,
-		}).catch((e: unknown) => {
-			if (e instanceof TrunkError && e.code === "blame_ignore_list") {
-				throw new IgnoreListRefused(e.message);
+		}).catch((error: unknown) => {
+			if (error instanceof TrunkError && error.code === "blame_ignore_list") {
+				throw new IgnoreListRefused(error.message);
 			}
 
-			throw e;
+			throw error;
 		});
 		if (credits.status === "refused") return credits;
 

@@ -56,29 +56,29 @@ fn a_line_number_that_fits_reads_back_unchanged() {
 
 #[test]
 fn a_kind_this_build_does_not_know_is_a_corrupt_row() {
-    let err = read_row("SELECT 'galaxy' AS anchor_kind").expect_err("an unknown kind is refused");
+    let error = read_row("SELECT 'galaxy' AS anchor_kind").expect_err("an unknown kind is refused");
 
-    assert_eq!(err.code, Code::Store);
+    assert_eq!(error.code, Code::Store);
 }
 
 #[test]
 fn part_of_a_commit_id_is_a_corrupt_row() {
-    let err = read_row("SELECT 'commit' AS anchor_kind, 'abc1234' AS commit_oid")
+    let error = read_row("SELECT 'commit' AS anchor_kind, 'abc1234' AS commit_oid")
         .expect_err("part of an id names no commit");
 
-    assert_eq!(err.code, Code::Store);
+    assert_eq!(error.code, Code::Store);
 }
 
 #[test]
 fn a_line_number_too_large_for_a_line_number_is_a_corrupt_row() {
-    let err = read_lines_from(i64::from(u32::MAX) + 4).expect_err("out of range is refused");
+    let error = read_lines_from(i64::from(u32::MAX) + 4).expect_err("out of range is refused");
 
-    assert_eq!(err.code, Code::Store);
+    assert_eq!(error.code, Code::Store);
 }
 
 #[test]
 fn a_negative_line_number_is_a_corrupt_row() {
-    let err = read_lines_from(-1).expect_err("a negative line number is refused");
+    let error = read_lines_from(-1).expect_err("a negative line number is refused");
 
-    assert_eq!(err.code, Code::Store);
+    assert_eq!(error.code, Code::Store);
 }

@@ -95,21 +95,21 @@ pub fn init_bare(path: &Path, initial_branch: Option<&str>) -> Repository {
     Repository::init_opts(path, &options).expect("init the bare repository")
 }
 
-/// `git clone --bare <src> <dst>`.
+/// `git clone --bare <from> <to>`.
 ///
 /// A bare repository whose HEAD names the source's branch, its heads mirrored under `refs/heads/*`, every tag brought along, and only
 /// `remote.origin.url` in its config. libgit2's own bare clone puts the heads under
 /// `refs/remotes/origin/*` and writes a fetch refspec, so the clone is spelled out.
-pub fn clone_bare(src: &Path, dst: &Path) {
-    let source = Repository::open(src).expect("open the repository to clone");
+pub fn clone_bare(from: &Path, to: &Path) {
+    let source = Repository::open(from).expect("open the repository to clone");
     let head = source.head().expect("the source has a HEAD");
     assert!(
         head.is_branch(),
         "clone_bare: the source HEAD is not on a branch"
     );
     let branch = head.shorthand().expect("a branch name is utf-8");
-    let url = src.to_str().expect("a fixture path is utf-8");
-    let clone = init_bare(dst, Some(branch));
+    let url = from.to_str().expect("a fixture path is utf-8");
+    let clone = init_bare(to, Some(branch));
     clone
         .config()
         .expect("open the clone's config")

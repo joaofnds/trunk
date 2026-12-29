@@ -271,7 +271,7 @@ describe(UpdatePreparation, () => {
 				});
 
 				const result = preparation.install("2.0.0");
-				const error = result.catch((reason: unknown) => reason);
+				const error = result.catch((error: unknown) => error);
 				await entered.promise;
 				expect(host.frozen).toBe(false);
 				held.resolve();

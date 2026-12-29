@@ -9,7 +9,7 @@ mod every_review {
     #[test]
     fn a_repository_with_none_has_no_active_one() {
         let repo = Stored::new();
-        let driver = repo.ctx.review();
+        let driver = repo.context.review();
 
         let read = driver.read_reviews().unwrap();
 
@@ -20,8 +20,8 @@ mod every_review {
     #[test]
     fn the_active_one_comes_with_its_comments_and_their_commits() {
         let repo = Stored::new();
-        repo.comment(repo.ctx.id_of("HEAD"));
-        let driver = repo.ctx.review();
+        repo.comment(repo.context.id_of("HEAD"));
+        let driver = repo.context.review();
 
         let read = driver.read_reviews().unwrap();
 
@@ -35,7 +35,7 @@ mod every_review {
     fn all_are_listed_while_only_the_active_one_is_read() {
         let repo = Stored::new();
         let (_, active) = repo.review_left_for_another();
-        let driver = repo.ctx.review();
+        let driver = repo.context.review();
 
         let read = driver.read_reviews().unwrap();
 
@@ -53,7 +53,7 @@ mod one_review {
     fn it_is_read_without_being_the_active_one() {
         let repo = Stored::new();
         let (left, _) = repo.review_left_for_another();
-        let driver = repo.ctx.review();
+        let driver = repo.context.review();
 
         let read = driver.read_review(&left).unwrap();
 
@@ -66,7 +66,7 @@ mod one_review {
     fn one_of_another_repository_is_not_found() {
         let repo = Stored::new();
         let theirs = repo.review_of_another_repository();
-        let driver = repo.ctx.review();
+        let driver = repo.context.review();
 
         let refused = driver.read_review(&theirs).unwrap_err();
 
@@ -76,8 +76,8 @@ mod one_review {
 
 #[test]
 fn an_agents_reply_reads_as_seen_once_it_is_marked() {
-    let ctx = TestContext::new_empty();
-    let review = ctx.review();
+    let context = TestContext::new_empty();
+    let review = context.review();
     let reply = review.comment_an_agent_answers();
     let seen_before = review.only_reply_is_seen();
 

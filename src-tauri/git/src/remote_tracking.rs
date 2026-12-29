@@ -160,8 +160,8 @@ pub(crate) fn spelled_by<'r>(spec: &git2::Refspec<'_>, remote_ref: &'r str) -> O
         return None;
     }
 
-    let (_, dst) = spec.str().ok()?.split_once(':')?;
-    let spelled = if dst.starts_with("remotes/") {
+    let (_, destination) = spec.str().ok()?.split_once(':')?;
+    let spelled = if destination.starts_with("remotes/") {
         remote_ref.strip_prefix("refs/")?
     } else {
         remote_ref

@@ -38,22 +38,22 @@ const {
 const listId = $props.id();
 const statusId = `${listId}-status`;
 const search = new ListSearch(() => {
-	if (listEl) listEl.scrollTop = 0;
+	if (listElement) listElement.scrollTop = 0;
 	scrollTop = 0;
 });
 let rowHeight = $state(0);
 let viewportHeight = $state(0);
 let scrollTop = $state(0);
-let inputEl = $state<HTMLInputElement | null>(null);
-let listEl: HTMLDivElement | undefined;
+let inputElement = $state<HTMLInputElement | null>(null);
+let listElement: HTMLDivElement | undefined;
 let rowProbe: HTMLDivElement | undefined;
 
 onMount(() => {
-	const list = listEl;
+	const list = listElement;
 	const probe = rowProbe;
-	if (!inputEl || !list || !probe) return;
+	if (!inputElement || !list || !probe) return;
 
-	inputEl.focus({ preventScroll: true });
+	inputElement.focus({ preventScroll: true });
 
 	const measure = () => {
 		rowHeight = probe.getBoundingClientRect().height;
@@ -98,14 +98,14 @@ function optionId(index: number): string {
 	return `${listId}-option-${index}`;
 }
 
-function cancel(e: Event) {
-	e.preventDefault();
-	inputEl?.closest("dialog")?.close();
+function cancel(event: Event) {
+	event.preventDefault();
+	inputElement?.closest("dialog")?.close();
 	oncancel();
 }
 
 function choose(entry: T) {
-	inputEl?.closest("dialog")?.close();
+	inputElement?.closest("dialog")?.close();
 	onchoose(entry);
 }
 
@@ -134,17 +134,17 @@ function syncScroll(top: number) {
 	keepSelectionVisible();
 }
 
-function handleKeydown(e: KeyboardEvent) {
-	if (e.key === "Escape") {
-		e.stopPropagation();
-		cancel(e);
+function handleKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape") {
+		event.stopPropagation();
+		cancel(event);
 		return;
 	}
 
-	if (listEl) syncScroll(listEl.scrollTop);
+	if (listElement) syncScroll(listElement.scrollTop);
 
-	if (e.key === "Enter") {
-		e.preventDefault();
+	if (event.key === "Enter") {
+		event.preventDefault();
 		const chosen = matches[search.marked];
 		if (chosen) choose(chosen);
 		return;
@@ -152,10 +152,10 @@ function handleKeydown(e: KeyboardEvent) {
 
 	if (rowHeight === 0 || matches.length === 0) return;
 
-	const step = stepOf(e.key);
+	const step = stepOf(event.key);
 	if (step === 0) return;
 
-	e.preventDefault();
+	event.preventDefault();
 	search.marked = Math.max(
 		0,
 		Math.min(search.marked + step, matches.length - 1),
@@ -180,19 +180,19 @@ function stepOf(key: string): number {
 }
 
 function revealSelection() {
-	if (!listEl) return;
+	if (!listElement) return;
 
 	const top = search.marked * rowHeight;
-	const openTop = listEl.scrollTop;
-	listEl.scrollTop += distanceInto({
+	const openTop = listElement.scrollTop;
+	listElement.scrollTop += distanceInto({
 		open: { top: openTop, bottom: openTop + viewportHeight },
 		row: { top, bottom: top + rowHeight },
 	});
-	scrollTop = listEl.scrollTop;
+	scrollTop = listElement.scrollTop;
 }
 
-function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
-	syncScroll(e.currentTarget.scrollTop);
+function handleScroll(event: Event & { currentTarget: HTMLDivElement }) {
+	syncScroll(event.currentTarget.scrollTop);
 }
 </script>
 
@@ -200,7 +200,7 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 	<PaletteField
 		{search}
 		list={{ id: listId, open: matches.length > 0, active: activeOption }}
-		bind:ref={inputEl}
+		bind:ref={inputElement}
 		aria-describedby={matches.length === 0 ? statusId : undefined}
 		aria-label={label}
 		{placeholder}
@@ -214,7 +214,7 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 		aria-hidden="true"
 	></div>
 	<div
-		bind:this={listEl}
+		bind:this={listElement}
 		id={listId}
 		role="listbox"
 		aria-label={listLabel}

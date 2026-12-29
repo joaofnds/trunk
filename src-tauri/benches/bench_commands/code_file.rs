@@ -6,23 +6,23 @@ use crate::repos::BenchRepo;
 
 const FILE: &str = "diff-utils.ts";
 
-pub(crate) fn diff(c: &mut Criterion) {
+pub(crate) fn diff(criterion: &mut Criterion) {
     let bench_repo = edited_module();
 
-    c.bench_function("diff_ts_full_pipeline", |b| {
+    criterion.bench_function("diff_ts_full_pipeline", |b| {
         b.iter(|| unstaged_file(&bench_repo.open(), FILE, &DiffRequestOptions::default()).unwrap());
     });
 }
 
-pub(crate) fn enrich(c: &mut Criterion) {
+pub(crate) fn enrich(criterion: &mut Criterion) {
     let bench_repo = edited_module();
     let (raw, side) =
         unstaged_diff_for_highlighting(&bench_repo.open(), FILE, &DiffRequestOptions::default())
             .unwrap()
             .unwrap();
 
-    c.bench_function("enrich_ts_new_perfile", |b| {
-        b.iter(|| {
+    criterion.bench_function("enrich_ts_new_perfile", |bencher| {
+        bencher.iter(|| {
             let mut file = raw.clone();
             enrich_file_diff(&mut file, &side);
 

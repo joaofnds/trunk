@@ -17,69 +17,69 @@ mod committing {
 
     #[test]
     fn an_edited_file_is_staged_and_committed() {
-        let ctx = one_commit();
+        let context = one_commit();
 
-        ctx.write("README.md", "updated content");
-        ctx.assert_file_unstaged("README.md");
-        ctx.stage_file("README.md").unwrap();
-        ctx.assert_file_staged("README.md");
-        ctx.create_commit("Update readme", None).unwrap();
+        context.write("README.md", "updated content");
+        context.assert_file_unstaged("README.md");
+        context.stage_file("README.md").unwrap();
+        context.assert_file_staged("README.md");
+        context.create_commit("Update readme", None).unwrap();
 
-        ctx.assert_status_clean();
-        ctx.assert_head_message("Update readme");
-        ctx.assert_commit_count(2);
+        context.assert_status_clean();
+        context.assert_head_message("Update readme");
+        context.assert_commit_count(2);
     }
 
     #[test]
     fn a_change_moves_between_the_unstaged_and_the_staged_diff() {
-        let ctx = one_commit();
-        let changed = |ctx: &TestContext| {
+        let context = one_commit();
+        let changed = |context: &TestContext| {
             (
-                ctx.has_unstaged_diff("README.md"),
-                ctx.has_staged_diff("README.md"),
+                context.has_unstaged_diff("README.md"),
+                context.has_staged_diff("README.md"),
             )
         };
 
-        ctx.write("README.md", "updated content");
-        assert_eq!(changed(&ctx), (true, false));
-        ctx.stage_file("README.md").unwrap();
-        assert_eq!(changed(&ctx), (false, true));
-        ctx.unstage_file("README.md").unwrap();
+        context.write("README.md", "updated content");
+        assert_eq!(changed(&context), (true, false));
+        context.stage_file("README.md").unwrap();
+        assert_eq!(changed(&context), (false, true));
+        context.unstage_file("README.md").unwrap();
 
-        assert_eq!(changed(&ctx), (true, false));
+        assert_eq!(changed(&context), (true, false));
     }
 
     #[test]
     fn redo_brings_back_the_undone_commit_and_keeps_what_was_staged_since() {
-        let ctx = one_commit();
-        commit_file(&ctx, "second.txt");
-        let undone = head_commit(&ctx.repo());
+        let context = one_commit();
+        commit_file(&context, "second.txt");
+        let undone = head_commit(&context.repo());
 
-        let undo = ctx.undo_commit().unwrap();
-        ctx.assert_head_message("Initial commit");
-        ctx.write("NOTES.md", "later");
-        ctx.stage_file("NOTES.md").unwrap();
-        ctx.redo_commit(undo).unwrap();
+        let undo = context.undo_commit().unwrap();
+        context.assert_head_message("Initial commit");
+        context.write("NOTES.md", "later");
+        context.stage_file("NOTES.md").unwrap();
+        context.redo_commit(undo).unwrap();
 
-        assert_eq!(head_commit(&ctx.repo()), undone);
-        let index = ctx.repo().index().unwrap();
+        assert_eq!(head_commit(&context.repo()), undone);
+        let index = context.repo().index().unwrap();
         assert!(index.get_path(Path::new("NOTES.md"), 0).is_some());
     }
 
     #[test]
     fn a_stash_comes_back_after_a_visit_to_another_branch() {
-        let ctx = two_branches();
-        ctx.write("README.md", "modified content");
-        ctx.stage_file("README.md").unwrap();
+        let context = two_branches();
+        context.write("README.md", "modified content");
+        context.stage_file("README.md").unwrap();
 
-        ctx.stash_save("work in progress").unwrap();
-        ctx.assert_status_clean();
-        ctx.checkout_branch("feature").unwrap();
-        ctx.checkout_branch("main").unwrap();
-        ctx.stash_pop(ctx.top_stash_oid()).unwrap();
+        context.stash_save("work in progress").unwrap();
+        context.assert_status_clean();
+        context.checkout_branch("feature").unwrap();
+        context.checkout_branch("main").unwrap();
+        context.stash_pop(context.top_stash_oid()).unwrap();
 
-        ctx.assert_file_content("README.md", "modified content");
-        assert_eq!(ctx.list_stashes().unwrap().len(), 0);
+        context.assert_file_content("README.md", "modified content");
+        assert_eq!(context.list_stashes().unwrap().len(), 0);
     }
 }
 
@@ -89,49 +89,51 @@ mod branching {
 
     #[test]
     fn a_branch_main_moved_away_from_merges_with_a_commit() {
-        let ctx = main_behind_feature();
-        commit_file(&ctx, "main.txt");
+        let context = main_behind_feature();
+        commit_file(&context, "main.txt");
 
-        let MergeBeginResult::Ready { message } = ctx.merge_branch_begin("feature").unwrap() else {
+        let MergeBeginResult::Ready { message } = context.merge_branch_begin("feature").unwrap()
+        else {
             panic!("expected a clean merge waiting for its message");
         };
 
-        ctx.merge_continue(&message).unwrap();
+        context.merge_continue(&message).unwrap();
 
-        ctx.assert_head_at("main");
-        ctx.assert_file_content("feature.txt", "work");
-        ctx.assert_commit_count(4);
+        context.assert_head_at("main");
+        context.assert_file_content("feature.txt", "work");
+        context.assert_commit_count(4);
     }
 
     #[test]
     fn a_branch_ahead_of_main_merges_by_fast_forward() {
-        let ctx = main_behind_feature();
+        let context = main_behind_feature();
 
-        let result = ctx.merge_branch_begin("feature").unwrap();
+        let result = context.merge_branch_begin("feature").unwrap();
 
         assert!(matches!(result, MergeBeginResult::FastForwarded));
-        assert_eq!(ctx.operation_under_way(), None);
-        ctx.assert_file_content("feature.txt", "work");
-        ctx.assert_commit_count(2);
+        assert_eq!(context.operation_under_way(), None);
+        context.assert_file_content("feature.txt", "work");
+        context.assert_commit_count(2);
     }
 
     #[test]
     fn a_commit_is_cherry_picked_from_another_branch() {
-        let ctx = main_behind_feature();
+        let context = main_behind_feature();
 
-        ctx.cherry_pick(&ctx.resolve_ref("feature").unwrap())
+        context
+            .cherry_pick(&context.resolve_ref("feature").unwrap())
             .unwrap();
 
-        ctx.assert_head_at("main");
-        ctx.assert_file_content("feature.txt", "work");
-        ctx.assert_commit_count(2);
+        context.assert_head_at("main");
+        context.assert_file_content("feature.txt", "work");
+        context.assert_commit_count(2);
     }
 
     #[test]
     fn the_refs_follow_a_tag_and_a_branch_as_they_come_and_go() {
-        let ctx = two_branches();
-        let listed = |ctx: &TestContext| {
-            let refs = ctx.list_refs().unwrap();
+        let context = two_branches();
+        let listed = |context: &TestContext| {
+            let refs = context.list_refs().unwrap();
             let branches: Vec<String> = refs
                 .local
                 .iter()
@@ -142,17 +144,21 @@ mod branching {
             (branches.join(" "), tags.join(" "))
         };
 
-        ctx.create_tag(
-            &head_commit(&ctx.repo()).to_string(),
-            "v1.0",
-            "Release v1.0",
-        )
-        .unwrap();
-        assert_eq!(listed(&ctx), ("feature main".to_owned(), "v1.0".to_owned()));
-        ctx.delete_branch("feature").unwrap();
-        ctx.delete_tag("v1.0").unwrap();
+        context
+            .create_tag(
+                &head_commit(&context.repo()).to_string(),
+                "v1.0",
+                "Release v1.0",
+            )
+            .unwrap();
+        assert_eq!(
+            listed(&context),
+            ("feature main".to_owned(), "v1.0".to_owned())
+        );
+        context.delete_branch("feature").unwrap();
+        context.delete_tag("v1.0").unwrap();
 
-        assert_eq!(listed(&ctx), ("main".to_owned(), String::new()));
+        assert_eq!(listed(&context), ("main".to_owned(), String::new()));
     }
 }
 
@@ -161,62 +167,67 @@ mod when_a_conflict_stops_the_operation {
 
     #[test]
     fn a_resolved_merge_is_committed() {
-        let ctx = conflicted_file_txt();
-        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Merge));
+        let context = conflicted_file_txt();
+        assert_eq!(context.operation_under_way(), Some(OperationKind::Merge));
 
-        ctx.write("file.txt", "resolved content");
-        ctx.mark_resolved("file.txt").unwrap();
-        ctx.merge_continue("Merge commit").unwrap();
+        context.write("file.txt", "resolved content");
+        context.mark_resolved("file.txt").unwrap();
+        context.merge_continue("Merge commit").unwrap();
 
-        assert_eq!(ctx.operation_under_way(), None);
-        ctx.assert_status_clean();
-        ctx.assert_head_message("Merge commit");
+        assert_eq!(context.operation_under_way(), None);
+        context.assert_status_clean();
+        context.assert_head_message("Merge commit");
     }
 
     #[test]
     fn an_aborted_merge_leaves_the_branch_as_it_was() {
-        let ctx = conflicted_file_txt();
+        let context = conflicted_file_txt();
 
-        ctx.merge_abort().unwrap();
+        context.merge_abort().unwrap();
 
-        assert_eq!(ctx.operation_under_way(), None);
-        ctx.assert_head_at("main");
-        ctx.assert_file_content("file.txt", "main content");
+        assert_eq!(context.operation_under_way(), None);
+        context.assert_head_at("main");
+        context.assert_file_content("file.txt", "main content");
     }
 
     #[test]
     fn a_rebase_that_skips_the_commit_ends_on_the_other_branch() {
-        let ctx = feature_diverged_from_main();
-        ctx.rebase_branch("main").unwrap();
-        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Rebase));
+        let context = feature_diverged_from_main();
+        context.rebase_branch("main").unwrap();
+        assert_eq!(context.operation_under_way(), Some(OperationKind::Rebase));
 
-        ctx.rebase_skip().unwrap();
+        context.rebase_skip().unwrap();
 
-        assert_eq!(ctx.operation_under_way(), None);
-        ctx.assert_head_at("feature");
-        ctx.assert_file_content("file.txt", "main content");
+        assert_eq!(context.operation_under_way(), None);
+        context.assert_head_at("feature");
+        context.assert_file_content("file.txt", "main content");
     }
 
     #[test]
     fn an_aborted_rebase_leaves_the_branch_as_it_was() {
-        let ctx = feature_diverged_from_main();
-        ctx.rebase_branch("main").unwrap();
-        assert_eq!(ctx.operation_under_way(), Some(OperationKind::Rebase));
+        let context = feature_diverged_from_main();
+        context.rebase_branch("main").unwrap();
+        assert_eq!(context.operation_under_way(), Some(OperationKind::Rebase));
 
-        ctx.rebase_abort().unwrap();
+        context.rebase_abort().unwrap();
 
-        assert_eq!(ctx.operation_under_way(), None);
-        ctx.assert_head_at("feature");
-        ctx.assert_file_content("file.txt", "feature content");
+        assert_eq!(context.operation_under_way(), None);
+        context.assert_head_at("feature");
+        context.assert_file_content("file.txt", "feature content");
     }
 
     #[test]
     fn a_cherry_pick_waits_for_the_resolution() {
-        let ctx = feature_diverged_from_main();
+        let context = feature_diverged_from_main();
 
-        let picked = ctx.cherry_pick(&ctx.resolve_ref("main").unwrap()).unwrap();
+        let picked = context
+            .cherry_pick(&context.resolve_ref("main").unwrap())
+            .unwrap();
 
         assert!(matches!(picked, Outcome::Stopped(_)));
-        assert_eq!(ctx.operation_under_way(), Some(OperationKind::CherryPick));
+        assert_eq!(
+            context.operation_under_way(),
+            Some(OperationKind::CherryPick)
+        );
     }
 }

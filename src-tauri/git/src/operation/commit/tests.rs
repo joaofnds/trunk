@@ -109,7 +109,7 @@ mod a_new_commit {
     }
 
     #[test]
-    fn keeps_the_trailer_a_commit_msg_hook_adds() {
+    fn keeps_the_trailer_the_message_hook_adds() {
         let repository = with_a_file_staged();
         repository.install_hook("commit-msg", TRAILER_HOOK);
 
@@ -272,7 +272,7 @@ mod an_amended_commit {
     }
 
     #[test]
-    fn keeps_the_trailer_a_commit_msg_hook_adds() {
+    fn keeps_the_trailer_the_message_hook_adds() {
         let repository = one_commit();
         repository.install_hook("commit-msg", TRAILER_HOOK);
 

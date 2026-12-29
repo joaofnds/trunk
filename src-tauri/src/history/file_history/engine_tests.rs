@@ -84,8 +84,8 @@ async fn a_commit_that_carries_no_date_reads_as_time_zero() {
 #[tokio::test]
 async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing() {
     let (source, source_repo) = fixture();
-    let text: String = (1..=20).fold(String::new(), |mut text, n| {
-        writeln!(text, "line {n}").unwrap();
+    let text: String = (1..=20).fold(String::new(), |mut text, number| {
+        writeln!(text, "line {number}").unwrap();
         text
     });
     commit_files_as(
@@ -280,11 +280,11 @@ async fn commits_newer_than_the_shown_one_are_left_out() {
 #[tokio::test]
 async fn a_page_stops_at_its_limit_and_the_next_page_goes_on_from_there() {
     let (dir, repo) = fixture();
-    for (n, summary) in ["One", "Two", "Three", "Four"].into_iter().enumerate() {
+    for (index, summary) in ["One", "Two", "Three", "Four"].into_iter().enumerate() {
         commit_files_as(
             &repo,
             &[("retry.ts", Some(summary))],
-            &by("Mia", 100 + i64::try_from(n).unwrap()),
+            &by("Mia", 100 + i64::try_from(index).unwrap()),
             summary,
         );
     }

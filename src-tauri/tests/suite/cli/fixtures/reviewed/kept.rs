@@ -12,7 +12,7 @@ use crate::cli::fixtures::reviewed::Reviewed;
 impl Reviewed {
     pub(crate) fn state_of(&self, thread: &ThreadId) -> ThreadState {
         self.store
-            .read(|conn| threads::list_for_review(conn, &self.sent, Channel::Human))
+            .read(|connection| threads::list_for_review(connection, &self.sent, Channel::Human))
             .unwrap()
             .into_iter()
             .find(|kept| kept.id == *thread)
@@ -22,7 +22,7 @@ impl Reviewed {
 
     pub(crate) fn commits_named_on(&self, thread: &ThreadId) -> Vec<Option<CommitId>> {
         self.store
-            .read(|conn| history::list_for_threads(conn, from_ref(thread)))
+            .read(|connection| history::list_for_threads(connection, from_ref(thread)))
             .unwrap()
             .remove(thread)
             .unwrap_or_default()
@@ -33,7 +33,9 @@ impl Reviewed {
 
     pub(crate) fn replies_to(&self, thread: &ThreadId) -> Vec<Reply> {
         self.store
-            .read(|conn| replies::list_for_threads(conn, from_ref(thread), Channel::Human))
+            .read(|connection| {
+                replies::list_for_threads(connection, from_ref(thread), Channel::Human)
+            })
             .unwrap()
             .remove(thread)
             .unwrap_or_default()

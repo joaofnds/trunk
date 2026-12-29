@@ -25,8 +25,8 @@ describe(cmdClick, () => {
 	});
 
 	it("pairs with the current selection in selection order: first pick is Base", () => {
-		const s = cmdClick({ selectedOid: "A3", compare: null }, "C2");
-		expect(s).toEqual({
+		const selection = cmdClick({ selectedOid: "A3", compare: null }, "C2");
+		expect(selection).toEqual({
 			selectedOid: "A3",
 			compare: { baseOid: "A3", targetOid: "C2", picked: ["A3", "C2"] },
 		});
@@ -66,13 +66,13 @@ describe(shiftClick, () => {
 	});
 
 	it("compares parent(oldest) to newest so every commit in the range shows", () => {
-		const s = shiftClick(
+		const selection = shiftClick(
 			{ selectedOid: "A3", compare: null },
 			"C2",
 			order,
 			firstParentOf,
 		);
-		expect(s.compare).toEqual({
+		expect(selection.compare).toEqual({
 			baseOid: "A2",
 			targetOid: "C2",
 			picked: ["A3", "C2"],
@@ -80,13 +80,13 @@ describe(shiftClick, () => {
 	});
 
 	it("uses chronological direction regardless of click order", () => {
-		const s = shiftClick(
+		const selection = shiftClick(
 			{ selectedOid: "C2", compare: null },
 			"A3",
 			order,
 			firstParentOf,
 		);
-		expect(s.compare).toEqual({
+		expect(selection.compare).toEqual({
 			baseOid: "A2",
 			targetOid: "C2",
 			picked: ["C2", "A3"],
@@ -94,13 +94,13 @@ describe(shiftClick, () => {
 	});
 
 	it("uses the empty tree when the oldest endpoint is a root commit", () => {
-		const s = shiftClick(
+		const selection = shiftClick(
 			{ selectedOid: "B2", compare: null },
 			"A1",
 			order,
 			firstParentOf,
 		);
-		expect(s.compare).toEqual({
+		expect(selection.compare).toEqual({
 			baseOid: null,
 			targetOid: "B2",
 			picked: ["B2", "A1"],
@@ -134,12 +134,12 @@ describe(swapCompare, () => {
 	});
 
 	it("cannot swap an empty-tree Base", () => {
-		const s = shiftClick(
+		const selection = shiftClick(
 			{ selectedOid: "B2", compare: null },
 			"A1",
 			order,
 			firstParentOf,
 		);
-		expect(swapCompare(s)).toEqual(s);
+		expect(swapCompare(selection)).toEqual(selection);
 	});
 });

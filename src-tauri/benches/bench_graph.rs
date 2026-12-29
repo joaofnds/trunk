@@ -18,8 +18,8 @@ static TOGGLE_REPO_10K: OnceLock<TempDir> = OnceLock::new();
 
 criterion_group!(benches, bench_snapshot, bench_toggle_visibility);
 
-fn bench_snapshot(c: &mut Criterion) {
-    let mut group = c.benchmark_group("snapshot");
+fn bench_snapshot(criterion: &mut Criterion) {
+    let mut group = criterion.benchmark_group("snapshot");
     group.warm_up_time(Duration::from_secs(3));
     group.measurement_time(Duration::from_secs(5));
 
@@ -39,8 +39,8 @@ fn bench_snapshot(c: &mut Criterion) {
         group.bench_with_input(
             BenchmarkId::from_parameter(label),
             bench_repo.path(),
-            |b, path| {
-                b.iter(|| {
+            |bencher, path| {
+                bencher.iter(|| {
                     let repo = git2::Repository::open(path).unwrap();
                     trunk_git::graph::snapshot(
                         &repo,
@@ -54,10 +54,10 @@ fn bench_snapshot(c: &mut Criterion) {
     group.finish();
 }
 
-fn bench_toggle_visibility(c: &mut Criterion) {
+fn bench_toggle_visibility(criterion: &mut Criterion) {
     use trunk_git::graph_input::RefVisibility;
 
-    let mut group = c.benchmark_group("toggle_visibility");
+    let mut group = criterion.benchmark_group("toggle_visibility");
     group.warm_up_time(Duration::from_secs(3));
     group.measurement_time(Duration::from_secs(5));
 
@@ -82,8 +82,8 @@ fn bench_toggle_visibility(c: &mut Criterion) {
         group.bench_with_input(
             BenchmarkId::new("walk", label),
             bench_repo.path(),
-            |b, path| {
-                b.iter(|| {
+            |bencher, path| {
+                bencher.iter(|| {
                     let repo = git2::Repository::open(path).unwrap();
                     trunk_git::graph::snapshot(&repo, &hidden).unwrap()
                 });
@@ -98,8 +98,8 @@ fn bench_toggle_visibility(c: &mut Criterion) {
 
 /// `make_linear_repo` plus `refs/heads/side` on the tip, so there is a ref to hide that is
 /// not HEAD's.
-fn make_linear_repo_with_side_branch(n: usize) -> TempDir {
-    let bench_repo = make_linear_repo(n);
+fn make_linear_repo_with_side_branch(commits: usize) -> TempDir {
+    let bench_repo = make_linear_repo(commits);
     let repo = git2::Repository::open(bench_repo.path()).unwrap();
     let tip = repo.head().unwrap().target().unwrap();
     repo.reference("refs/heads/side", tip, false, "bench")

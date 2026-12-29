@@ -26,8 +26,10 @@ describe(FileFinder, () => {
 	beforeEach(() => {
 		stubLayout({
 			height: VIEWPORT,
-			measure: (el) =>
-				el.matches('[data-testid="row-probe"]') ? { height: ROW } : undefined,
+			measure: (element) =>
+				element.matches('[data-testid="row-probe"]')
+					? { height: ROW }
+					: undefined,
 		});
 	});
 

@@ -59,8 +59,8 @@ impl Provenance {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the write fails.
-pub fn record(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<(), TrunkError> {
-    conn.run(
+pub fn record(connection: &Connection, repo_path: &Path, oid: CommitId) -> Result<(), TrunkError> {
+    connection.run(
         "INSERT OR IGNORE INTO minted_snapshots (repo_path, oid) VALUES (?1, ?2)",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
     )?;
@@ -72,12 +72,12 @@ pub fn record(conn: &Connection, repo_path: &Path, oid: CommitId) -> Result<(), 
 ///
 /// Returns the `SQLite` error when a query fails.
 pub fn provenance_of(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
 ) -> Result<Provenance, TrunkError> {
-    let minted = was_minted(conn, repo_path, oid)?;
-    let legacy: bool = conn.one(
+    let minted = was_minted(connection, repo_path, oid)?;
+    let legacy: bool = connection.one(
         "SELECT EXISTS(SELECT 1 FROM legacy_snapshot_candidates \
              WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
@@ -93,15 +93,15 @@ pub(crate) struct Snapshots {
 }
 
 impl Snapshots {
-    pub(crate) fn read(conn: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
+    pub(crate) fn read(connection: &Connection, repo_path: &Path) -> Result<Self, TrunkError> {
         Ok(Self {
             minted: oids(
-                conn,
+                connection,
                 "SELECT oid FROM minted_snapshots WHERE repo_path = ?1",
                 repo_path,
             )?,
             legacy: oids(
-                conn,
+                connection,
                 "SELECT oid FROM legacy_snapshot_candidates WHERE repo_path = ?1 AND oid <> ''",
                 repo_path,
             )?,
@@ -116,8 +116,12 @@ impl Snapshots {
     }
 }
 
-fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<CommitId>, TrunkError> {
-    let oids = conn.all(sql, [repo_key(repo_path)], |row| {
+fn oids(
+    connection: &Connection,
+    sql: &str,
+    repo_path: &Path,
+) -> Result<HashSet<CommitId>, TrunkError> {
+    let oids = connection.all(sql, [repo_key(repo_path)], |row| {
         row.get(0).map(StoredCommit::id)
     })?;
 
@@ -125,11 +129,11 @@ fn oids(conn: &Connection, sql: &str, repo_path: &Path) -> Result<HashSet<Commit
 }
 
 pub(crate) fn was_minted(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     oid: CommitId,
 ) -> Result<bool, TrunkError> {
-    conn.one(
+    connection.one(
         "SELECT EXISTS(SELECT 1 FROM minted_snapshots WHERE repo_path = ?1 AND oid = ?2)",
         rusqlite::params![repo_key(repo_path), StoredCommit(oid)],
         |row| row.get(0),

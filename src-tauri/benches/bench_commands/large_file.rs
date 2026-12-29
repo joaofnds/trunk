@@ -16,8 +16,8 @@ const LARGE_FILE_BLOCKS: usize = 375;
 const EARLY_CHANGED_BLOCK: usize = 1;
 const LATE_CHANGED_BLOCK: usize = LARGE_FILE_BLOCKS - 2;
 
-pub(crate) fn diff(c: &mut Criterion) {
-    let mut group = c.benchmark_group("diff_ts_large_file");
+pub(crate) fn diff(criterion: &mut Criterion) {
+    let mut group = criterion.benchmark_group("diff_ts_large_file");
     group.sample_size(20);
 
     one_changed_line(&mut group, "early_change", EARLY_CHANGED_BLOCK);
@@ -51,8 +51,8 @@ fn edit_and_save(group: &mut BenchmarkGroup<'_, WallTime>, id: &str, changed_blo
     let options = DiffRequestOptions::default();
     let mut nonce = 0usize;
 
-    group.bench_function(id, |b| {
-        b.iter(|| {
+    group.bench_function(id, |bencher| {
+        bencher.iter(|| {
             nonce += 1;
             fs::write(&file, large_typescript_file_variant(changed_blocks, nonce)).unwrap();
 

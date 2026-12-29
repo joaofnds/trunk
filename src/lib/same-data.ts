@@ -1,12 +1,12 @@
 /** A key holding `undefined` counts as absent, the way JSON drops it. */
-export function sameData(a: unknown, b: unknown): boolean {
-	if (a === b) return true;
+export function sameData(one: unknown, other: unknown): boolean {
+	if (one === other) return true;
 
-	if (Array.isArray(a) && Array.isArray(b)) return sameItems(a, b);
+	if (Array.isArray(one) && Array.isArray(other)) return sameItems(one, other);
 
-	if (Array.isArray(a) || Array.isArray(b)) return false;
+	if (Array.isArray(one) || Array.isArray(other)) return false;
 
-	return hasFields(a) && hasFields(b) && sameFields(a, b);
+	return hasFields(one) && hasFields(other) && sameFields(one, other);
 }
 
 function sameItems(a: readonly unknown[], b: readonly unknown[]): boolean {
@@ -19,9 +19,9 @@ function hasFields(value: unknown): value is Fields {
 	return typeof value === "object" && value !== null;
 }
 
-function sameFields(a: Fields, b: Fields): boolean {
-	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-	for (const key of keys) if (!sameData(a[key], b[key])) return false;
+function sameFields(one: Fields, other: Fields): boolean {
+	const keys = new Set([...Object.keys(one), ...Object.keys(other)]);
+	for (const key of keys) if (!sameData(one[key], other[key])) return false;
 
 	return true;
 }

@@ -23,7 +23,7 @@ interface Props {
 	date?: Snippet;
 	sha?: Snippet;
 	onselect: (click: RowClick) => void;
-	oncontextmenu?: (e: MouseEvent) => void;
+	oncontextmenu?: (event: MouseEvent) => void;
 	onenter: () => void;
 	onleave: () => void;
 	onfocus: () => void;
@@ -68,10 +68,10 @@ const unfilled = $derived(!selected && !isMatch);
 	class:ring-warning={mark === "range-start"}
 	class:search-dim={unfilled && standing === "passed-by"}
 	style:padding-inline="{TABLE_INSET_X}px"
-	onclick={(e) => onselect(clickOf(e))}
-	onkeydown={(e) => {
-		if (e.key === "Enter" || e.key === " ") {
-			e.preventDefault();
+	onclick={(event) => onselect(clickOf(event))}
+	onkeydown={(event) => {
+		if (event.key === "Enter" || event.key === " ") {
+			event.preventDefault();
 			onselect("plain");
 		}
 	}}

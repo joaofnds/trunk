@@ -35,8 +35,8 @@ export function summarize(samples: readonly number[]): Summary {
 
 /** Nearest rank without interpolation, so every reported number is one the app
  *  actually measured. */
-function percentile(sorted: readonly number[], p: number): number {
-	const rank = Math.ceil((p / 100) * sorted.length);
+function percentile(sorted: readonly number[], percent: number): number {
+	const rank = Math.ceil((percent / 100) * sorted.length);
 
 	return itemAt(sorted, Math.max(0, rank - 1));
 }

@@ -30,8 +30,8 @@ interface PickerKeyResult {
 	readonly preventDefault: boolean;
 }
 
-export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
-	switch (ctx.key) {
+export function pickerKeyAction(context: PickerKeyContext): PickerKeyResult {
+	switch (context.key) {
 		case "ArrowDown":
 			return { action: { kind: "highlight-down" }, preventDefault: true };
 		case "ArrowUp":
@@ -41,18 +41,18 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 		case "Escape":
 			return { action: { kind: "close" }, preventDefault: true };
 		case "Backspace":
-			return ctx.queryEmpty
+			return context.queryEmpty
 				? { action: { kind: "back" }, preventDefault: false }
 				: IGNORE;
 		case "Tab":
-			return ctx.completes && !ctx.shift
+			return context.completes && !context.shift
 				? { action: { kind: "complete" }, preventDefault: true }
 				: IGNORE;
 		// Finder's shortcut for hidden files. Shift turns the period into ">"
 		// on most layouts.
 		case ".":
 		case ">":
-			return ctx.command && ctx.shift
+			return context.command && context.shift
 				? { action: { kind: "toggle-hidden" }, preventDefault: true }
 				: IGNORE;
 		default:
@@ -103,7 +103,7 @@ function returnAction(item: PickerChoice): string | null {
 	}
 }
 
-export function nextHighlightedIdx(
+export function nextHighlightedIndex(
 	direction: "up" | "down",
 	{ current, length }: { readonly current: number; readonly length: number },
 ): number {
@@ -114,15 +114,15 @@ export function nextHighlightedIdx(
 	return Math.max(0, current - 1);
 }
 
-export function clampHighlightedIdx(
-	idx: number,
+export function clampHighlightedIndex(
+	index: number,
 	{ length }: { readonly length: number },
 ): number {
 	if (length === 0) return 0;
 
-	if (idx > length - 1) return length - 1;
+	if (index > length - 1) return length - 1;
 
-	if (idx < 0) return 0;
+	if (index < 0) return 0;
 
-	return idx;
+	return index;
 }

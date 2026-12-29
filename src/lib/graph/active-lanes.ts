@@ -102,9 +102,9 @@ function wipConnections(
 	}
 	stops.push(headY);
 
-	return stops.map((stop, i) => ({
+	return stops.map((stop, index) => ({
 		childX: column,
-		childY: stops[i - 1] ?? wipY,
+		childY: stops[index - 1] ?? wipY,
 		parentX: column,
 		parentY: stop,
 		colorIndex,

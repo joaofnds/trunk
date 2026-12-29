@@ -16,9 +16,9 @@ use ref_labels::{RefOrderCase, label};
 #[test]
 fn the_graph_scrolls_to_keep_the_selection_on_screen() {
     let commits = (0..20)
-        .map(|n| GraphCommit {
-            oid: format!("{n:040x}").parse().unwrap(),
-            summary: format!("commit number {n}"),
+        .map(|number| GraphCommit {
+            oid: format!("{number:040x}").parse().unwrap(),
+            summary: format!("commit number {number}"),
             refs: Vec::new(),
             ..commit()
         })

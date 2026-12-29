@@ -59,8 +59,8 @@ export class CommitFormSubmission {
 				path: this.view.repository(),
 				...trimmed(sent),
 			});
-		} catch (e) {
-			this.#reportFailure(COMMIT, e, "Could not commit");
+		} catch (error) {
+			this.#reportFailure(COMMIT, error, "Could not commit");
 			return false;
 		}
 
@@ -89,11 +89,11 @@ export class CommitFormSubmission {
 
 		try {
 			await safeInvoke("amend_commit", { path, message, expectedHeadOid });
-		} catch (e) {
-			if (e instanceof TrunkError && e.code === "amend_stale") {
-				await this.#aimAgain(e);
+		} catch (error) {
+			if (error instanceof TrunkError && error.code === "amend_stale") {
+				await this.#aimAgain(error);
 			} else {
-				this.#reportFailure(AMEND, e, "Could not amend the commit");
+				this.#reportFailure(AMEND, error, "Could not amend the commit");
 			}
 			return false;
 		}
@@ -106,8 +106,8 @@ export class CommitFormSubmission {
 	async #amendTarget(): Promise<string | null> {
 		try {
 			return await this.view.session().amend.target(this.view.repository());
-		} catch (e) {
-			reportErrorToast(e, "Could not amend the commit");
+		} catch (error) {
+			reportErrorToast(error, "Could not amend the commit");
 			return null;
 		}
 	}

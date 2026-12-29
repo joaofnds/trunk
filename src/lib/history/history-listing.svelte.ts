@@ -140,23 +140,28 @@ export class HistoryListing {
 				more: page.more,
 				status: READY,
 			};
-		} catch (e) {
+		} catch (error) {
 			if (this.#listed !== reading) return;
 
-			const message = errorMessage(e, "Could not read the file's history");
+			const message = errorMessage(error, "Could not read the file's history");
 			this.#listed = { ...listed, status: failedWith(message) };
 		}
 	}
 }
 
-function sameScope(a: HistoryScope, b: HistoryScope): boolean {
+function sameScope(one: HistoryScope, other: HistoryScope): boolean {
 	return (
-		a.path === b.path && a.commit === b.commit && sameSpans(a.lines, b.lines)
+		one.path === other.path &&
+		one.commit === other.commit &&
+		sameSpans(one.lines, other.lines)
 	);
 }
 
-function sameSpans(a: LineSpan | undefined, b: LineSpan | undefined): boolean {
-	if (a === undefined || b === undefined) return a === b;
+function sameSpans(
+	one: LineSpan | undefined,
+	other: LineSpan | undefined,
+): boolean {
+	if (one === undefined || other === undefined) return one === other;
 
-	return a.first === b.first && a.last === b.last;
+	return one.first === other.first && one.last === other.last;
 }

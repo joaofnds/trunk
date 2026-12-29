@@ -15,8 +15,8 @@ pub(super) fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(CommitId
     for item in todo_items.iter().filter(|i| i.action != RebaseAction::Drop) {
         if item.action == RebaseAction::Squash {
             run_last_oid = Some(item.oid);
-            if let Some(new_msg) = item.new_message.clone() {
-                run_message = Some(new_msg);
+            if let Some(new_message) = item.new_message.clone() {
+                run_message = Some(new_message);
             }
             continue;
         }
@@ -26,9 +26,9 @@ pub(super) fn message_bindings(todo_items: &[RebaseTodoAction]) -> Vec<(CommitId
         }
 
         if item.action == RebaseAction::Reword
-            && let Some(new_msg) = item.new_message.clone()
+            && let Some(new_message) = item.new_message.clone()
         {
-            bindings.push((item.oid, new_msg));
+            bindings.push((item.oid, new_message));
         }
     }
 

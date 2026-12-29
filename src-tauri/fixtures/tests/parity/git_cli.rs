@@ -71,24 +71,27 @@ impl GitCli {
 }
 
 impl Build for GitCli {
-    fn write(&mut self, rel: &str, content: &str) {
-        let path = self.dir.join(rel);
+    fn write(&mut self, path: &str, content: &str) {
+        let path = self.dir.join(path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, content).unwrap();
     }
     fn add_all(&mut self) {
         self.git(&["add", "-A"], None);
     }
-    fn add(&mut self, rels: &[&str]) {
+    fn add(&mut self, paths: &[&str]) {
         let mut args = vec!["add", "--"];
-        args.extend(rels);
+        args.extend(paths);
         self.git(&args, None);
     }
-    fn commit(&mut self, sig: Signature, msg: &str) {
-        self.git(&["commit", "-q", "-m", msg], Some((sig, sig)));
+    fn commit(&mut self, signature: Signature, message: &str) {
+        self.git(
+            &["commit", "-q", "-m", message],
+            Some((signature, signature)),
+        );
     }
-    fn commit_split(&mut self, author: Signature, committer: Signature, msg: &str) {
-        self.git(&["commit", "-q", "-m", msg], Some((author, committer)));
+    fn commit_split(&mut self, author: Signature, committer: Signature, message: &str) {
+        self.git(&["commit", "-q", "-m", message], Some((author, committer)));
     }
     fn branch(&mut self, name: &str) {
         self.git(&["branch", name], None);
@@ -99,28 +102,37 @@ impl Build for GitCli {
     fn checkout(&mut self, branch: &str) {
         self.git(&["checkout", "-q", branch], None);
     }
-    fn merge(&mut self, sig: Signature, msg: &str, heads: &[&str]) {
-        let mut args = vec!["merge", "-q", "--no-ff", "-m", msg];
+    fn merge(&mut self, signature: Signature, message: &str, heads: &[&str]) {
+        let mut args = vec!["merge", "-q", "--no-ff", "-m", message];
         args.extend(heads);
-        self.git(&args, Some((sig, sig)));
+        self.git(&args, Some((signature, signature)));
     }
     fn tag(&mut self, name: &str, revspec: &str) {
         self.git(&["tag", name, revspec], None);
     }
-    fn tag_annotated(&mut self, name: &str, sig: Signature, msg: &str) {
-        self.git(&["tag", "-a", name, "-m", msg], Some((sig, sig)));
+    fn tag_annotated(&mut self, name: &str, signature: Signature, message: &str) {
+        self.git(
+            &["tag", "-a", name, "-m", message],
+            Some((signature, signature)),
+        );
     }
-    fn stash(&mut self, sig: Signature, msg: &str) {
-        self.git(&["stash", "push", "-q", "-m", msg], Some((sig, sig)));
+    fn stash(&mut self, signature: Signature, message: &str) {
+        self.git(
+            &["stash", "push", "-q", "-m", message],
+            Some((signature, signature)),
+        );
     }
-    fn stash_with_untracked(&mut self, sig: Signature, msg: &str) {
-        self.git(&["stash", "push", "-q", "-u", "-m", msg], Some((sig, sig)));
+    fn stash_with_untracked(&mut self, signature: Signature, message: &str) {
+        self.git(
+            &["stash", "push", "-q", "-u", "-m", message],
+            Some((signature, signature)),
+        );
     }
     fn checkout_detached(&mut self, revspec: &str) {
         self.git(&["checkout", "-q", "--detach", revspec], None);
     }
-    fn gitlink(&mut self, rel: &str, oid: &str) {
-        let entry = format!("160000,{oid},{rel}");
+    fn gitlink(&mut self, path: &str, oid: &str) {
+        let entry = format!("160000,{oid},{path}");
         self.git(&["update-index", "--add", "--cacheinfo", &entry], None);
     }
     fn checkout_orphan(&mut self, name: &str) {
@@ -133,8 +145,8 @@ impl Build for GitCli {
     fn delete_branch(&mut self, name: &str) {
         self.git(&["branch", "-q", "-D", name], None);
     }
-    fn rm(&mut self, rel: &str) {
-        self.git(&["rm", "-q", "--", rel], None);
+    fn rm(&mut self, path: &str) {
+        self.git(&["rm", "-q", "--", path], None);
     }
     fn mv(&mut self, from: &str, to: &str) {
         self.git(&["mv", "--", from, to], None);
@@ -175,10 +187,10 @@ impl Build for GitCli {
     fn config(&mut self, key: &str, value: &str) {
         self.git(&["config", key, value], None);
     }
-    fn merge_stopped(&mut self, msg: Option<&str>, branch: &str) {
+    fn merge_stopped(&mut self, message: Option<&str>, branch: &str) {
         let mut args = vec!["merge", "-q"];
-        if let Some(msg) = msg {
-            args.extend(["--no-ff", "-m", msg]);
+        if let Some(message) = message {
+            args.extend(["--no-ff", "-m", message]);
         }
         args.push(branch);
         let status = self.git_status(&args);
@@ -187,9 +199,9 @@ impl Build for GitCli {
     fn merge_no_commit(&mut self, branch: &str) {
         self.git(&["merge", "-q", "--no-commit", "--no-ff", branch], None);
     }
-    fn recheckout_diff3(&mut self, rel: &str) {
-        self.git(&["checkout", "-m", "--", rel], None);
-        self.git(&["add", "--", rel], None);
-        self.git(&["reset", "-q", "--", rel], None);
+    fn recheckout_diff3(&mut self, path: &str) {
+        self.git(&["checkout", "-m", "--", path], None);
+        self.git(&["add", "--", path], None);
+        self.git(&["reset", "-q", "--", path], None);
     }
 }

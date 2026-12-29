@@ -82,10 +82,10 @@ const SELECT: &str = "
 /// # Errors
 ///
 /// Returns the `SQLite` error when minting the id or inserting the row fails.
-pub fn create(conn: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId, TrunkError> {
-    let id = ReviewId::mint(conn)?;
+pub fn create(connection: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId, TrunkError> {
+    let id = ReviewId::mint(connection)?;
 
-    conn.run(
+    connection.run(
         "INSERT INTO reviews (id, repo_path, title, created_at, updated_at)
          VALUES (?1, ?2, strftime('Review %Y-%m-%d', ?3, 'unixepoch', 'localtime'), ?3, ?3)",
         rusqlite::params![&id, repo_key(repo_path), now],
@@ -97,19 +97,19 @@ pub fn create(conn: &Connection, repo_path: &Path, now: i64) -> Result<ReviewId,
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub fn list(conn: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkError> {
+pub fn list(connection: &Connection, repo_path: &Path) -> Result<Vec<Review>, TrunkError> {
     let sql =
         format!("{SELECT} FROM reviews r WHERE r.repo_path = ?1 ORDER BY r.created_at, r.rowid");
-    conn.all(&sql, [repo_key(repo_path)], read_review)
+    connection.all(&sql, [repo_key(repo_path)], read_review)
 }
 
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub(crate) fn get(conn: &Connection, id: &ReviewId) -> Result<Option<Review>, TrunkError> {
+pub(crate) fn get(connection: &Connection, id: &ReviewId) -> Result<Option<Review>, TrunkError> {
     let sql = format!("{SELECT} FROM reviews r WHERE r.id = ?1");
 
-    conn.first(&sql, [id], read_review)
+    connection.first(&sql, [id], read_review)
 }
 
 fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
@@ -139,13 +139,13 @@ fn read_review(row: &rusqlite::Row<'_>) -> rusqlite::Result<Review> {
 /// Returns `not_found` when `id` names no review in `repo_path`, and the
 /// `SQLite` error when the write fails.
 pub fn rename(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ReviewId,
     title: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let changed = conn.run(
+    let changed = connection.run(
         "UPDATE reviews SET title = ?2, updated_at = ?3 WHERE id = ?1 AND repo_path = ?4",
         rusqlite::params![id, title, now, repo_key(repo_path)],
     )?;
@@ -169,11 +169,11 @@ fn not_found(id: &ReviewId) -> TrunkError {
 /// Returns `not_found` when `id` names no review of `repo_path`, and the `SQLite` error
 /// when the query fails.
 pub(crate) fn belongs_to(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ReviewId,
 ) -> Result<(), TrunkError> {
-    let found: bool = conn.one(
+    let found: bool = connection.one(
         "SELECT EXISTS (SELECT 1 FROM reviews WHERE id = ?1 AND repo_path = ?2)",
         rusqlite::params![id, repo_key(repo_path)],
         |row| row.get(0),
@@ -190,8 +190,12 @@ pub(crate) fn belongs_to(
 ///
 /// Returns the `SQLite` error when the delete fails. Deleting a review that is
 /// not there is not an error.
-pub(crate) fn delete(conn: &Connection, repo_path: &Path, id: &ReviewId) -> Result<(), TrunkError> {
-    conn.run(
+pub(crate) fn delete(
+    connection: &Connection,
+    repo_path: &Path,
+    id: &ReviewId,
+) -> Result<(), TrunkError> {
+    connection.run(
         "DELETE FROM reviews WHERE id = ?1 AND repo_path = ?2",
         rusqlite::params![id, repo_key(repo_path)],
     )?;

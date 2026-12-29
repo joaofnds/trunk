@@ -32,7 +32,7 @@ pub struct Reply {
 /// Returns `not_found` when `thread_id` names no thread in `repo_path`, and
 /// the `SQLite` error when minting the id or the insert fails.
 pub fn add(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     thread_id: &ThreadId,
     body: &str,
@@ -40,7 +40,7 @@ pub fn add(
     delivery: Delivery,
     now: i64,
 ) -> Result<ReplyId, TrunkError> {
-    let review_id: Option<ReviewId> = conn.first(
+    let review_id: Option<ReviewId> = connection.first(
         "SELECT review_id FROM threads
              WHERE id = ?1 AND review_id IN (SELECT id FROM reviews WHERE repo_path = ?2)",
         rusqlite::params![thread_id, repo_key(repo_path)],
@@ -55,11 +55,11 @@ pub fn add(
     };
 
     let pending = channel == Channel::Human
-        && (delivery == Delivery::Hold || reviews::holds_batch(conn, &review_id)?);
+        && (delivery == Delivery::Hold || reviews::holds_batch(connection, &review_id)?);
     let seen = channel == Channel::Human;
-    let id = ReplyId::mint(conn)?;
+    let id = ReplyId::mint(connection)?;
 
-    conn.run(
+    connection.run(
         "INSERT INTO replies (id, thread_id, body, channel, created_at, updated_at, pending, seen)
          VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7)",
         rusqlite::params![&id, thread_id, body, channel, now, pending, seen],
@@ -74,13 +74,13 @@ pub fn add(
 /// `not_editable` when the reply is agent-authored, and the `SQLite` error
 /// when a query or the write fails.
 pub fn edit(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     id: &ReplyId,
     text: &str,
     now: i64,
 ) -> Result<(), TrunkError> {
-    let channel: Option<Channel> = conn.first(
+    let channel: Option<Channel> = connection.first(
         "SELECT channel FROM replies
              WHERE id = ?1 AND thread_id IN (
                  SELECT id FROM threads WHERE review_id IN (
@@ -100,7 +100,7 @@ pub fn edit(
 
     channel.require_editable()?;
 
-    conn.run(
+    connection.run(
         "UPDATE replies SET body = ?2, updated_at = ?3 WHERE id = ?1",
         rusqlite::params![id, text, now],
     )?;
@@ -111,8 +111,8 @@ pub fn edit(
 /// # Errors
 ///
 /// Returns the `SQLite` error when the delete fails.
-pub fn delete(conn: &Connection, repo_path: &Path, id: &ReplyId) -> Result<(), TrunkError> {
-    conn.run(
+pub fn delete(connection: &Connection, repo_path: &Path, id: &ReplyId) -> Result<(), TrunkError> {
+    connection.run(
         "DELETE FROM replies WHERE id = ?1
          AND thread_id IN (
              SELECT t.id FROM threads t
@@ -129,7 +129,7 @@ pub fn delete(conn: &Connection, repo_path: &Path, id: &ReplyId) -> Result<(), T
 ///
 /// Returns the `SQLite` error when the update fails.
 pub fn mark_seen(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     ids: &[ReplyId],
 ) -> Result<usize, TrunkError> {
@@ -150,7 +150,7 @@ pub fn mark_seen(
         .map(|id| -> &dyn rusqlite::ToSql { id })
         .chain(std::iter::once(repo));
 
-    conn.run(&sql, rusqlite::params_from_iter(params))
+    connection.run(&sql, rusqlite::params_from_iter(params))
 }
 
 /// Ties within one second break on `rowid`, never `id`, since ids are random and would
@@ -164,7 +164,7 @@ pub fn mark_seen(
 ///
 /// Returns the `SQLite` error when the query fails.
 pub fn list_for_threads(
-    conn: &Connection,
+    connection: &Connection,
     thread_ids: &[ThreadId],
     reader: Channel,
 ) -> Result<HashMap<ThreadId, Vec<Reply>>, TrunkError> {
@@ -176,7 +176,7 @@ pub fn list_for_threads(
         Channel::Human => ("", "created_at"),
         Channel::Agent => ("AND pending = 0", "MAX(created_at, updated_at)"),
     };
-    let rows = conn.all(
+    let rows = connection.all(
         &format!(
             "SELECT id, thread_id, body, channel, created_at, pending, seen FROM replies
              WHERE thread_id IN ({}) {visible} ORDER BY {order}, rowid",

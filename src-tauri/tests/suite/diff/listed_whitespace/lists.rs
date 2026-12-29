@@ -7,16 +7,16 @@ use crate::common::context::TestContext;
 
 type Listed = Vec<(String, Option<usize>)>;
 
-pub(super) fn hidden_when_unstaged(ctx: &TestContext) -> Listed {
-    listed(ignoring_whitespace(ctx).unstaged)
+pub(super) fn hidden_when_unstaged(context: &TestContext) -> Listed {
+    listed(ignoring_whitespace(context).unstaged)
 }
 
-pub(super) fn hidden_when_staged(ctx: &TestContext) -> Listed {
-    listed(ignoring_whitespace(ctx).staged)
+pub(super) fn hidden_when_staged(context: &TestContext) -> Listed {
+    listed(ignoring_whitespace(context).staged)
 }
 
-fn ignoring_whitespace(ctx: &TestContext) -> WorkingTreeStatus {
-    WorkingTreeStatus::read_ignoring_whitespace(&ctx.repo()).unwrap()
+fn ignoring_whitespace(context: &TestContext) -> WorkingTreeStatus {
+    WorkingTreeStatus::read_ignoring_whitespace(&context.repo()).unwrap()
 }
 
 fn listed(files: Vec<FileStatus>) -> Listed {

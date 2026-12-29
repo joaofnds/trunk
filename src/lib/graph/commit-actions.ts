@@ -49,9 +49,11 @@ export function newTagForm(path: string, commit: Commit): FormRequest {
 					message: typedInto(values, "message"),
 				});
 				return null;
-			} catch (e) {
-				const refusal = refusedName(e);
-				if (refusal === null) reportErrorToast(e, "Could not create the tag");
+			} catch (error) {
+				const refusal = refusedName(error);
+				if (refusal === null) {
+					reportErrorToast(error, "Could not create the tag");
+				}
 
 				return refusal;
 			}
@@ -64,14 +66,14 @@ export function newTagForm(path: string, commit: Commit): FormRequest {
 export async function cherryPick(path: string, commit: Commit): Promise<void> {
 	try {
 		await safeInvoke("cherry_pick", { path, oid: commit.oid });
-	} catch (e) {
-		if (e instanceof TrunkError && e.code === "cherry_pick_empty") {
+	} catch (error) {
+		if (error instanceof TrunkError && error.code === "cherry_pick_empty") {
 			showToast(
 				`HEAD already has the changes in ${named(commit)}, so there was nothing to cherry-pick.`,
 				"success",
 			);
 		} else {
-			reportErrorToast(e, "Could not cherry-pick the commit");
+			reportErrorToast(error, "Could not cherry-pick the commit");
 		}
 	}
 }
@@ -105,14 +107,14 @@ export async function revertCommit(
 				"success",
 			);
 		}
-	} catch (e) {
-		if (e instanceof TrunkError && e.code === "revert_empty") {
+	} catch (error) {
+		if (error instanceof TrunkError && error.code === "revert_empty") {
 			showToast(
 				`HEAD already undoes the changes in ${named(commit)}, so there was nothing to revert.`,
 				"success",
 			);
 		} else {
-			reportErrorToast(e, "Could not revert the commit");
+			reportErrorToast(error, "Could not revert the commit");
 		}
 	}
 }
@@ -148,8 +150,8 @@ export async function resetTo(
 
 	try {
 		await safeInvoke("reset_to_commit", { path, oid, mode });
-	} catch (e) {
-		reportErrorToast(e, "Could not reset the branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not reset the branch");
 	}
 }
 
@@ -159,8 +161,8 @@ export async function fastForwardTo(
 ): Promise<void> {
 	try {
 		await safeInvoke("fast_forward_to", { path, targetOid });
-	} catch (e) {
-		reportErrorToast(e, "Could not fast-forward the branch");
+	} catch (error) {
+		reportErrorToast(error, "Could not fast-forward the branch");
 	}
 }
 
@@ -174,7 +176,7 @@ export async function copyMessage(
 			oid,
 		});
 		await copyText(detail.message.trimEnd(), summary);
-	} catch (e) {
-		reportErrorToast(e, "Could not copy the message");
+	} catch (error) {
+		reportErrorToast(error, "Could not copy the message");
 	}
 }

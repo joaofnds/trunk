@@ -124,8 +124,8 @@ export class CommitNavigation implements GraphSelection {
 			oid = FULL_OID.test(name)
 				? name
 				: await safeInvoke("resolve_ref", { path, refName: name });
-		} catch (e) {
-			if (isCurrent()) reportErrorToast(e, `Could not go to ${name}`);
+		} catch (error) {
+			if (isCurrent()) reportErrorToast(error, `Could not go to ${name}`);
 			return;
 		}
 

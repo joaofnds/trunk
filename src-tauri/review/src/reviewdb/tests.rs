@@ -37,12 +37,13 @@ fn a_read_sees_one_snapshot_while_another_connection_commits() {
     let writer = open(dir.path()).unwrap();
 
     let (before, after) = reader
-        .read(|conn| {
+        .read(|connection| {
             let count = || {
-                conn.query_row("SELECT COUNT(*) FROM reviews", [], |row| {
-                    row.get::<_, i64>(0)
-                })
-                .map_err(sqlite_error)
+                connection
+                    .query_row("SELECT COUNT(*) FROM reviews", [], |row| {
+                        row.get::<_, i64>(0)
+                    })
+                    .map_err(sqlite_error)
             };
             let before = count()?;
             insert_review(&writer, "MIDREAD1");
@@ -77,19 +78,20 @@ fn two_connections_serialize_read_then_write() {
         thread::spawn(move || {
             for _ in 0..times {
                 store
-                    .write(|tx| {
-                        let seen: i64 = tx
+                    .write(|transaction| {
+                        let seen: i64 = transaction
                             .query_row(
                                 "SELECT updated_at FROM reviews WHERE id = 'COUNTER1'",
                                 [],
                                 |r| r.get(0),
                             )
                             .map_err(sqlite_error)?;
-                        tx.execute(
-                            "UPDATE reviews SET updated_at = ?1 WHERE id = 'COUNTER1'",
-                            [seen + 1],
-                        )
-                        .map_err(sqlite_error)?;
+                        transaction
+                            .execute(
+                                "UPDATE reviews SET updated_at = ?1 WHERE id = 'COUNTER1'",
+                                [seen + 1],
+                            )
+                            .map_err(sqlite_error)?;
 
                         Ok(())
                     })
@@ -98,19 +100,20 @@ fn two_connections_serialize_read_then_write() {
         })
     };
 
-    let a = bump(Arc::clone(&first), 50);
-    let b = bump(Arc::clone(&second), 50);
-    a.join().unwrap();
-    b.join().unwrap();
+    let first_bumps = bump(Arc::clone(&first), 50);
+    let second_bumps = bump(Arc::clone(&second), 50);
+    first_bumps.join().unwrap();
+    second_bumps.join().unwrap();
 
     let total: i64 = first
-        .read(|conn| {
-            conn.query_row(
-                "SELECT updated_at FROM reviews WHERE id = 'COUNTER1'",
-                [],
-                |r| r.get(0),
-            )
-            .map_err(sqlite_error)
+        .read(|connection| {
+            connection
+                .query_row(
+                    "SELECT updated_at FROM reviews WHERE id = 'COUNTER1'",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(sqlite_error)
         })
         .unwrap();
     assert_eq!(

@@ -121,12 +121,12 @@ note must respect the table's shape.",
 }
 
 fn long_list(changed_at: usize, text: &str, prefix: &str) -> String {
-    let step = |i: usize| {
-        if i == changed_at {
-            return format!("{prefix}- step {i} {text}");
+    let step = |index: usize| {
+        if index == changed_at {
+            return format!("{prefix}- step {index} {text}");
         }
 
-        format!("{prefix}- step {i}")
+        format!("{prefix}- step {index}")
     };
 
     (0..20).map(step).collect::<Vec<_>>().join("\n")
@@ -135,20 +135,20 @@ fn long_list(changed_at: usize, text: &str, prefix: &str) -> String {
 /// Thirty steps, two of them edited, with more steps between the two than their context
 /// takes.
 fn two_far_changes(text: &str) -> String {
-    let step = |i: usize| match i {
-        5 => format!("- step {i} {text} first"),
-        24 => format!("- step {i} {text} second"),
-        _ => format!("- step {i}"),
+    let step = |index: usize| match index {
+        5 => format!("- step {index} {text} first"),
+        24 => format!("- step {index} {text} second"),
+        _ => format!("- step {index}"),
     };
 
     (0..30).map(step).collect::<Vec<_>>().join("\n")
 }
 
 fn table_rows(changed_at: usize, text: &str) -> String {
-    let row = |i: usize| {
-        let detail = if i == changed_at { text } else { "v" };
+    let row = |index: usize| {
+        let detail = if index == changed_at { text } else { "v" };
 
-        format!("| r{i} | {detail} |")
+        format!("| r{index} | {detail} |")
     };
 
     (0..20).map(row).collect::<Vec<_>>().join("\n")

@@ -32,10 +32,10 @@ pub(super) struct Change {
     pub(super) looked: Looked,
 }
 
-pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, TrunkError> {
-    let snapshots = Snapshots::read(conn, repo_path)?;
+pub(super) fn read(connection: &Connection, repo_path: &Path) -> Result<Vec<Marked>, TrunkError> {
+    let snapshots = Snapshots::read(connection, repo_path)?;
 
-    conn.all(
+    connection.all(
         "SELECT id, anchor_kind, commit_oid, file_path, source, side, start_line,
                     end_line, pin_block, pin_ordinal, whole_file, stale,
                     resolved_start_line, code_changed
@@ -60,10 +60,10 @@ pub(super) fn read(conn: &Connection, repo_path: &Path) -> Result<Vec<Marked>, T
     )
 }
 
-pub(super) fn apply(conn: &Connection, changes: &[Change]) -> Result<usize, TrunkError> {
+pub(super) fn apply(connection: &Connection, changes: &[Change]) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in changes {
-        applied += conn.run(
+        applied += connection.run(
             "UPDATE threads
                  SET stale = ?2, resolved_start_line = ?3
                  WHERE id = ?1 AND stale = ?4 AND resolved_start_line IS ?5

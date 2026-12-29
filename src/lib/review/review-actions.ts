@@ -16,8 +16,8 @@ export async function activateReview(
 ): Promise<void> {
 	try {
 		await safeInvoke("set_active_review", { path: repoPath, reviewId });
-	} catch (e) {
-		reportErrorToast(e, "Could not switch to the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not switch to the review");
 	}
 }
 
@@ -28,8 +28,8 @@ export async function startNewReview(
 	try {
 		const id = await safeInvoke("create_review", { path: repoPath });
 		await reviewComments.select(id);
-	} catch (e) {
-		reportErrorToast(e, "Could not create the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not create the review");
 	}
 }
 
@@ -39,8 +39,8 @@ export async function archiveReview(
 ): Promise<void> {
 	try {
 		await safeInvoke("archive_review", { path: repoPath, reviewId });
-	} catch (e) {
-		reportErrorToast(e, "Could not archive the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not archive the review");
 	}
 }
 
@@ -50,8 +50,8 @@ export async function unarchiveReview(
 ): Promise<void> {
 	try {
 		await safeInvoke("unarchive_review", { path: repoPath, reviewId });
-	} catch (e) {
-		reportErrorToast(e, "Could not unarchive the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not unarchive the review");
 	}
 }
 
@@ -61,8 +61,8 @@ export async function deleteReview(
 ): Promise<void> {
 	try {
 		await safeInvoke("delete_review", { path: repoPath, reviewId });
-	} catch (e) {
-		reportErrorToast(e, "Could not delete the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not delete the review");
 	}
 }
 
@@ -76,8 +76,8 @@ export async function renameReview(
 
 	try {
 		await safeInvoke("rename_review", { path: repoPath, reviewId, title });
-	} catch (e) {
-		reportErrorToast(e, "Could not rename the review");
+	} catch (error) {
+		reportErrorToast(error, "Could not rename the review");
 	}
 }
 
@@ -88,8 +88,8 @@ export async function sendReview(
 	try {
 		await safeInvoke("send_review", { path: repoPath, reviewId: id });
 		showToast(`Sent ${plural(held, "comment")}`, "success");
-	} catch (e) {
-		showFailure(failureReport("Could not send the review", e), e);
+	} catch (error) {
+		showFailure(failureReport("Could not send the review", error), error);
 	}
 }
 
@@ -106,7 +106,7 @@ export async function copyThreads(
 			threadIds,
 		});
 		await copyText(prompt, `${threads} as an agent prompt`);
-	} catch (e) {
-		showFailure(failureReport("Could not copy", e), e);
+	} catch (error) {
+		showFailure(failureReport("Could not copy", error), error);
 	}
 }

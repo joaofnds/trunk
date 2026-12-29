@@ -86,12 +86,12 @@ fn a_failed_rebuild_leaves_the_cache_untouched() {
     let ref_visibility = RefVisibilityState::default();
     let rebuild = GraphRebuild::new(activity(), &cache, &ref_visibility);
 
-    let err = tauri::async_runtime::block_on(
+    let error = tauri::async_runtime::block_on(
         rebuild.rebuild(walked.clone(), || Err(TrunkError::new(Code::IoError, "no"))),
     )
     .unwrap_err();
 
-    assert_eq!(err.code, Code::IoError);
+    assert_eq!(error.code, Code::IoError);
     let cached = cache.graphs.lock().unwrap();
     assert!(cached.get(&walked).is_none());
     assert_eq!(

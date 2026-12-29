@@ -11,69 +11,71 @@ use crate::remote::fixtures::stops::a_merge_stopped_at;
 
 #[test]
 fn push_that_landed_succeeds() {
-    let ctx = repo_on_main();
-    track_upstream(&ctx, "origin", "main");
+    let context = repo_on_main();
+    track_upstream(&context, "origin", "main");
     let barrier = ScriptBarrier::new();
-    barrier.write_script(&ctx.repo_path().join(".git/hooks/pre-push"), "");
+    barrier.write_script(&context.repo_path().join(".git/hooks/pre-push"), "");
 
-    ctx.remote()
+    context
+        .remote()
         .push_cancelled_too_late(barrier.wait_started(), || {
             barrier.release();
         })
         .unwrap();
 
     assert_eq!(
-        remote_tip(&bare_remote(&ctx, "origin"), "main").to_string(),
-        ctx.resolve_ref("main").unwrap()
+        remote_tip(&bare_remote(&context, "origin"), "main").to_string(),
+        context.resolve_ref("main").unwrap()
     );
 }
 
 #[test]
 fn pull_that_finished_succeeds() {
-    let ctx = pushed("false");
-    upstream_changes_file_txt(&ctx);
+    let context = pushed("false");
+    upstream_changes_file_txt(&context);
     let barrier = ScriptBarrier::new();
-    barrier.hold_the_fetch(&ctx);
+    barrier.hold_the_fetch(&context);
 
-    ctx.remote()
+    context
+        .remote()
         .pull_cancelled_too_late(PullStrategy::FfOnly, barrier.wait_started(), || {
             barrier.release();
         })
         .unwrap();
 
-    assert_eq!(read(&ctx, "file.txt"), "remote content");
+    assert_eq!(read(&context, "file.txt"), "remote content");
 }
 
 #[test]
 fn pull_that_finished_reports_the_conflict_its_autostash_made() {
-    let ctx = pushed("true");
-    upstream_changes_file_txt(&ctx);
-    ctx.write("file.txt", "local content");
+    let context = pushed("true");
+    upstream_changes_file_txt(&context);
+    context.write("file.txt", "local content");
     let barrier = ScriptBarrier::new();
-    barrier.hold_the_fetch(&ctx);
+    barrier.hold_the_fetch(&context);
 
-    let err = ctx
+    let error = context
         .remote()
         .pull_cancelled_too_late(PullStrategy::Rebase, barrier.wait_started(), || {
             barrier.release();
         })
         .unwrap_err();
 
-    assert_eq!(err.code, Code::AutostashConflict);
+    assert_eq!(error.code, Code::AutostashConflict);
 }
 
 #[test]
 fn pull_that_stopped_on_a_conflict_names_it() {
-    let ctx = diverged_on_file_txt("false");
+    let context = diverged_on_file_txt("false");
     let barrier = ScriptBarrier::new();
-    barrier.hold_the_fetch(&ctx);
+    barrier.hold_the_fetch(&context);
 
-    let pulled = ctx
+    let pulled = context
         .remote()
         .pull_cancelled_too_late(PullStrategy::Ff, barrier.wait_started(), || {
             barrier.release();
         })
         .unwrap();
 
-    assert_eq!(pulled.outcome, a_merge_stopped_at(&ctx, "origin/main"));
+    assert_eq!(pulled.outcome, a_merge_stopped_at(&context, "origin/main"));
 }

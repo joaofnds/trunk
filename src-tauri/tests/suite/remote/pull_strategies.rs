@@ -13,22 +13,22 @@ const CARRIED: &str = "ONE\ntwo\nTHREE\n";
 
 #[test]
 fn pull_carries_an_uncommitted_change_across_a_merge() {
-    let ctx = dirty_where_upstream_changed_another_line();
+    let context = dirty_where_upstream_changed_another_line();
 
-    ctx.remote().pull(None).unwrap();
+    context.remote().pull(None).unwrap();
 
-    assert_eq!(read(&ctx, "file.txt"), "ONE\ntwo\nTHREE\n");
-    assert_eq!(stash_names(&ctx), Vec::<String>::new());
+    assert_eq!(read(&context, "file.txt"), "ONE\ntwo\nTHREE\n");
+    assert_eq!(stash_names(&context), Vec::<String>::new());
 }
 
 #[test]
 fn pull_carries_an_uncommitted_change_across_a_rebase() {
-    let ctx = dirty_where_upstream_changed_another_line();
+    let context = dirty_where_upstream_changed_another_line();
 
-    ctx.remote().pull(Some(PullStrategy::Rebase)).unwrap();
+    context.remote().pull(Some(PullStrategy::Rebase)).unwrap();
 
-    assert_eq!(read(&ctx, "file.txt"), "ONE\ntwo\nTHREE\n");
-    assert_eq!(stash_names(&ctx), Vec::<String>::new());
+    assert_eq!(read(&context, "file.txt"), "ONE\ntwo\nTHREE\n");
+    assert_eq!(stash_names(&context), Vec::<String>::new());
 }
 
 #[test]
@@ -105,49 +105,52 @@ fn rebase_pull_leaves_an_uncommitted_change_where_rebases_must_not_autostash() {
 
 #[test]
 fn pull_merges_a_branch_that_diverged_from_its_upstream() {
-    let ctx = diverged_apart();
+    let context = diverged_apart();
 
-    ctx.remote().pull(None).unwrap();
+    context.remote().pull(None).unwrap();
 
-    assert_eq!(head_parents(&ctx), ["Local commit", "Remote commit"]);
+    assert_eq!(head_parents(&context), ["Local commit", "Remote commit"]);
 }
 
 #[test]
 fn pull_rebases_when_the_repository_asks_pulls_to_rebase() {
-    let ctx = diverged_apart();
-    ctx.set_config(&[("pull.rebase", "true")]);
+    let context = diverged_apart();
+    context.set_config(&[("pull.rebase", "true")]);
 
-    ctx.remote().pull(None).unwrap();
+    context.remote().pull(None).unwrap();
 
-    assert_eq!(head_parents(&ctx), ["Remote commit"]);
+    assert_eq!(head_parents(&context), ["Remote commit"]);
 }
 
 #[test]
 fn pull_refuses_to_merge_when_the_repository_allows_only_fast_forwards() {
-    let ctx = diverged_apart();
-    ctx.set_config(&[("pull.ff", "only")]);
+    let context = diverged_apart();
+    context.set_config(&[("pull.ff", "only")]);
 
-    ctx.remote().pull(None).unwrap_err();
+    context.remote().pull(None).unwrap_err();
 
-    assert_eq!(head_parents(&ctx), ["Initial commit"]);
+    assert_eq!(head_parents(&context), ["Initial commit"]);
 }
 
 #[test]
 fn a_pull_that_may_only_fast_forward_and_cannot_says_so() {
-    let ctx = diverged_apart();
+    let context = diverged_apart();
 
-    let err = ctx.remote().pull(Some(PullStrategy::FfOnly)).unwrap_err();
+    let error = context
+        .remote()
+        .pull(Some(PullStrategy::FfOnly))
+        .unwrap_err();
 
-    assert_eq!(err.code, Code::NotFastForward);
+    assert_eq!(error.code, Code::NotFastForward);
 }
 
 #[test]
 fn pull_refuses_to_merge_past_fast_forwards_only_where_the_working_tree_is_elsewhere() {
-    let ctx = diverged_apart();
-    ctx.set_config(&[("pull.ff", "only")]);
-    ctx.move_working_tree_out(&["file.txt", "notes.txt"]);
+    let context = diverged_apart();
+    context.set_config(&[("pull.ff", "only")]);
+    context.move_working_tree_out(&["file.txt", "notes.txt"]);
 
-    ctx.remote().pull(None).unwrap_err();
+    context.remote().pull(None).unwrap_err();
 
-    assert_eq!(head_parents(&ctx), ["Initial commit"]);
+    assert_eq!(head_parents(&context), ["Initial commit"]);
 }

@@ -10,7 +10,7 @@ use crate::host::fixtures::application::boot;
 
 #[test]
 fn the_real_handler_list_registers_on_a_mock_runtime() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
@@ -18,7 +18,7 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
     let host = boot(WatcherState::disabled());
     let (app, caller) = (host.app(), host.caller());
 
-    let response = invoke(caller, "open_repo", json!({ "path": ctx.path() }));
+    let response = invoke(caller, "open_repo", json!({ "path": context.path() }));
 
     assert_eq!(response, Ok(Value::Null));
     assert!(
@@ -26,7 +26,7 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
             .0
             .lock()
             .unwrap()
-            .is_open(ctx.path()),
+            .is_open(context.path()),
         "open_repo should register the repository in RepoState"
     );
 }

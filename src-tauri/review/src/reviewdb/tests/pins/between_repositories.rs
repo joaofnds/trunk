@@ -12,7 +12,7 @@ fn one_repos_pin_records_do_not_leak_into_another() {
 
     let theirs = mine
         .store
-        .read(|conn| pins::reclaimable(conn, &other.canonical, SWEEP_NOW))
+        .read(|connection| pins::reclaimable(connection, &other.canonical, SWEEP_NOW))
         .unwrap();
 
     assert!(theirs.is_empty(), "{theirs:?}");
@@ -26,7 +26,7 @@ fn forgetting_one_repos_pin_leaves_anothers_record_alone() {
 
     let kept = mine
         .store
-        .read(|conn| pins::recorded(conn, &other.canonical, shared()))
+        .read(|connection| pins::recorded(connection, &other.canonical, shared()))
         .unwrap();
     assert!(kept);
 }
@@ -36,13 +36,13 @@ fn anchoring_in_one_repo_does_not_mark_anothers_snapshot() {
     let (mine, other) = two_repos_holding_one_oid();
 
     mine.store
-        .write(|tx| pins::mark_anchored(tx, &mine.canonical, shared(), 1_001))
+        .write(|transaction| pins::mark_anchored(transaction, &mine.canonical, shared(), 1_001))
         .unwrap();
 
     let inside_the_grace_window = 1_002;
     let theirs = mine
         .store
-        .read(|conn| pins::reclaimable(conn, &other.canonical, inside_the_grace_window))
+        .read(|connection| pins::reclaimable(connection, &other.canonical, inside_the_grace_window))
         .unwrap();
     assert!(theirs.is_empty(), "{theirs:?}");
 }
@@ -50,7 +50,7 @@ fn anchoring_in_one_repo_does_not_mark_anothers_snapshot() {
 #[test]
 fn a_thread_in_one_repo_does_not_pin_another_repos_snapshot() {
     let mine = ReviewRepo::new();
-    let other = ReviewRepo::new().storing_under(mine.ctx.data_dir());
+    let other = ReviewRepo::new().storing_under(mine.context.data_dir());
     let superseded = mine.snapshot("edit 1", 1_000);
     other.comment_on(superseded, 1_000);
     mine.snapshot("edit 2", 1_001);

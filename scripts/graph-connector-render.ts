@@ -221,26 +221,26 @@ const scenes: Scene[] = [
 	},
 ];
 
-export function stroke(p: OverlayPath): string {
-	const dashes = p.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : "";
+export function stroke(path: OverlayPath): string {
+	const dashes = path.dashed ? ` stroke-dasharray="${DASH} ${DASH}"` : "";
 
-	return `<path d="${p.d}" fill="none" stroke="${laneColor(p.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${dashes}/>`;
+	return `<path d="${path.svgPath}" fill="none" stroke="${laneColor(path.colorIndex)}" stroke-width="${EDGE_STROKE}" stroke-linecap="round"${dashes}/>`;
 }
 
-export function marker(n: OverlayNode): string {
-	const color = laneColor(n.colorIndex);
-	const [x, y] = [cx(n.x), cy(n.y)];
+export function marker(placed: OverlayNode): string {
+	const color = laneColor(placed.colorIndex);
+	const [x, y] = [cx(placed.x), cy(placed.y)];
 
-	if (n.mark === "wip") {
+	if (placed.mark === "wip") {
 		return `<path d="${wipMarkerPath(x, y, OUTLINED_RADIUS)}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}"/>`;
 	}
 
-	if (n.mark === "stash") {
+	if (placed.mark === "stash") {
 		const side = OUTLINED_RADIUS * 2;
 		return `<rect x="${x - OUTLINED_RADIUS}" y="${y - OUTLINED_RADIUS}" width="${side}" height="${side}" fill="none" stroke="${color}" stroke-width="${EDGE_STROKE}" stroke-dasharray="${DASH} ${DASH}"/>`;
 	}
 
-	if (n.mark === "merge") {
+	if (placed.mark === "merge") {
 		return `<circle cx="${x}" cy="${y}" r="${MERGE_RADIUS}" fill="var(--bg-1)" stroke="${color}" stroke-width="${MERGE_STROKE}"/>`;
 	}
 
@@ -287,11 +287,11 @@ function render(): string {
 	const width = GAP + BLOCK_W * PER_ROW;
 	const height = GAP + BLOCK_H * Math.ceil(scenes.length / PER_ROW);
 
-	const blocks = scenes.map((scene, i) =>
+	const blocks = scenes.map((scene, index) =>
 		panel(
 			scene,
-			GAP + (i % PER_ROW) * BLOCK_W,
-			GAP + Math.floor(i / PER_ROW) * BLOCK_H,
+			GAP + (index % PER_ROW) * BLOCK_W,
+			GAP + Math.floor(index / PER_ROW) * BLOCK_H,
 		),
 	);
 

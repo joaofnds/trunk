@@ -9,9 +9,13 @@ use crate::diff::fixtures::drawn::drawn;
 
 #[test]
 fn compare_across_divergent_branches_lists_tree_differences() {
-    let Divergence { ctx, main, feature } = Divergence::new();
+    let Divergence {
+        context,
+        main,
+        feature,
+    } = Divergence::new();
 
-    let files = ctx.list_compare_files(Some(&main), &feature).unwrap();
+    let files = context.list_compare_files(Some(&main), &feature).unwrap();
 
     let changes: Vec<_> = files
         .iter()
@@ -28,9 +32,13 @@ fn compare_across_divergent_branches_lists_tree_differences() {
 
 #[test]
 fn compare_file_diff_direction_is_base_to_target() {
-    let Divergence { ctx, main, feature } = Divergence::new();
+    let Divergence {
+        context,
+        main,
+        feature,
+    } = Divergence::new();
 
-    let file = ctx
+    let file = context
         .diff_compare_file(Some(&main), &feature, "a.txt")
         .unwrap();
 
@@ -39,9 +47,13 @@ fn compare_file_diff_direction_is_base_to_target() {
 
 #[test]
 fn compare_stat_totals_the_two_tree_diff() {
-    let Divergence { ctx, main, feature } = Divergence::new();
+    let Divergence {
+        context,
+        main,
+        feature,
+    } = Divergence::new();
 
-    let stat = ctx.compare_stat(Some(&main), &feature).unwrap();
+    let stat = context.compare_stat(Some(&main), &feature).unwrap();
 
     assert_eq!(
         stat,
@@ -55,19 +67,19 @@ fn compare_stat_totals_the_two_tree_diff() {
 
 #[test]
 fn compare_file_diff_respects_ignore_whitespace() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("indent.rs", "fn main() {\nreturn 0;\n}\n")
         .with_commit("unindented")
         .with_file("indent.rs", "fn main() {\n    return 0;\n}\n")
         .with_commit("indented only")
         .build();
-    let (base, tip) = head_and_parent(&ctx);
+    let (base, tip) = head_and_parent(&context);
     let options = DiffRequestOptions {
         ignore_whitespace: true,
         ..Default::default()
     };
 
-    let file = ctx
+    let file = context
         .diff_compare_file_with_options(Some(&base), &tip, "indent.rs", &options)
         .unwrap();
 
@@ -79,12 +91,14 @@ fn compare_file_diff_respects_ignore_whitespace() {
 
 #[test]
 fn compare_with_no_base_diffs_against_the_empty_tree() {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("a.txt", "one\n")
         .with_commit("root")
         .build();
 
-    let files = ctx.list_compare_files(None, &head_oid(&ctx)).unwrap();
+    let files = context
+        .list_compare_files(None, &head_oid(&context))
+        .unwrap();
 
     let changes: Vec<_> = files.iter().map(|file| file.change).collect();
     assert_eq!(changes, [Change::New]);

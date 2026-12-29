@@ -43,9 +43,9 @@ impl History {
     pub(super) fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let repo = Repository::init(dir.path()).unwrap();
-        let mut cfg = repo.config().unwrap();
-        cfg.set_str("user.name", "T").unwrap();
-        cfg.set_str("user.email", "t@t.com").unwrap();
+        let mut config = repo.config().unwrap();
+        config.set_str("user.name", "T").unwrap();
+        config.set_str("user.email", "t@t.com").unwrap();
         repo.set_head(MAIN).unwrap();
 
         Self { dir, repo }
@@ -94,13 +94,15 @@ impl History {
     }
 
     pub(super) fn track_origin_main(&self) {
-        let mut cfg = self.repo.config().unwrap();
-        cfg.set_str("remote.origin.url", "file:///nonexistent")
+        let mut config = self.repo.config().unwrap();
+        config
+            .set_str("remote.origin.url", "file:///nonexistent")
             .unwrap();
-        cfg.set_str("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+        config
+            .set_str("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
             .unwrap();
-        cfg.set_str("branch.main.remote", "origin").unwrap();
-        cfg.set_str("branch.main.merge", MAIN).unwrap();
+        config.set_str("branch.main.remote", "origin").unwrap();
+        config.set_str("branch.main.merge", MAIN).unwrap();
     }
 
     pub(super) fn finish(self) -> Shape {

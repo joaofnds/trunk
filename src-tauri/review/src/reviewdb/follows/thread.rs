@@ -98,10 +98,10 @@ pub(crate) struct Move {
 }
 
 pub(super) fn on_commits(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
 ) -> Result<Vec<AnchoredThread>, TrunkError> {
-    conn.all(
+    connection.all(
         "SELECT t.id, t.anchor_kind, t.commit_oid, t.file_path, t.source, t.side,
                     t.start_line, t.end_line, t.whole_file, t.code_changed,
                     f.from_oid, f.from_start, f.from_end
@@ -128,19 +128,23 @@ pub(super) fn on_commits(
 
 /// Unlike [`apply`], leaves nothing in the thread's timeline, since a snapshot is nothing
 /// the user made.
-pub(crate) fn re_anchor(conn: &Connection, moves: &[Move]) -> Result<(), TrunkError> {
+pub(crate) fn re_anchor(connection: &Connection, moves: &[Move]) -> Result<(), TrunkError> {
     for change in moves {
-        change.write(conn)?;
+        change.write(connection)?;
     }
 
     Ok(())
 }
 
-pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkError> {
+pub(super) fn apply(
+    connection: &Connection,
+    moves: &[Move],
+    now: i64,
+) -> Result<usize, TrunkError> {
     let mut applied = 0;
     for change in moves {
-        if change.write(conn)? {
-            change.record(conn, now)?;
+        if change.write(connection)? {
+            change.record(connection, now)?;
             applied += 1;
         }
     }
@@ -149,9 +153,9 @@ pub(super) fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize
 }
 
 impl Move {
-    fn write(&self, conn: &Connection) -> Result<bool, TrunkError> {
+    fn write(&self, connection: &Connection) -> Result<bool, TrunkError> {
         let stale = SnapshotStanding::NotASnapshot.is_stale(self.code_changed);
-        let updated = conn.run(
+        let updated = connection.run(
             "UPDATE threads
                  SET commit_oid = ?2, start_line = ?3, end_line = ?4,
                      code_changed = ?5, stale = ?9
@@ -173,8 +177,8 @@ impl Move {
         Ok(updated > 0)
     }
 
-    fn record(&self, conn: &Connection, now: i64) -> Result<(), TrunkError> {
-        conn.run(
+    fn record(&self, connection: &Connection, now: i64) -> Result<(), TrunkError> {
+        connection.run(
             "INSERT INTO thread_follows (thread_id, from_oid, to_oid, from_start, from_end,
                                          to_start, to_end, code_changed, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",

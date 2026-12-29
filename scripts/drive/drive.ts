@@ -246,13 +246,13 @@ async function run(): Promise<unknown> {
 /** Page text can hold a commit summary's escape bytes, C0 and C1 alike, which
  *  would drive the terminal. */
 function printable(text: string): string {
-	return Array.from(text, (c) => {
-		const code = c.charCodeAt(0);
+	return Array.from(text, (character) => {
+		const code = character.charCodeAt(0);
 		const control =
-			(code < 0x20 && c !== "\n" && c !== "\t") ||
+			(code < 0x20 && character !== "\n" && character !== "\t") ||
 			(code >= 0x7f && code <= 0x9f);
 
-		return control ? `\\u${code.toString(16).padStart(4, "0")}` : c;
+		return control ? `\\u${code.toString(16).padStart(4, "0")}` : character;
 	}).join("");
 }
 

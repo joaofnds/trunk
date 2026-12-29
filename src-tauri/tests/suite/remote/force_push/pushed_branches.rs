@@ -2,7 +2,7 @@ use crate::common::context::TestContext;
 use crate::remote::fixtures::remote::track_upstream;
 
 pub(super) fn on_main_with_a_push_of_every_branch() -> TestContext {
-    let ctx = TestContext::builder()
+    let context = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
         .with_branch("release")
@@ -14,8 +14,8 @@ pub(super) fn on_main_with_a_push_of_every_branch() -> TestContext {
         .with_commit("Main commit")
         .with_remote("origin")
         .build();
-    track_upstream(&ctx, "origin", "main");
-    ctx.set_config(&[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
+    track_upstream(&context, "origin", "main");
+    context.set_config(&[("remote.origin.push", "refs/heads/*:refs/heads/*")]);
 
-    ctx
+    context
 }

@@ -47,7 +47,7 @@ fn a_thread_on_a_real_commit_never_goes_stale() {
             .with_commit("c2")
             .build(),
     );
-    let git = repo.ctx.repo();
+    let git = repo.context.repo();
     let parent = git.revparse_single("HEAD~1").unwrap().id().into();
     repo.comment_on(parent, 1_000);
     let repo = repo.upgraded_from(8);
@@ -60,7 +60,7 @@ fn a_thread_on_a_real_commit_never_goes_stale() {
 #[test]
 fn a_thread_on_a_commit_claiming_the_snapshot_author_goes_stale() {
     let repo = ReviewRepo::new();
-    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.ctx);
+    let impostor = objects::a_commit_impersonating_a_snapshot(&repo.context);
     repo.comment_on(impostor, 1_000);
     let repo = repo.upgraded_from(8);
 
@@ -72,9 +72,9 @@ fn a_thread_on_a_commit_claiming_the_snapshot_author_goes_stale() {
 #[test]
 fn a_thread_on_a_collected_commit_trunk_never_minted_goes_stale() {
     let repo = ReviewRepo::new();
-    let rebased_away = objects::a_commit_off_every_branch(&repo.ctx);
+    let rebased_away = objects::a_commit_off_every_branch(&repo.context);
     repo.comment_on(rebased_away, 1_000);
-    objects::collect_the_object(&repo.ctx, rebased_away);
+    objects::collect_the_object(&repo.context, rebased_away);
 
     repo.recompute_stale();
 

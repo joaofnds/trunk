@@ -43,7 +43,7 @@ impl ReviewRepo {
     }
 
     pub(crate) fn follow(&self) -> usize {
-        let repo = self.ctx.repo();
+        let repo = self.context.repo();
         let graph = graph::capture(&repo).unwrap();
 
         follow_while(

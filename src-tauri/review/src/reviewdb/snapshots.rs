@@ -36,8 +36,8 @@ impl RepoSnapshots {
 /// # Errors
 ///
 /// Returns the `SQLite` error when the query fails.
-pub(crate) fn get(conn: &Connection, repo_path: &Path) -> Result<RepoSnapshots, TrunkError> {
-    let snapshots = conn.first(
+pub(crate) fn get(connection: &Connection, repo_path: &Path) -> Result<RepoSnapshots, TrunkError> {
+    let snapshots = connection.first(
         "SELECT working_tree_snapshot, index_snapshot FROM repo_snapshots WHERE repo_path = ?1",
         [repo_key(repo_path)],
         |row| {
@@ -61,7 +61,7 @@ fn read(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<CommitId>> {
 ///
 /// Returns the `SQLite` error when the write fails.
 pub(crate) fn set(
-    conn: &Connection,
+    connection: &Connection,
     repo_path: &Path,
     kind: SnapshotKind,
     oid: CommitId,
@@ -72,7 +72,7 @@ pub(crate) fn set(
         SnapshotKind::Index => "index_snapshot",
     };
 
-    conn.run(
+    connection.run(
         &format!(
             "INSERT INTO repo_snapshots (repo_path, {column}, updated_at) VALUES (?1, ?2, ?3)
              ON CONFLICT(repo_path) DO UPDATE SET

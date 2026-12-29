@@ -25,15 +25,15 @@ impl StoredReviews {
     ///
     /// Returns the store's error when a read fails.
     pub fn read(store: &Store, repo_path: &Path) -> Result<Self, TrunkError> {
-        store.read(|conn| {
-            let active = reviews::active(conn, repo_path)?
-                .map(|id| StoredContents::read(conn, repo_path, id))
+        store.read(|connection| {
+            let active = reviews::active(connection, repo_path)?
+                .map(|id| StoredContents::read(connection, repo_path, id))
                 .transpose()?;
 
             Ok(Self {
-                reviews: reviews::list(conn, repo_path)?,
+                reviews: reviews::list(connection, repo_path)?,
                 active,
-                snapshots: snapshots::get(conn, repo_path)?,
+                snapshots: snapshots::get(connection, repo_path)?,
             })
         })
     }
@@ -63,28 +63,35 @@ impl StoredContents {
         repo_path: &Path,
         review_id: ReviewId,
     ) -> Result<Self, TrunkError> {
-        store.read(|conn| {
-            reviews::belongs_to(conn, repo_path, &review_id)?;
+        store.read(|connection| {
+            reviews::belongs_to(connection, repo_path, &review_id)?;
 
-            Self::read(conn, repo_path, review_id)
+            Self::read(connection, repo_path, review_id)
         })
     }
 
-    fn read(conn: &Connection, repo_path: &Path, review_id: ReviewId) -> Result<Self, TrunkError> {
+    fn read(
+        connection: &Connection,
+        repo_path: &Path,
+        review_id: ReviewId,
+    ) -> Result<Self, TrunkError> {
         Ok(Self {
-            threads: threads_of(conn, &review_id)?,
-            batch_held: reviews::holds_batch(conn, &review_id)?,
-            commits: CommitSet::read(conn, repo_path, &review_id)?,
+            threads: threads_of(connection, &review_id)?,
+            batch_held: reviews::holds_batch(connection, &review_id)?,
+            commits: CommitSet::read(connection, repo_path, &review_id)?,
             review_id,
         })
     }
 }
 
-fn threads_of(conn: &Connection, review_id: &ReviewId) -> Result<Vec<StoredThread>, TrunkError> {
-    let listed = threads::list_with_replies(conn, review_id, Channel::Human)?;
+fn threads_of(
+    connection: &Connection,
+    review_id: &ReviewId,
+) -> Result<Vec<StoredThread>, TrunkError> {
+    let listed = threads::list_with_replies(connection, review_id, Channel::Human)?;
     let ids: Vec<ThreadId> = listed.iter().map(|(thread, _)| thread.id.clone()).collect();
-    let mut histories = history::list_for_threads(conn, &ids)?;
-    let mut follows = follows::list_for_threads(conn, &ids)?;
+    let mut histories = history::list_for_threads(connection, &ids)?;
+    let mut follows = follows::list_for_threads(connection, &ids)?;
 
     Ok(listed
         .into_iter()

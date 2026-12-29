@@ -98,9 +98,9 @@ mod when_a_record_has_no_ref {
         let unseen = CommitId::repeating('3');
 
         repo.store
-            .write(|tx| {
-                pins::mark_minted(tx, &repo.canonical, unseen, 5_000)?;
-                pins::reconcile(tx, &repo.canonical, &[], 5_000)
+            .write(|transaction| {
+                pins::mark_minted(transaction, &repo.canonical, unseen, 5_000)?;
+                pins::reconcile(transaction, &repo.canonical, &[], 5_000)
             })
             .unwrap();
 
@@ -137,11 +137,11 @@ mod when_no_ref_can_be_deleted {
 #[test]
 fn a_staleness_pass_over_no_threads_leaves_the_repository_untouched() {
     let repo = ReviewRepo::new();
-    repo.ctx.write("untracked.txt", "untracked");
-    let before = repository_manifest(repo.ctx.repo_path());
+    repo.context.write("untracked.txt", "untracked");
+    let before = repository_manifest(repo.context.repo_path());
 
     let changed = repo.recompute_stale();
 
     assert_eq!(changed, 0);
-    assert_eq!(repository_manifest(repo.ctx.repo_path()), before);
+    assert_eq!(repository_manifest(repo.context.repo_path()), before);
 }

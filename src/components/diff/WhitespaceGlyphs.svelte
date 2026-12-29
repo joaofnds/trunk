@@ -11,12 +11,12 @@ const { text, trailingStart }: Props = $props();
 
 {#each splitInvisibles(text, trailingStart) as segment}
 	{#if segment.isInvisible}
-		{#each segment.text as whitespace, i}
+		{#each segment.text as whitespace, index}
 			<span
 				class="relative"
 				data-invisible={invisibleKind(segment)}
 				class:bg-trailing-ws-bg={segment.isTrailing}
-				data-glyph={segment.glyph[i]}
+				data-glyph={segment.glyph[index]}
 				>{whitespace}</span
 			>
 		{/each}

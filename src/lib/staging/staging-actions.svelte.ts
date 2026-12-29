@@ -299,11 +299,11 @@ export class StagingActions {
 		this.#busy = new Set([...this.#busy, ...paths]);
 		try {
 			await change();
-		} catch (rejection) {
+		} catch (error) {
 			reportWriteFailure(this.#unconfirmed, {
 				repoPath: this.repo,
 				write,
-				rejection,
+				rejection: error,
 				fallback: failure,
 			});
 		}

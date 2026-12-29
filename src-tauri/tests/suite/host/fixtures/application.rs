@@ -13,7 +13,8 @@ pub(crate) fn boot(watcher: WatcherState) -> Headless {
 
 pub(crate) fn graph_revision(
     app: &App<headless::Runtime>,
-    ctx: &TestContext,
+    context: &TestContext,
 ) -> Option<GraphRevision> {
-    app.state::<PublishedGraphs>().checked_revision(ctx.path())
+    app.state::<PublishedGraphs>()
+        .checked_revision(context.path())
 }

@@ -79,22 +79,22 @@ const route = createRouter({
 	events,
 });
 
-createServer(async (req, res) => {
+createServer(async (request, response) => {
 	const body = await new Promise<string>((resolve) => {
 		let text = "";
-		req.on("data", (chunk) => (text += chunk));
-		req.on("end", () => resolve(text));
+		request.on("data", (chunk) => (text += chunk));
+		request.on("end", () => resolve(text));
 	});
 
-	const presented = req.headers["x-bridge-token"];
+	const presented = request.headers["x-bridge-token"];
 	const reply = await route({
-		method: req.method,
-		url: req.url,
+		method: request.method,
+		url: request.url,
 		token: typeof presented === "string" ? presented : undefined,
 		body,
 	});
 
-	res
+	response
 		.writeHead(reply.status, { "content-type": "application/json" })
 		.end(reply.body);
 }).listen(PORT, "127.0.0.1", () => {

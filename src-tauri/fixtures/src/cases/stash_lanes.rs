@@ -82,17 +82,17 @@ fn init_repo(out: &Path, name: &str) -> Repo {
     repo
 }
 
-fn echo(repo: &mut Repo, rel: &str, text: &str) {
-    repo.write(rel, &format!("{text}\n"));
+fn echo(repo: &mut Repo, path: &str, text: &str) {
+    repo.write(path, &format!("{text}\n"));
 }
 
-fn commit(repo: &mut Repo, on: i64, msg: &str) {
+fn commit(repo: &mut Repo, on: i64, message: &str) {
     repo.add_all();
-    repo.commit(QA_FIXTURE.on_day(on), msg);
+    repo.commit(QA_FIXTURE.on_day(on), message);
 }
 
-fn stash(repo: &mut Repo, on: i64, msg: &str) {
-    repo.stash(QA_FIXTURE.on_day(on), msg);
+fn stash(repo: &mut Repo, on: i64, message: &str) {
+    repo.stash(QA_FIXTURE.on_day(on), message);
 }
 
 fn build_02_dirty_tracked(out: &Path) {
@@ -100,11 +100,11 @@ fn build_02_dirty_tracked(out: &Path) {
     append(&mut repo, "notes.txt", "notes v3 — uncommitted");
 }
 
-fn append(repo: &mut Repo, rel: &str, text: &str) {
-    let mut content = std::fs::read_to_string(repo.path().join(rel)).expect("read the file");
+fn append(repo: &mut Repo, path: &str, text: &str) {
+    let mut content = std::fs::read_to_string(repo.path().join(path)).expect("read the file");
     content.push_str(text);
     content.push('\n');
-    repo.write(rel, &content);
+    repo.write(path, &content);
 }
 
 fn build_03_dirty_untracked(out: &Path) {

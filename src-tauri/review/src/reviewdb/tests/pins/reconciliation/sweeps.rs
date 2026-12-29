@@ -23,8 +23,8 @@ pub(super) fn repo_with_three_unused_pins() -> (ReviewRepo, [CommitId; 3]) {
 /// Sweep while git's folder is read-only. Deleting a packed ref rewrites
 /// packed-refs and needs a lock file in that folder, so every deletion fails.
 pub(super) fn sweep_while_locked(repo: &ReviewRepo) -> Result<usize, TrunkError> {
-    git(repo.ctx.repo_path(), &["pack-refs", "--all"]);
-    let git_dir = repo.ctx.repo_path().join(".git");
+    git(repo.context.repo_path(), &["pack-refs", "--all"]);
+    let git_dir = repo.context.repo_path().join(".git");
     let writable = std::fs::metadata(&git_dir).unwrap().permissions();
     std::fs::set_permissions(&git_dir, Permissions::from_mode(0o500)).unwrap();
 

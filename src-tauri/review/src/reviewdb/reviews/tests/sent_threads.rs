@@ -15,16 +15,16 @@ pub(super) fn waits_on_someone(delivery: Delivery, state: ThreadState) -> bool {
     let store = crate::reviewdb::open(dir.path()).unwrap();
     let repo = Path::new("/repo");
     let review = store
-        .write(|tx| {
-            let id = ensure_active(tx, repo, 0)?;
+        .write(|transaction| {
+            let id = ensure_active(transaction, repo, 0)?;
             let comment = Comment::saying("text").sent_as(delivery);
-            let thread = threads::insert(tx, &id, comment.into(), 0)?;
-            tx.run(
+            let thread = threads::insert(transaction, &id, comment.into(), 0)?;
+            transaction.run(
                 "UPDATE threads SET state = ?2 WHERE id = ?1",
                 rusqlite::params![&thread, state],
             )?;
 
-            Ok(get(tx, &id)?.expect("the review was just made"))
+            Ok(get(transaction, &id)?.expect("the review was just made"))
         })
         .unwrap();
 

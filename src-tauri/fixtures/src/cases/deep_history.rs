@@ -100,8 +100,8 @@ page you had scrolled through was thrown away.
 ";
 
 fn build(out: &Path) {
-    let dest = out.join("deep-history");
-    let mut repo = Repo::init(&dest, "main", TRUNK_QA);
+    let destination = out.join("deep-history");
+    let mut repo = Repo::init(&destination, "main", TRUNK_QA);
     repo.in_one_pack(history);
 }
 
@@ -112,27 +112,27 @@ fn history(repo: &mut Repo) {
     //
     // A checkout removes nothing the target tree does not name, so built later the index
     // would carry newer files the old tree has no entry for, and writing the tree fails.
-    for i in 0..DEPTH {
+    for index in 0..DEPTH {
         stamp += HOUR_SECS;
-        repo.write(&format!("f{i}.txt"), &format!("{i}\n"));
-        repo.add(&[&format!("f{i}.txt")]);
+        repo.write(&format!("f{index}.txt"), &format!("{index}\n"));
+        repo.add(&[&format!("f{index}.txt")]);
 
-        let msg = if i == NEEDLE_AT {
-            format!("commit {i}: bottled {NEEDLE} for the picnic")
+        let message = if index == NEEDLE_AT {
+            format!("commit {index}: bottled {NEEDLE} for the picnic")
         } else {
-            format!("commit {i}")
+            format!("commit {index}")
         };
-        repo.commit(TRUNK_QA.at(stamp), &msg);
+        repo.commit(TRUNK_QA.at(stamp), &message);
 
         // A branch rooted deep in the past, carrying a commit of its own so it owns a
         // lane rather than sitting as a pill on main's line. Its author's name is far
         // wider than every other, which is what makes the author column's width
         // observable once the user has paged down to this row.
-        if i == ANCIENT_ROOT {
+        if index == ANCIENT_ROOT {
             spur(repo, "ancient", "ancient.txt", WIDE.at(stamp + HALF_HOUR));
         }
 
-        if i == RECENT_ROOT {
+        if index == RECENT_ROOT {
             spur(repo, "recent", "recent.txt", TRUNK_QA.at(stamp + HALF_HOUR));
         }
     }
@@ -149,11 +149,11 @@ fn history(repo: &mut Repo) {
 /// Only the branch's own file is staged. `add_all` would restage the whole worktree,
 /// which is right for a small repository and wrong here: it would put every file main
 /// holds into the branch's commit as though the branch had authored them.
-fn spur(repo: &mut Repo, name: &str, file: &str, sig: Signature) {
+fn spur(repo: &mut Repo, name: &str, file: &str, signature: Signature) {
     repo.branch(name);
     repo.checkout(name);
     repo.write(file, &format!("{name}: a road not taken\n"));
     repo.add(&[file]);
-    repo.commit(sig, &format!("feat: the {name} branch's own tip"));
+    repo.commit(signature, &format!("feat: the {name} branch's own tip"));
     repo.checkout("main");
 }

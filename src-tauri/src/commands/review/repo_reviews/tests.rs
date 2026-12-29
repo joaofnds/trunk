@@ -23,7 +23,7 @@ fn a_symlinked_repo_resolves_to_the_same_key() {
 
 #[test]
 fn a_path_that_is_not_open_reports_not_open() {
-    let err = canonical_of(&"nowhere".into(), &OpenRepos::default()).unwrap_err();
+    let error = canonical_of(&"nowhere".into(), &OpenRepos::default()).unwrap_err();
 
-    assert_eq!(err.code, Code::NotOpen);
+    assert_eq!(error.code, Code::NotOpen);
 }

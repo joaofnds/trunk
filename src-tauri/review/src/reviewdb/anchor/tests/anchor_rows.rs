@@ -20,9 +20,9 @@ pub(super) fn an_anchor() -> Anchor {
 }
 
 pub(super) fn read_row(select: &str) -> Result<Target, TrunkError> {
-    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    let connection = rusqlite::Connection::open_in_memory().unwrap();
 
-    conn.one(select, [], from_row)
+    connection.one(select, [], from_row)
 }
 
 pub(super) fn read_lines_from(start_line: i64) -> Result<Target, TrunkError> {

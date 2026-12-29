@@ -109,7 +109,7 @@ describe(getVisibleOverlayElements, () => {
 		});
 
 		it("upward connector is kept once its parent row scrolls off the top", () => {
-			const conn: OverlayConnection = {
+			const connection: OverlayConnection = {
 				childX: 1,
 				childY: 3,
 				parentX: 0,
@@ -118,7 +118,7 @@ describe(getVisibleOverlayElements, () => {
 				dashed: true,
 			};
 			const paths = buildOverlayPaths(
-				{ nodes: [], connections: [conn] },
+				{ nodes: [], connections: [connection] },
 				ROW_HEIGHT,
 			);
 

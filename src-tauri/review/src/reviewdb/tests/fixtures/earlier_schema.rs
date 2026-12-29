@@ -42,17 +42,19 @@ impl ReviewRepo {
 
     /// `rows` writes what only that release did.
     pub(crate) fn upgraded_from_rows(self, version: u32, rows: &str) -> Self {
-        let Self { ctx, store, .. } = self;
+        let Self { context, store, .. } = self;
         drop(store);
 
-        let conn = Connection::open(ctx.data_dir().join(reviewdb::DB_FILE)).unwrap();
+        let connection = Connection::open(context.data_dir().join(reviewdb::DB_FILE)).unwrap();
         for (_, undo) in UNDO.iter().filter(|(step, _)| *step > version) {
-            conn.execute_batch(undo).unwrap();
+            connection.execute_batch(undo).unwrap();
         }
-        conn.execute_batch(rows).unwrap();
-        conn.pragma_update(None, "user_version", version).unwrap();
-        drop(conn);
+        connection.execute_batch(rows).unwrap();
+        connection
+            .pragma_update(None, "user_version", version)
+            .unwrap();
+        drop(connection);
 
-        Self::over(ctx)
+        Self::over(context)
     }
 }

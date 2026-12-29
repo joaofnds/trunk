@@ -38,7 +38,7 @@ impl ReviewRepo {
 
     pub(crate) fn untrack(&self) {
         git(
-            self.ctx.repo_path(),
+            self.context.repo_path(),
             &["rm", "--cached", "--quiet", "a.txt"],
         );
     }

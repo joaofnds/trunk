@@ -25,20 +25,30 @@ impl ReviewRepo {
         now: i64,
     ) -> ReplyId {
         self.store
-            .write(|tx| replies::add(tx, &self.canonical, thread, "a reply", from, delivery, now))
+            .write(|transaction| {
+                replies::add(
+                    transaction,
+                    &self.canonical,
+                    thread,
+                    "a reply",
+                    from,
+                    delivery,
+                    now,
+                )
+            })
             .unwrap()
     }
 
     pub(crate) fn delete_reply(&self, id: &ReplyId) {
         self.store
-            .write(|tx| replies::delete(tx, &self.canonical, id))
+            .write(|transaction| replies::delete(transaction, &self.canonical, id))
             .unwrap();
     }
 
     /// Returns how many replies that changed.
     pub(crate) fn mark_seen(&self, replies: &[ReplyId]) -> usize {
         self.store
-            .write(|tx| replies::mark_seen(tx, &self.canonical, replies))
+            .write(|transaction| replies::mark_seen(transaction, &self.canonical, replies))
             .unwrap()
     }
 
@@ -55,7 +65,9 @@ impl ReviewRepo {
 
     fn list_replies(&self, reader: Channel, thread: &ThreadId) -> Vec<Reply> {
         self.store
-            .read(|conn| replies::list_for_threads(conn, std::slice::from_ref(thread), reader))
+            .read(|connection| {
+                replies::list_for_threads(connection, std::slice::from_ref(thread), reader)
+            })
             .unwrap()
             .remove(thread)
             .unwrap_or_default()

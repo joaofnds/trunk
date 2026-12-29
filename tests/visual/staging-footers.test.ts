@@ -63,9 +63,9 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 	);
 
 	test("keeps a collapsed section's filtered action visible under a full unstaged list", async (context) => {
-		const files = Array.from({ length: 24 }, (_, i) => ({
+		const files = Array.from({ length: 24 }, (_, index) => ({
 			step: "file" as const,
-			path: `file-${i}.ts`,
+			path: `file-${index}.ts`,
 			content: "change",
 		}));
 		const repo: RepoSpec = {

@@ -99,10 +99,10 @@ function openSettings(): void {
 	settingsOpen = true;
 }
 
-function byId(a: TabInfo, b: TabInfo): number {
-	if (a.id === b.id) return 0;
+function byId(one: TabInfo, other: TabInfo): number {
+	if (one.id === other.id) return 0;
 
-	return a.id < b.id ? -1 : 1;
+	return one.id < other.id ? -1 : 1;
 }
 
 onWindowShortcuts({
@@ -203,7 +203,7 @@ onAppEvent("watch-unavailable", ({ repo }) => {
 					{:else}
 						<WelcomeScreen
 							opening={opens.openingIn(tab.id)}
-							error={tabs.states.of(tab.id).openError}
+							failure={tabs.states.of(tab.id).openError}
 							onopen={(choice) => opens.open(tab.id, choice)}
 						/>
 					{/if}

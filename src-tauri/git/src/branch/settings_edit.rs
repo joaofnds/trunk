@@ -164,12 +164,12 @@ impl SettingsEdit {
 
         match stuck {
             None => error,
-            Some(e) => TrunkError::new(
+            Some(undo_error) => TrunkError::new(
                 error.code,
                 format!(
                     "{}, and the branch settings it had changed could not all be put back: {}",
                     error.message,
-                    e.message()
+                    undo_error.message()
                 ),
             ),
         }

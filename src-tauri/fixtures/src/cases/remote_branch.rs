@@ -19,24 +19,24 @@ struct Walk {
 }
 
 impl Walk {
-    fn commit(&mut self, msg: &str) {
+    fn commit(&mut self, message: &str) {
         self.stamp += HOUR_SECS;
-        self.repo.commit(TRUNK_QA.at(self.stamp), msg);
+        self.repo.commit(TRUNK_QA.at(self.stamp), message);
     }
 
-    fn append(&mut self, rel: &str, text: &str) {
+    fn append(&mut self, path: &str, text: &str) {
         let mut content =
-            std::fs::read_to_string(self.repo.path().join(rel)).expect("read the file");
+            std::fs::read_to_string(self.repo.path().join(path)).expect("read the file");
         content.push_str(text);
-        self.repo.write(rel, &content);
+        self.repo.write(path, &content);
     }
 }
 
 fn build(out: &Path) {
-    let dest = out.join("remote-branch");
-    let origin = dest.join("origin.git");
+    let destination = out.join("remote-branch");
+    let origin = destination.join("origin.git");
     drop(init_bare(&origin, Some("main")));
-    let mut repo = Repo::init(&dest.join("repo"), "main", TRUNK_QA);
+    let mut repo = Repo::init(&destination.join("repo"), "main", TRUNK_QA);
     repo.remote_add("origin", &origin);
     let mut walk = Walk {
         repo,
@@ -52,10 +52,13 @@ fn build(out: &Path) {
     walk.repo.add_all();
     walk.commit("Add README and version");
 
-    for n in 1..=3 {
-        walk.append("version.ts", &format!("export const STEP_{n} = {n};\n"));
+    for step in 1..=3 {
+        walk.append(
+            "version.ts",
+            &format!("export const STEP_{step} = {step};\n"),
+        );
         walk.repo.add_all();
-        walk.commit(&format!("Extend version with step {n}"));
+        walk.commit(&format!("Extend version with step {step}"));
     }
 
     for branch in ["feature/alpha", "feature/beta"] {
@@ -77,7 +80,7 @@ fn build(out: &Path) {
         "\nAn uncommitted edit. Do not commit this — it is the fixture.\n",
     );
 
-    std::fs::write(dest.join("WALKTHROUGH.md"), WALKTHROUGH).expect("write the walkthrough");
+    std::fs::write(destination.join("WALKTHROUGH.md"), WALKTHROUGH).expect("write the walkthrough");
 }
 
 const WALKTHROUGH: &str = r#"# Checking out and creating branches over uncommitted changes: manual walk

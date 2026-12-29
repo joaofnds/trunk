@@ -378,11 +378,11 @@ function textsOf(selector: string): string[] {
 	return Array.from(blocks).map((block) => block.textContent?.trim() ?? "");
 }
 
-function describe(el: Element): string {
-	const classes = Array.from(el.classList).filter(
+function describe(element: Element): string {
+	const classes = Array.from(element.classList).filter(
 		(c) => !c.startsWith("svelte-"),
 	);
 	return classes.length > 0
-		? `${el.tagName.toLowerCase()}.${classes.join(".")}`
-		: el.tagName.toLowerCase();
+		? `${element.tagName.toLowerCase()}.${classes.join(".")}`
+		: element.tagName.toLowerCase();
 }

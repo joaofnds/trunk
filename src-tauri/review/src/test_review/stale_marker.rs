@@ -8,8 +8,9 @@ use crate::reviewdb::{Store, sqlite_error};
 /// Panics when the store takes no write.
 pub fn mark_stale(store: &Store, thread: &ThreadId) {
     store
-        .write(|tx| {
-            tx.execute("UPDATE threads SET stale = 1 WHERE id = ?1", [thread])
+        .write(|transaction| {
+            transaction
+                .execute("UPDATE threads SET stale = 1 WHERE id = ?1", [thread])
                 .map_err(sqlite_error)
         })
         .unwrap();
