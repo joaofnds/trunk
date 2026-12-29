@@ -141,11 +141,7 @@ export class StartupHarness {
 
 		this.host.seedResponse("get_commit_detail", detailFor("history"));
 		this.host.seedResponse("list_commit_files", []);
-		this.host.seedResponse("commit_stat", {
-			files_changed: 0,
-			insertions: 0,
-			deletions: 0,
-		});
+		this.host.seedResponse("commit_stat", []);
 		await fireEvent.click(row);
 
 		return row;

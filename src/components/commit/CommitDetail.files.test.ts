@@ -1,10 +1,11 @@
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import { countsShown } from "../../__tests__/helpers/commit/file-counts.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { countsShown } from "../../__tests__/helpers/file-counts.js";
 import { renamedFrom } from "../../__tests__/helpers/shown-changed-files.js";
 import { ShownCommitDetail } from "../../__tests__/helpers/shown-commit-detail.js";
 import { pathKey } from "../../lib/files/file-status.js";
+import { lineCountsOf } from "../../lib/files/line-counts.js";
 import CommitDetail from "./CommitDetail.svelte";
 
 describe(CommitDetail, () => {
@@ -18,7 +19,10 @@ describe(CommitDetail, () => {
 	});
 
 	describe("counting what the commit changed", () => {
-		const stat = { insertions: 12, deletions: 3, files_changed: 2 };
+		const lineCounts = lineCountsOf([
+			{ path: "src/main.ts", insertions: 10, deletions: 3 },
+			{ path: "src/lib/utils.ts", insertions: 2, deletions: 0 },
+		]);
 
 		it("counts the files alone until the lines are counted", async () => {
 			await ShownCommitDetail.show();
@@ -27,7 +31,7 @@ describe(CommitDetail, () => {
 		});
 
 		it("counts the lines before any file's diff is read", async () => {
-			await ShownCommitDetail.show({ stat });
+			await ShownCommitDetail.show({ lineCounts });
 
 			expect(countsShown()).toEqual({
 				files: "2 files changed",
@@ -38,7 +42,9 @@ describe(CommitDetail, () => {
 
 		it("counts a binary file with no lines", async () => {
 			await ShownCommitDetail.show({
-				stat: { insertions: 0, deletions: 0, files_changed: 1 },
+				lineCounts: lineCountsOf([
+					{ path: "assets/logo.png", insertions: 0, deletions: 0 },
+				]),
 				files: [makeFile("assets/logo.png")],
 			});
 
@@ -47,7 +53,9 @@ describe(CommitDetail, () => {
 
 		it("counts a rename as one file", async () => {
 			await ShownCommitDetail.show({
-				stat: { insertions: 1, deletions: 1, files_changed: 1 },
+				lineCounts: lineCountsOf([
+					{ path: "code/math-util.ts", insertions: 1, deletions: 1 },
+				]),
 				files: [renamedFrom("code/util.ts", "code/math-util.ts")],
 			});
 

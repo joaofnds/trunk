@@ -7,6 +7,7 @@ use trunk_git::commit_id::CommitId;
 use trunk_git::conflict_resolution::{MarkConfirmation, MergeBaseView};
 use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
+use trunk_git::file_stat::FileStat;
 use trunk_git::operation::conflict_stop::Outcome;
 use trunk_git::operation::in_progress::Operation;
 use trunk_git::operation::integration::Integration;
@@ -134,6 +135,7 @@ const REPLIES: &[(&str, Add)] = by_signature![
         UpdatePermit,
         UpdateStatus,
         Vec<CommentResolution>,
+        Vec<FileStat>,
         Vec<FileStatus>,
         Vec<FileStart>,
         Vec<FontFamily>,

@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { countsShown } from "../../__tests__/helpers/file-counts.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
 import { RepoViewComparisons } from "../../__tests__/helpers/repo/repo-view-comparisons.js";
 import {
@@ -63,14 +64,20 @@ describe(RepoView, () => {
 				targetOid: "first",
 			});
 			expect(await screen.findByText("reversed.txt")).toBeVisible();
-			reversed.release({ files_changed: 1, insertions: 7, deletions: 19 });
-			await screen.findByText("+7");
-			forward.release({ files_changed: 1, insertions: 19, deletions: 7 });
+			reversed.release([
+				{ path: "reversed.txt", insertions: 7, deletions: 19 },
+			]);
+			await repliesShown();
+			forward.release([
+				{ path: "comparison.txt", insertions: 19, deletions: 7 },
+			]);
 			await repliesShown();
 
-			expect(screen.getByText("+7")).toBeVisible();
-			expect(screen.getByText("−19")).toBeVisible();
-			expect(screen.queryByText("+19")).toBeNull();
+			expect(countsShown()).toEqual({
+				files: "1 file changed",
+				added: "+7",
+				removed: "−19",
+			});
 		});
 
 		it("opens a shared file against the visible pair and switches it with the new header", async () => {

@@ -139,11 +139,13 @@ export class RepoViewHost extends RepositoryReadHost {
 		this.seedResponse("get_commit_detail", detailFor(oid));
 		this.seedResponse("list_commit_files", [listed(oid)]);
 		this.seedResponse("diff_commit_file", fileDiff(oid));
-		this.seedResponse("commit_stat", {
-			files_changed: 1,
-			insertions: oid === "first" ? 17 : 23,
-			deletions: 2,
-		});
+		this.seedResponse("commit_stat", [
+			{
+				path: `${oid}.txt`,
+				insertions: oid === "first" ? 17 : 23,
+				deletions: 2,
+			},
+		]);
 	}
 
 	seedCommitDetails(...oids: readonly string[]): void {
@@ -157,11 +159,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	seedComparison(files: readonly FileStatus[] = []): void {
 		this.seedResponse("list_compare_files", files);
-		this.seedResponse("compare_stat", {
-			files_changed: 0,
-			insertions: 0,
-			deletions: 0,
-		});
+		this.seedResponse("compare_stat", []);
 	}
 
 	async openComparisonFile(name: string, content: string): Promise<void> {

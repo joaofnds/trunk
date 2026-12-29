@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import { linesShownIn } from "../../__tests__/helpers/file-counts.js";
 import {
 	fileAction,
 	fileOption,
@@ -73,6 +74,22 @@ describe(FileRow, () => {
 		showFileRow();
 
 		expect(within(fileOption()).queryByRole("img")).toBeNull();
+	});
+
+	it("counts the lines its file gained and lost", () => {
+		showFileRow({ lines: { insertions: 14, deletions: 3 } });
+
+		expect(linesShownIn(fileOption())).toEqual({ added: "+14", removed: "−3" });
+	});
+
+	it.each([
+		["added", { insertions: 5, deletions: 0 }, { added: "+5" }],
+		["removed", { insertions: 0, deletions: 5 }, { removed: "−5" }],
+		["changed", { insertions: 0, deletions: 0 }, {}],
+	])("shows no zero where lines were only %s", (_, lines, shown) => {
+		showFileRow({ lines });
+
+		expect(linesShownIn(fileOption())).toEqual(shown);
 	});
 
 	it("states no level in a flat list", () => {

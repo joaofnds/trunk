@@ -1,6 +1,7 @@
 import { render } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import ComparePanel from "../../../components/commit/ComparePanel.svelte";
+import { lineCountsOf } from "../../../lib/files/line-counts.js";
 import { clockContext } from "../clock-context.js";
 import { makeFile } from "../factories.js";
 import { aCommitDetail } from "../shown-commit-detail.js";
@@ -23,7 +24,9 @@ export function showComparison(
 			base,
 			target,
 			files: [makeFile("src/main.ts")],
-			stat: { insertions: 48, deletions: 102, files_changed: 3 },
+			lineCounts: lineCountsOf([
+				{ path: "src/main.ts", insertions: 48, deletions: 102 },
+			]),
 			selectedFile: null,
 			onfileselect: (path) => asked.push(`open ${path}`),
 			onswap: () => asked.push("swap"),

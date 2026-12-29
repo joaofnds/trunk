@@ -1,7 +1,7 @@
 use tauri::State;
 use trunk_git::commit_id::CommitId;
-use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
+use trunk_git::file_stat::FileStat;
 
 use super::on_repository;
 use crate::file_diff::Comparison;
@@ -15,7 +15,7 @@ pub(crate) async fn compare_stat(
     base_oid: Option<CommitId>,
     target_oid: CommitId,
     state: State<'_, RepoState>,
-) -> Result<DiffStat, TrunkError> {
+) -> Result<Vec<FileStat>, TrunkError> {
     on_repository::run(&activity, &state, path, move |repo| {
         let comparison = Comparison {
             base: base_oid,

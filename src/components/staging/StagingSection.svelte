@@ -9,6 +9,7 @@ import {
 	describeExpansion,
 } from "../../lib/files/file-tree-expansion.svelte.js";
 import { collectDirPaths } from "../../lib/files/flatten-tree.js";
+import { NOT_COUNTED } from "../../lib/files/line-counts.js";
 import { plural } from "../../lib/plural.js";
 import { resolveViewOid } from "../../lib/review/comment-matching.js";
 import {
@@ -166,6 +167,7 @@ export function directoryExpansion(): DirectoryExpansion {
 				menus.openFile(section, file, event)}
 			selectedPath={selected?.kind === section ? selected.path : null}
 			commentTallies={fileTalliesForOid(commentTallies, oid)}
+			lineCounts={NOT_COUNTED}
 		/>
 	{/if}
 </div>

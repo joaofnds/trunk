@@ -8,6 +8,7 @@ import {
 	base,
 	showComparison,
 } from "../../__tests__/helpers/commit/shown-comparison.js";
+import { countsShown } from "../../__tests__/helpers/file-counts.js";
 import { tooltipOver } from "../../__tests__/helpers/hovered-tooltip.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { RepositoryReadHost } from "../../__tests__/helpers/repository-read-host.js";
@@ -110,21 +111,20 @@ describe(ComparePanel, () => {
 	});
 
 	describe("counting what changed", () => {
-		// The totals hold a rename the list splits in two as one file, and the
-		// count has to agree with the list under it.
 		it("counts the files listed and totals the lines", () => {
 			showComparison();
 
-			expect(screen.getByText("1 file changed")).toBeInTheDocument();
-			expect(screen.getByText("+48")).toBeInTheDocument();
-			expect(screen.getByText("−102")).toBeInTheDocument();
+			expect(countsShown()).toEqual({
+				files: "1 file changed",
+				added: "+48",
+				removed: "−102",
+			});
 		});
 
 		it("counts the files alone until the lines are counted", () => {
-			showComparison({ stat: null });
+			showComparison({ lineCounts: new Map() });
 
-			expect(screen.getByText("1 file changed")).toBeInTheDocument();
-			expect(screen.queryByText("+48")).toBeNull();
+			expect(countsShown()).toEqual({ files: "1 file changed" });
 		});
 	});
 });

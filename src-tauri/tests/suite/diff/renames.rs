@@ -1,7 +1,7 @@
 mod renamed_files;
 
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff_stat::DiffStat;
+use trunk_git::file_stat::FileStat;
 use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
@@ -252,10 +252,10 @@ fn compare_stats_count_a_rename_as_its_edit_only() {
 
     assert_eq!(
         stat,
-        DiffStat {
-            files_changed: 1,
+        [FileStat {
+            path: "math-util.ts".into(),
             insertions: 1,
             deletions: 1
-        }
+        }]
     );
 }

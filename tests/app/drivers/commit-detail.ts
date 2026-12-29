@@ -13,6 +13,7 @@ import {
 } from "./dom.js";
 
 const FILE_ROW = '[data-testid="staging-file"]';
+const LINE_COUNTS = '[data-testid="line-counts"]';
 const DETAIL_SPLITTER = '[role="slider"][aria-label="Resize detail pane"]';
 
 export class CommitDetailDriver {
@@ -75,7 +76,15 @@ export class CommitDetailDriver {
 	files(): string[] {
 		const rows = document.querySelectorAll<HTMLElement>(FILE_ROW);
 
-		return Array.from(rows).map(textOf);
+		return Array.from(rows).map(textBesideLineCounts);
+	}
+
+	async linesChanged(path: string): Promise<string> {
+		const counts = await waitFor(`the line counts of ${path}`, () =>
+			fileRowAt(FILE_ROW, path)?.querySelector(LINE_COUNTS),
+		);
+
+		return textOf(counts);
 	}
 
 	fileCommentBadge(path: string): CommentBadge | null {
@@ -128,4 +137,12 @@ export class CommitDetailDriver {
 
 		await openContextMenu(row, this.menu, path);
 	}
+}
+
+/** The counts arrive after the files, so a row's whole text depends on when it is read. */
+function textBesideLineCounts(row: HTMLElement): string {
+	const copy = document.importNode(row, true);
+	copy.querySelector(LINE_COUNTS)?.remove();
+
+	return textOf(copy);
 }

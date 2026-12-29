@@ -1,8 +1,8 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::diff::renames::{Sides, paired_diff};
-use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
+use trunk_git::file_stat::{FileStat, file_stats};
 use trunk_git::git_path::GitPath;
 use trunk_git::status::{ChangedFile, changed_files};
 
@@ -44,8 +44,8 @@ impl Comparison {
     /// # Errors
     ///
     /// Returns the git error when either commit is missing or the diff will not build.
-    pub fn stat(self, repo: &git2::Repository) -> Result<DiffStat, TrunkError> {
-        DiffStat::of(&self.diff(repo, &DiffRequestOptions::default())?)
+    pub fn stat(self, repo: &git2::Repository) -> Result<Vec<FileStat>, TrunkError> {
+        file_stats(&self.diff(repo, &DiffRequestOptions::default())?)
     }
 
     fn diff<'repo>(

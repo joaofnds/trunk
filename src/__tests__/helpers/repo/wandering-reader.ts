@@ -41,11 +41,7 @@ export class WanderingReader {
 		});
 		host.answers("list_commit_files", ({ oid }) => [listed(oid)]);
 		host.answers("diff_commit_file", ({ oid }) => fileDiff(oid));
-		host.seedResponse("commit_stat", {
-			files_changed: 1,
-			insertions: 1,
-			deletions: 0,
-		});
+		host.seedResponse("commit_stat", []);
 		host.seedBranch();
 		const reader = new WanderingReader(host);
 		await reader.#open();

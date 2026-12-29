@@ -28,11 +28,7 @@ export class OneFileCommits {
 	constructor(host: RepositoryReadHost) {
 		host.answers("get_commit_graph", ({ path }) => this.#graphOf(path));
 		host.answers("get_commit_detail", ({ oid }) => detailFor(oid));
-		host.seedResponse("commit_stat", {
-			files_changed: 1,
-			insertions: 1,
-			deletions: 0,
-		});
+		host.seedResponse("commit_stat", []);
 		host.answers("list_commit_files", ({ path }) =>
 			this.#commitsIn(path).map(({ file }) => listedFile(file)),
 		);

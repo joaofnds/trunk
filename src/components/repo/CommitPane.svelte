@@ -90,7 +90,7 @@ function pressHistory(shown: ShownFile | null) {
 				ontreeviewtoggle={detailContext.ontreeviewtoggle}
 				base={compared.base}
 				{target}
-				stat={compared.stat}
+				lineCounts={compared.lineCounts}
 				files={compared.files}
 				selectedFile={comparison.diff.path}
 				onfileselect={(path) => navigation.openComparedFile(path)}
@@ -112,7 +112,7 @@ function pressHistory(shown: ShownFile | null) {
 	<DetailPanel
 		{...detailContext}
 		{commitDetail}
-		stat={details.stat}
+		lineCounts={details.lineCounts}
 		files={details.files}
 		selectedFile={commit.diff.path}
 		onfileselect={(path) => navigation.openFile(path)}

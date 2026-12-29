@@ -33,11 +33,7 @@ beforeEach(() => {
 	);
 	host.seedResponse("list_commit_files", [makeFile("f.ts"), makeFile("g.ts")]);
 	host.seedResponse("get_commit_detail", detailFor("commit-1"));
-	host.seedResponse("commit_stat", {
-		files_changed: 2,
-		insertions: 2,
-		deletions: 0,
-	});
+	host.seedResponse("commit_stat", []);
 });
 
 describe(RepoView, () => {

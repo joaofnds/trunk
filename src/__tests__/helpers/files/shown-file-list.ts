@@ -53,6 +53,7 @@ export function showFileList(
 			onfilecontextmenu: (_, path) => asked.push(`menu ${path}`),
 			selectedPath: null,
 			commentTallies: new Map(),
+			lineCounts: new Map(),
 			...fileListProps(props),
 		},
 	});

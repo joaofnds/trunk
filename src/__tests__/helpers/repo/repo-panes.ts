@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import RepoView from "../../../components/repo/RepoView.svelte";
 import { WindowReview } from "../../../lib/review/window-review.svelte.js";
@@ -71,12 +71,6 @@ export const commitDetailPane = () => screen.getByTestId("commit-detail");
 
 export const closeDiffButton = () =>
 	screen.queryByRole("button", { name: "Close diff" });
-
-export function addedLineTotal(): string | undefined {
-	return within(screen.getByTestId("commit-detail"))
-		.queryByText(/^\+\d+$/)
-		?.textContent?.trim();
-}
 
 export function windowAt(width: number) {
 	return reportWidthOf((target) => target.tagName === "MAIN", width);

@@ -1,5 +1,5 @@
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff_stat::DiffStat;
+use trunk_git::file_stat::FileStat;
 use trunk_git::status::Change;
 
 use crate::common::context::TestContext;
@@ -46,7 +46,7 @@ fn compare_file_diff_direction_is_base_to_target() {
 }
 
 #[test]
-fn compare_stat_totals_the_two_tree_diff() {
+fn compare_stat_counts_each_file_of_the_two_tree_diff() {
     let Divergence {
         context,
         main,
@@ -57,11 +57,18 @@ fn compare_stat_totals_the_two_tree_diff() {
 
     assert_eq!(
         stat,
-        DiffStat {
-            files_changed: 2,
-            insertions: 2,
-            deletions: 1
-        }
+        [
+            FileStat {
+                path: "a.txt".into(),
+                insertions: 1,
+                deletions: 1
+            },
+            FileStat {
+                path: "f.txt".into(),
+                insertions: 1,
+                deletions: 0
+            },
+        ]
     );
 }
 

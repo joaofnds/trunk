@@ -122,7 +122,7 @@ export function findTarget(): Searchable | null {
 					<CommitDetail
 						{...detailContext}
 						{commitDetail}
-						stat={details.stat}
+						lineCounts={details.lineCounts}
 						files={details.files}
 						selectedFile={file}
 						onfileselect={(path) => void diff.open(path)}

@@ -4,6 +4,10 @@ import { hiddenIn } from "../../lib/diff/hidden-whitespace.js";
 import type { DirectoryNode } from "../../lib/files/build-tree.js";
 import { filesIn } from "../../lib/files/build-tree.js";
 import { textPath } from "../../lib/files/file-status.js";
+import {
+	type FileLineCounts,
+	linesChangedIn,
+} from "../../lib/files/line-counts.js";
 import type { FileTallies } from "../../lib/review/comment-tallies.js";
 import { tallyInSubtree } from "../../lib/review/comment-tallies.js";
 import { tallyTotal } from "../../lib/review/review-filter.js";
@@ -11,6 +15,7 @@ import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import HiddenWhitespaceMark from "./HiddenWhitespaceMark.svelte";
+import LineCounts from "./LineCounts.svelte";
 import PathMatchText from "./PathMatchText.svelte";
 import StageButton, { type RowStaging } from "./StageButton.svelte";
 
@@ -24,6 +29,7 @@ interface Props {
 	staging: RowStaging | null;
 	oncontextmenu: ((event: MouseEvent) => void) | null;
 	commentTallies: FileTallies;
+	lineCounts: FileLineCounts;
 	isLoading: boolean;
 }
 
@@ -37,6 +43,7 @@ const {
 	staging,
 	oncontextmenu,
 	commentTallies,
+	lineCounts,
 	isLoading,
 }: Props = $props();
 
@@ -116,4 +123,5 @@ function openMenu(event: MouseEvent) {
 		<HiddenWhitespaceMark changes={hiddenChanges} />
 		<CommentBadge tally={commentTally} />
 	{/if}
+	<LineCounts lines={linesChangedIn(files, lineCounts)} />
 </Row>

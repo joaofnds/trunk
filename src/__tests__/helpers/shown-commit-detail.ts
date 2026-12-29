@@ -42,7 +42,7 @@ export class ShownCommitDetail {
 			props: {
 				review: new CommitReviewBuilder().build(),
 				commitDetail: aCommitDetail(),
-				stat: null,
+				lineCounts: new Map(),
 				files: [makeFile("src/main.ts"), makeFile("src/lib/utils.ts", "New")],
 				selectedFile: null,
 				repoPath: "/repo",

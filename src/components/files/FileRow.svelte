@@ -2,6 +2,7 @@
 import { treeIndent } from "../../lib/chrome-heights.js";
 import { getFileLabelStyle } from "../../lib/files/file-label-style.svelte.js";
 import { filePathText } from "../../lib/files/file-path.js";
+import type { LineCount } from "../../lib/files/line-counts.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import {
 	type ReviewTally,
@@ -11,6 +12,7 @@ import Row, { type RowRole } from "../../lib/ui/Row.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import HiddenWhitespaceMark from "./HiddenWhitespaceMark.svelte";
+import LineCounts from "./LineCounts.svelte";
 import StageButton, { type RowStaging } from "./StageButton.svelte";
 import StatusLetter from "./StatusLetter.svelte";
 
@@ -25,6 +27,7 @@ interface Props {
 	depth: number;
 	selected: boolean;
 	commentTally: ReviewTally | null;
+	lines: LineCount;
 }
 
 const {
@@ -38,6 +41,7 @@ const {
 	depth,
 	selected,
 	commentTally,
+	lines,
 }: Props = $props();
 
 const hiddenChanges = $derived(file.hidden_whitespace_changes ?? 0);
@@ -104,4 +108,5 @@ function openMenu(event: MouseEvent) {
 
 	<HiddenWhitespaceMark changes={hiddenChanges} />
 	<CommentBadge tally={commentTally} />
+	<LineCounts {lines} />
 </Row>

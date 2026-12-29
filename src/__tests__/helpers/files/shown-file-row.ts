@@ -25,6 +25,7 @@ export function showFileRow(
 			depth: 0,
 			selected: false,
 			commentTally: null,
+			lines: { insertions: 0, deletions: 0 },
 			...props,
 		},
 	});

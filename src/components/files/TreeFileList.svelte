@@ -12,6 +12,10 @@ import type {
 	FileTreeExpansion,
 } from "../../lib/files/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../../lib/files/flatten-tree.js";
+import {
+	type FileLineCounts,
+	linesChangedIn,
+} from "../../lib/files/line-counts.js";
 import type { FilteredFile } from "../../lib/files/path-filter.js";
 import type { FileTallies } from "../../lib/review/comment-tallies.js";
 import type { IndexAction } from "../../lib/staging/working-tree-file.js";
@@ -40,6 +44,7 @@ interface Props {
 	) => void;
 	selectedPath: FileKey | null;
 	commentTallies: FileTallies;
+	lineCounts: FileLineCounts;
 }
 
 const {
@@ -52,6 +57,7 @@ const {
 	onfilecontextmenu,
 	selectedPath,
 	commentTallies,
+	lineCounts,
 }: Props = $props();
 
 const NO_FILES: ReadonlySet<FileKey> = new Set();
@@ -202,6 +208,7 @@ function press(event: KeyboardEvent, row: FlatRow) {
 				oncontextmenu={staging &&
 					((event) => staging.onfoldermenu(event, row.node.path))}
 				{commentTallies}
+				{lineCounts}
 				isLoading={rows.holdsBusyFile(row.node)}
 			/>
 		{:else}
@@ -223,6 +230,7 @@ function press(event: KeyboardEvent, row: FlatRow) {
 				depth={treeMode ? row.depth : 0}
 				selected={isMarked(i)}
 				commentTally={commentTallies.get(row.node.path) ?? null}
+				lines={linesChangedIn([row.node.file], lineCounts)}
 			/>
 		{/if}
 	{/each}

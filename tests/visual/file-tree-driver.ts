@@ -7,11 +7,14 @@ import { type RowPaint, rowPaint } from "./selected-row-paint.js";
 
 export const PANE_WIDTH = 200;
 
-export function fileTrees(repo: RepoSpec): Scene<FileTreeDriver> {
+export function fileTrees(
+	repo: RepoSpec,
+	paneWidth = PANE_WIDTH,
+): Scene<FileTreeDriver> {
 	return async (app, signal) => {
 		await app.resize(1200, 600);
 		await app.openRepository(repo, signal, {
-			prefs: { right_pane_width: PANE_WIDTH, tree_view_enabled: true },
+			prefs: { right_pane_width: paneWidth, tree_view_enabled: true },
 		});
 
 		return new FileTreeDriver(app, signal);
@@ -162,6 +165,14 @@ class FileTreeDriver {
 
 	async directoryTop(name: string): Promise<number | undefined> {
 		return topOf(this.#directory(name), this.signal);
+	}
+
+	async treeTop(): Promise<number | undefined> {
+		return topOf(this.#tree, this.signal);
+	}
+
+	async waitForLineTotal(total: string): Promise<void> {
+		await this.#detail.getByText(total).first().waitFor(this.#options);
 	}
 
 	async closeDirectory(name: string): Promise<void> {

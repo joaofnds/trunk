@@ -30,11 +30,7 @@ export class CommitHistory {
 		host.answers("diff_commit_file", ({ oid, filePath }) =>
 			history.diff(String(filePath).replace(/\.txt$/, ""), oid),
 		);
-		host.seedResponse("commit_stat", {
-			files_changed: 1,
-			insertions: 1,
-			deletions: 0,
-		});
+		host.seedResponse("commit_stat", []);
 		await host.openRepository({
 			commits: Object.keys(files).map((oid) =>
 				makeCommit({ oid, summary: `${oid} change` }),

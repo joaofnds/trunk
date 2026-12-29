@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { CommitDetail } from "../../lib/command-replies.js";
 import { fileKey } from "../../lib/files/file-status.js";
+import { NOT_COUNTED } from "../../lib/files/line-counts.js";
 import type { FileHistoryVisit } from "../../lib/history/file-history-visit.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import StatusLine from "../../lib/ui/StatusLine.svelte";
@@ -39,7 +40,7 @@ const files = $derived(listed?.status === "ready" ? listed.files : []);
 			<CommitDetail
 				{...detailContext}
 				{commitDetail}
-				stat={null}
+				lineCounts={NOT_COUNTED}
 				{files}
 				selectedFile={history.version?.path ?? null}
 				onfileselect={(path) => void history.showFile(path)}

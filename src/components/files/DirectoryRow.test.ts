@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { linesShownIn } from "../../__tests__/helpers/file-counts.js";
 import {
 	directoryAction,
 	directoryHiding,
@@ -9,6 +10,7 @@ import {
 } from "../../__tests__/helpers/files/shown-directory-row.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { treeIndent } from "../../lib/chrome-heights.js";
+import { lineCountsOf } from "../../lib/files/line-counts.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 
 describe(DirectoryRow, () => {
@@ -68,6 +70,25 @@ describe(DirectoryRow, () => {
 
 		expect(screen.queryByRole("img")).toBeNull();
 	});
+
+	it.each([true, false])(
+		"adds up the lines its files gained and lost, expanded: %s",
+		(expanded) => {
+			showDirectoryRow({
+				node: directoryOf(2),
+				expanded,
+				lineCounts: lineCountsOf([
+					{ path: "src/file0.ts", insertions: 10, deletions: 4870 },
+					{ path: "src/file1.ts", insertions: 4, deletions: 4 },
+				]),
+			});
+
+			expect(linesShownIn(directoryRow())).toEqual({
+				added: "+14",
+				removed: "−4874",
+			});
+		},
+	);
 
 	describe("its action", () => {
 		it("runs without folding the directory", async () => {

@@ -1,7 +1,7 @@
 use trunk_git::commit_id::CommitId;
 use trunk_git::diff::DiffRequestOptions;
-use trunk_git::diff_stat::DiffStat;
 use trunk_git::error::TrunkError;
+use trunk_git::file_stat::FileStat;
 use trunk_git::status::ChangedFile;
 use trunk_lib::commands::diff::CommitDetail;
 use trunk_lib::file_diff::{self, Comparison, FileDiff};
@@ -136,7 +136,7 @@ impl TestContext {
         &self,
         base_oid: Option<&str>,
         target_oid: &str,
-    ) -> Result<DiffStat, TrunkError> {
+    ) -> Result<Vec<FileStat>, TrunkError> {
         Comparison {
             base: side(base_oid)?,
             target: target_oid.parse()?,

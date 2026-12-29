@@ -32,6 +32,22 @@ const COMMIT_REPO: RepoSpec = {
 	],
 };
 
+const LINES = 123_456;
+const COUNTED_REPO: RepoSpec = {
+	steps: [
+		{ step: "file", path: ROOT_FILE, content: "root file" },
+		{ step: "commit", message: "Add readme" },
+		{ step: "file", path: "empty.txt", content: "" },
+		{ step: "commit", message: "Add an empty file" },
+		{ step: "file", path: "log.txt", content: "old\n".repeat(LINES) },
+		{ step: "commit", message: "Write the log" },
+		{ step: "file", path: "log.txt", content: "new\n".repeat(LINES) },
+		{ step: "commit", message: "Rewrite the log" },
+		{ step: "file", path: ROOT_FILE, content: "edited" },
+		{ step: "commit", message: "Edit readme" },
+	],
+};
+
 const suite = new SuiteHarness(process.stderr);
 let harness: VisualHarness;
 beforeAll(async () => {
@@ -226,6 +242,24 @@ describe.concurrent("a large commit tree", () => {
 			expect(await files.clickable(FILTER_CONTROLS)).toEqual(FILTER_CONTROLS);
 		});
 	});
+});
+
+describe.concurrent("the bar over a commit's files", () => {
+	test.for([PANE_WIDTH, 280])(
+		"is as tall without a line total as with a long one, in a pane of %ipx",
+		async (paneWidth, context) => {
+			const scene = fileTrees(COUNTED_REPO, paneWidth);
+			await harness.open(context, scene, async (files) => {
+				await files.openCommit("Add an empty file");
+				const withoutTotal = await files.treeTop();
+
+				await files.openCommit("Rewrite the log");
+				await files.waitForLineTotal(`+${LINES}`);
+
+				expect(await files.treeTop()).toBe(withoutTotal);
+			});
+		},
+	);
 });
 
 describe.concurrent("a commit's pane whose file list changes length", () => {

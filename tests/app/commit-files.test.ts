@@ -31,6 +31,15 @@ it("keeps the file open while stepping to a newer commit", async () => {
 	expect(app.diffPane.selectedPath()).toBe("one.txt");
 });
 
+it("counts the lines the commit added to a file and removed from it", async () => {
+	const app = await setup({ repo: EDITED_TWICE });
+	await app.repo.open();
+
+	await app.repo.selectCommit("write middle");
+
+	await expect(app.commitDetail.linesChanged("one.txt")).resolves.toBe("+1 −1");
+});
+
 it.each(["Shift+F10", "ContextMenu"] as const)(
 	"opens the file's menu with %s",
 	async (key) => {

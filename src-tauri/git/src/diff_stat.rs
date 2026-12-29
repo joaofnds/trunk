@@ -27,23 +27,13 @@ impl DiffStat {
     pub fn of_commit(repo: &Repository, oid: CommitId) -> Result<Self, TrunkError> {
         let commit = repo.find_commit(oid.oid())?;
 
-        Self::of(&diff::commit_diff(
-            repo,
-            &commit,
-            &DiffRequestOptions::default(),
-        )?)
-    }
-
-    /// # Errors
-    ///
-    /// Returns the git error when the diff will not count its lines.
-    pub fn of(diff: &git2::Diff<'_>) -> Result<Self, TrunkError> {
+        let diff = diff::commit_diff(repo, &commit, &DiffRequestOptions::default())?;
         let stats = diff.stats()?;
 
         Ok(Self {
             insertions: stats.insertions(),
             deletions: stats.deletions(),
-            files_changed: changed_files(diff).len(),
+            files_changed: changed_files(&diff).len(),
         })
     }
 

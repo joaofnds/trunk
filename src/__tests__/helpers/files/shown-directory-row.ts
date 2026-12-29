@@ -59,6 +59,7 @@ export function showDirectoryRow(
 			staging: { action: "stage", run: () => asked.push("act") },
 			isLoading: false,
 			commentTallies: new Map(),
+			lineCounts: new Map(),
 			ontoggle: () => asked.push("fold"),
 			oncontextmenu: () => asked.push("menu"),
 			...props,

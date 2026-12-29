@@ -3,12 +3,9 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../../lib/clipboard.js";
-import type {
-	CommitDetail,
-	DiffStat,
-	FileStatus,
-} from "../../lib/command-replies.js";
+import type { CommitDetail, FileStatus } from "../../lib/command-replies.js";
 import type { FileKey } from "../../lib/files/file-status.js";
+import type { FileLineCounts } from "../../lib/files/line-counts.js";
 import Badge from "../../lib/ui/Badge.svelte";
 import Button from "../../lib/ui/Button.svelte";
 import PaneBar from "../../lib/ui/PaneBar.svelte";
@@ -23,7 +20,7 @@ interface Props {
 	onfilehistory: (file: FileStatus) => void;
 	target: CommitDetail;
 	files: readonly FileStatus[];
-	stat: DiffStat | null;
+	lineCounts: FileLineCounts;
 	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
 	onswap: () => void;
@@ -38,7 +35,7 @@ const {
 	onfilehistory,
 	target,
 	files,
-	stat,
+	lineCounts,
 	selectedFile,
 	onfileselect,
 	onswap,
@@ -121,7 +118,7 @@ const {
 			{repoPath}
 			{onfilehistory}
 			{files}
-			{stat}
+			{lineCounts}
 			{selectedFile}
 			{onfileselect}
 			{treeViewEnabled}

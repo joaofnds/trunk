@@ -151,6 +151,12 @@ readonly change: CommitId | null, readonly path: string,
  */
 readonly path_bytes?: ReadonlyArray<number>, };
 
+export type FileStat = { readonly insertions: number, readonly deletions: number, readonly path: string, 
+/**
+ * Set only when the shown path escapes some of its bytes.
+ */
+readonly path_bytes?: ReadonlyArray<number>, };
+
 export type FileStatus = { readonly status: Change, 
 /**
  * Set only in the working tree's lists, and only while whitespace is ignored.
@@ -471,11 +477,11 @@ export interface CommandReplies {
 	readonly cherry_pick_abort: void;
 	readonly cherry_pick_continue: Conclusion;
 	readonly close_repo: void;
-	readonly commit_stat: DiffStat;
+	readonly commit_stat: ReadonlyArray<FileStat>;
 	readonly commit_to_undo: CommitToUndo | null;
 	readonly commits_left_behind: number;
 	readonly commits_only_on_branch: number;
-	readonly compare_stat: DiffStat;
+	readonly compare_stat: ReadonlyArray<FileStat>;
 	readonly create_branch: void;
 	readonly create_commit: void;
 	readonly create_review: ReviewId;

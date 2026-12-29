@@ -8,6 +8,7 @@ const app = Stylesheet.read("src/app.css");
 const SELECTED = app.rule(ROWS).valueOf("--color-selected-row");
 const SELECTED_KEY = app.rule(ROWS).valueOf("--color-selected-row-key");
 const LIFTED = "--color-selected-row-key";
+const LINE_COUNTS = ["--color-diff-add", "--color-diff-delete"] as const;
 const MATCHED_SPACE = tint("--color-accent-strong", 45);
 
 const COMMIT_ROW: Section = {
@@ -77,6 +78,9 @@ function selectionChecks(state: string, { fill, text }: Selection): Check[] {
 				on: [SURFACE, fill],
 			}),
 		),
+		...LINE_COUNTS.map((ink) =>
+			aa(`${ink} line count ${state}`, { ink, on: [SURFACE, fill] }),
+		),
 		graphic(`ring of the pending base ${state}`, {
 			ink: "--color-warning",
 			on: [SURFACE, fill],
@@ -141,6 +145,13 @@ const FILE_ROW: Section = {
 				on: [SURFACE, tint(`--color-status-${status}`, 6)],
 			}),
 		),
+		...LINE_COUNTS.flatMap((ink) => [
+			aa(`${ink} line count at rest`, { ink, on: [SURFACE] }),
+			aa(`${ink} line count under the pointer`, {
+				ink,
+				on: ["--color-hover"],
+			}),
+		]),
 		aaa("filter match on a selected row", {
 			ink: "--color-accent-strong",
 			on: ["--color-selected-row"],

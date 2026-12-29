@@ -1,10 +1,15 @@
 import type {
 	CommitDetail,
-	DiffStat,
 	FileDiff,
+	FileStat,
 	FileStatus,
 } from "../command-replies.js";
 import { gitPathArgument } from "../files/file-status.js";
+import {
+	type FileLineCounts,
+	lineCountsOf,
+	NOT_COUNTED,
+} from "../files/line-counts.js";
 import type { ComparePair } from "../graph/compare-select.js";
 import { safeInvoke } from "../invoke.js";
 import type { RevisionFileRequest } from "./revision-diff.svelte.js";
@@ -17,7 +22,7 @@ interface Revision {
 
 interface LoadedCommit extends Revision {
 	readonly kind: "commit";
-	readonly statistics: Promise<DiffStat | null>;
+	readonly statistics: Promise<readonly FileStat[] | null>;
 }
 
 export interface LoadedComparison extends Revision {
@@ -91,7 +96,7 @@ function statisticsFor(revision: LoadedRevision) {
 
 export class RevisionDetails {
 	#shown = $state.raw<LoadedRevision | null>(null);
-	#stat = $state.raw<DiffStat | null>(null);
+	#lineCounts = $state.raw(NOT_COUNTED);
 
 	get detail() {
 		return this.#shown?.detail ?? null;
@@ -109,18 +114,18 @@ export class RevisionDetails {
 		return this.#shown?.files ?? [];
 	}
 
-	get stat() {
-		return this.#stat;
+	get lineCounts(): FileLineCounts {
+		return this.#lineCounts;
 	}
 
 	show(revision: LoadedRevision | null) {
 		this.#shown = revision;
-		this.#stat = null;
+		this.#lineCounts = NOT_COUNTED;
 		if (!revision) return;
 
-		void statisticsFor(revision).then((stat) => {
+		void statisticsFor(revision).then((stats) => {
 			const shown = this.#shown;
-			if (!stat || !shown) return;
+			if (!stats || !shown) return;
 
 			if (
 				shown === revision ||
@@ -129,7 +134,7 @@ export class RevisionDetails {
 					shown.path === revision.path &&
 					shown.detail.oid === revision.detail.oid)
 			) {
-				this.#stat = stat;
+				this.#lineCounts = lineCountsOf(stats);
 			}
 		});
 	}

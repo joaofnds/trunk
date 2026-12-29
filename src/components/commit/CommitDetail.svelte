@@ -1,16 +1,13 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search";
-import type {
-	CommitDetail,
-	DiffStat,
-	FileStatus,
-} from "../../lib/command-replies.js";
+import type { CommitDetail, FileStatus } from "../../lib/command-replies.js";
 import { unwrapped } from "../../lib/commit/commit-body-unwrap.js";
 import {
 	type MessageMatch,
 	messageMatches,
 } from "../../lib/commit/commit-message-find.js";
 import type { FileKey } from "../../lib/files/file-status.js";
+import type { FileLineCounts } from "../../lib/files/line-counts.js";
 import { findScope } from "../../lib/find-scope.js";
 import { itemAt } from "../../lib/item-at.js";
 import { shortcutLabel } from "../../lib/keyboard.js";
@@ -30,7 +27,7 @@ import CommitNotes from "./CommitNotes.svelte";
 
 interface Props {
 	commitDetail: CommitDetail;
-	stat: DiffStat | null;
+	lineCounts: FileLineCounts;
 	files: readonly FileStatus[];
 	selectedFile: FileKey | null;
 	onfileselect: (path: FileKey) => void;
@@ -48,7 +45,7 @@ interface Props {
 
 const {
 	commitDetail,
-	stat,
+	lineCounts,
 	files,
 	selectedFile,
 	onfileselect,
@@ -178,7 +175,7 @@ const laterParents = $derived(
 		{#key commitDetail.oid}
 			<ChangedFileList
 				{files}
-				{stat}
+				{lineCounts}
 				{selectedFile}
 				{onfileselect}
 				{treeViewEnabled}

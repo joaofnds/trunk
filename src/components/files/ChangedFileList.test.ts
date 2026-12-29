@@ -2,6 +2,10 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getByTooltip } from "../../__tests__/helpers/by-tooltip.js";
 import { makeFile } from "../../__tests__/helpers/factories.js";
+import {
+	countsShown,
+	linesShownIn,
+} from "../../__tests__/helpers/file-counts.js";
 import { directoryNamed } from "../../__tests__/helpers/files/shown-file-list.js";
 import { stubLayout } from "../../__tests__/helpers/layout-stub.js";
 import {
@@ -11,6 +15,7 @@ import {
 	ShownChangedFiles,
 } from "../../__tests__/helpers/shown-changed-files.js";
 import { pathKey } from "../../lib/files/file-status.js";
+import { lineCountsOf } from "../../lib/files/line-counts.js";
 import ChangedFileList from "./ChangedFileList.svelte";
 
 const main = makeFile("src/main.ts");
@@ -26,6 +31,40 @@ describe(ChangedFileList, () => {
 		await fireEvent.click(getByTooltip(document.body, "src/main.ts"));
 
 		expect(list.opened).toEqual(["src/main.ts"]);
+	});
+
+	describe("counting the lines that changed", () => {
+		const lineCounts = lineCountsOf([
+			{ path: "src/main.ts", insertions: 14, deletions: 0 },
+			{ path: "src/old.ts", insertions: 0, deletions: 90 },
+			{ path: "docs/guide.md", insertions: 0, deletions: 4784 },
+		]);
+		const files = [main, makeFile("src/old.ts"), guide];
+
+		it("shows which folder holds the added lines", () => {
+			new ShownChangedFiles(files, { lineCounts });
+
+			expect(countsShown()).toEqual({
+				files: "3 files changed",
+				added: "+14",
+				removed: "−4874",
+			});
+			expect(linesShownIn(directoryNamed("src"))).toEqual({
+				added: "+14",
+				removed: "−90",
+			});
+			expect(linesShownIn(directoryNamed("docs"))).toEqual({
+				removed: "−4784",
+			});
+		});
+
+		it("counts in a folder only the files the filter leaves", async () => {
+			const list = new ShownChangedFiles(files, { lineCounts });
+
+			await list.filterBy("main");
+
+			expect(linesShownIn(directoryNamed("src"))).toEqual({ added: "+14" });
+		});
 	});
 
 	describe("filtering its files", () => {

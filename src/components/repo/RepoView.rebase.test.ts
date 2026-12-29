@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import { addedLineTotal } from "../../__tests__/helpers/file-counts.js";
 import type { HeldReply } from "../../__tests__/helpers/next-replies.js";
 import { press } from "../../__tests__/helpers/press-button.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
@@ -31,12 +32,11 @@ describe(RepoView, () => {
 			host.seedCommit("second");
 			await fireEvent.click(within(plan).getByText("second change"));
 			await screen.findByText("second.txt");
-			await screen.findByText("+23");
-			first.release({ files_changed: 1, insertions: 17, deletions: 2 });
+			await repliesShown();
+			first.release([{ path: "first.txt", insertions: 17, deletions: 2 }]);
 			await repliesShown();
 
-			expect(screen.getByText("+23")).toBeVisible();
-			expect(screen.queryByText("+17")).toBeNull();
+			expect(addedLineTotal()).toBe("+23");
 		});
 
 		it.each<[string, (detail: HeldReply<"get_commit_detail">) => void]>([
@@ -238,9 +238,10 @@ describe(RepoView, () => {
 
 			await fireEvent.click(within(plan).getByText("first change"));
 			await screen.findByText("first.txt");
-			totals.release({ files_changed: 1, insertions: 17, deletions: 2 });
+			totals.release([{ path: "first.txt", insertions: 17, deletions: 2 }]);
+			await repliesShown();
 
-			expect(await screen.findByText("+17")).toBeVisible();
+			expect(addedLineTotal()).toBe("+17");
 			expect(host.count("commit_stat")).toBe(1);
 		});
 	});

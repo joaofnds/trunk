@@ -15,7 +15,7 @@ export class ShownChangedFiles {
 		this.#view = render(ChangedFileList, {
 			props: {
 				files,
-				stat: null,
+				lineCounts: new Map(),
 				selectedFile: null,
 				treeViewEnabled: true,
 				ontreeviewtoggle: () => {},

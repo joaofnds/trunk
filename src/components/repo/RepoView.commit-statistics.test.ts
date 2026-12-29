@@ -1,7 +1,10 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+	addedLineTotal,
+	linesShownIn,
+} from "../../__tests__/helpers/file-counts.js";
 import { repliesShown } from "../../__tests__/helpers/replies-shown.js";
-import { addedLineTotal } from "../../__tests__/helpers/repo/repo-panes.js";
 import {
 	closeDetails,
 	pressKey,
@@ -10,8 +13,8 @@ import {
 import { errorsShown } from "../../__tests__/helpers/shown-toasts.js";
 import RepoView from "./RepoView.svelte";
 
-const firstStatistics = { files_changed: 1, insertions: 17, deletions: 2 };
-const secondStatistics = { files_changed: 1, insertions: 23, deletions: 2 };
+const firstStatistics = [{ path: "first.txt", insertions: 17, deletions: 2 }];
+const secondStatistics = [{ path: "second.txt", insertions: 23, deletions: 2 }];
 
 let host: RepoViewSelection;
 
@@ -47,6 +50,17 @@ describe(RepoView, () => {
 			await repliesShown();
 
 			expect(addedLineTotal()).toBe("+17");
+		});
+
+		it("count the lines of each of its files", async () => {
+			const statistics = host.holdNextReply("commit_stat");
+			await host.openOn("first");
+
+			statistics.release(firstStatistics);
+			await repliesShown();
+
+			const file = screen.getByRole("option", { name: /first\.txt/ });
+			expect(linesShownIn(file)).toEqual({ added: "+17", removed: "−2" });
 		});
 
 		it("never replace those of a commit selected since", async () => {
