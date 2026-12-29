@@ -5,7 +5,7 @@ export class FakeGraphSelection implements GraphSelection {
 	requestedOid = $state<string | null>(null);
 	compared = $state.raw<ReadonlySet<string>>(new Set());
 	readonly asked: string[] = [];
-	private choices = 0;
+	#choices = 0;
 
 	static of(oid: string): FakeGraphSelection {
 		const selection = new FakeGraphSelection();
@@ -24,24 +24,24 @@ export class FakeGraphSelection implements GraphSelection {
 	show(oid: string): void {
 		this.shownOid = oid;
 		this.requestedOid = oid;
-		this.choices += 1;
+		this.#choices += 1;
 	}
 
 	click(oid: string): void {
 		this.asked.push(oid);
-		this.choices += 1;
+		this.#choices += 1;
 	}
 
 	select(oid: string): void {
 		this.asked.push(oid);
-		this.choices += 1;
+		this.#choices += 1;
 	}
 
 	compareCommits(): void {}
 
 	watchForRequests(): () => boolean {
-		const choice = this.choices;
+		const choice = this.#choices;
 
-		return () => this.choices === choice;
+		return () => this.#choices === choice;
 	}
 }

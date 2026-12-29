@@ -13,14 +13,14 @@ export class WayBackDriver {
 	}
 
 	pressMouseBack(): void {
-		this.releaseMouse(3);
+		this.#releaseMouse(3);
 	}
 
 	pressMouseForward(): void {
-		this.releaseMouse(4);
+		this.#releaseMouse(4);
 	}
 
-	private releaseMouse(button: number): void {
+	#releaseMouse(button: number): void {
 		document.body.dispatchEvent(
 			new MouseEvent("mouseup", { button, bubbles: true, cancelable: true }),
 		);

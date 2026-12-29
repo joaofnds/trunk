@@ -11,40 +11,40 @@ interface MachinesParts {
 }
 
 export class MachinesDriver {
-	private readonly host: HostClient;
-	private readonly repoPath: string;
-	private readonly band: ConnectionBandDriver;
-	private readonly clock: AppClock;
+	readonly #host: HostClient;
+	readonly #repoPath: string;
+	readonly #band: ConnectionBandDriver;
+	readonly #clock: AppClock;
 
 	constructor({ host, repoPath, band, clock }: MachinesParts) {
-		this.host = host;
-		this.repoPath = repoPath;
-		this.band = band;
-		this.clock = clock;
+		this.#host = host;
+		this.#repoPath = repoPath;
+		this.#band = band;
+		this.#clock = clock;
 	}
 
 	listRecent(paths: readonly string[]): void {
-		this.host.otherMachines.listRecent(paths);
+		this.#host.otherMachines.listRecent(paths);
 	}
 
 	addWorktree(below: string): void {
-		this.host.otherMachines.addWorktree(this.repoPath, below);
+		this.#host.otherMachines.addWorktree(this.#repoPath, below);
 	}
 
 	servers(): number[] {
-		return this.host.otherMachines.servers();
+		return this.#host.otherMachines.servers();
 	}
 
 	endServers(): Promise<void> {
-		return this.host.otherMachines.endServers();
+		return this.#host.otherMachines.endServers();
 	}
 
 	leftRunning(): Promise<string[]> {
-		return this.host.otherMachines.leftRunning();
+		return this.#host.otherMachines.leftRunning();
 	}
 
 	deltaStopsAnswering(): Promise<void> {
-		return this.host.otherMachines.stopAnswering("delta");
+		return this.#host.otherMachines.stopAnswering("delta");
 	}
 
 	deltaGoesSilent(): Promise<void> {
@@ -52,36 +52,36 @@ export class MachinesDriver {
 	}
 
 	goesSilent(machine: string): Promise<void> {
-		return this.host.otherMachines.hang(machine);
+		return this.#host.otherMachines.hang(machine);
 	}
 
 	deltaGoesQuiet(): void {
-		this.host.otherMachines.quiet("delta");
+		this.#host.otherMachines.quiet("delta");
 	}
 
 	deltaNeverConnects(): Promise<void> {
-		return this.host.otherMachines.neverConnect("delta");
+		return this.#host.otherMachines.neverConnect("delta");
 	}
 
 	async deltaFallsBehind(): Promise<void> {
-		await this.host.otherMachines.holdUntilAnswering("delta");
+		await this.#host.otherMachines.holdUntilAnswering("delta");
 		await waitFor(
 			"a try at connecting to delta held",
-			() => this.host.otherMachines.holding() > 0,
+			() => this.#host.otherMachines.holding() > 0,
 		);
 
-		await this.graceRunsOut();
+		await this.#graceRunsOut();
 	}
 
 	deltaAnswersAgain(): void {
-		this.host.otherMachines.answerAgain("delta");
+		this.#host.otherMachines.answerAgain("delta");
 	}
 
 	async loseDelta(): Promise<NotConnected> {
 		await this.deltaStopsAnswering();
 
-		return this.clock.elapseUntil("what the tab says of delta", () =>
-			this.band.notConnected(),
+		return this.#clock.elapseUntil("what the tab says of delta", () =>
+			this.#band.notConnected(),
 		);
 	}
 
@@ -89,11 +89,11 @@ export class MachinesDriver {
 		await this.deltaGoesSilent();
 		await this.connectingTakesTooLong();
 
-		return this.band.saysWhyNotConnected();
+		return this.#band.saysWhyNotConnected();
 	}
 
 	async linkSilenceRunsOut(): Promise<void> {
-		const cut = await this.host.linkSilenceRunsOut();
+		const cut = await this.#host.linkSilenceRunsOut();
 		if (cut === 0) {
 			throw new Error("the silence of a link passed and no link was made");
 		}
@@ -114,7 +114,7 @@ export class MachinesDriver {
 	async connectingOutlastsItsGrace(): Promise<void> {
 		await this.connectionWaits();
 
-		await this.graceRunsOut();
+		await this.#graceRunsOut();
 	}
 
 	/** Returns once the connections of every waiting try have closed, so the next
@@ -123,42 +123,42 @@ export class MachinesDriver {
 	async connectingTakesTooLong(): Promise<void> {
 		await this.connectionWaits();
 
-		const begun = await this.host.connectDeadlinePasses();
+		const begun = await this.#host.connectDeadlinePasses();
 		if (begun === 0) {
 			throw new Error(
 				"the time for a try at connecting ran out and no try had begun",
 			);
 		}
 
-		await this.connectionsStopWaiting();
-		await this.clock.settled();
+		await this.#connectionsStopWaiting();
+		await this.#clock.settled();
 	}
 
 	connectionsLeftWaiting(): number[] {
-		return this.host.otherMachines.stillWaiting();
+		return this.#host.otherMachines.stillWaiting();
 	}
 
 	connectionsNeverAnswered(): number[] {
-		return this.host.otherMachines.neverAnswered();
+		return this.#host.otherMachines.neverAnswered();
 	}
 
 	/** The app closes one it gave up on a moment after it says why, since the
 	 *  task that holds it ends on its own turn. */
-	private async connectionsStopWaiting(): Promise<void> {
+	async #connectionsStopWaiting(): Promise<void> {
 		await waitFor(
 			"the connections that never answered to close",
 			() => this.connectionsLeftWaiting().length === 0,
 		);
 	}
 
-	private async graceRunsOut(): Promise<void> {
-		const told = await this.host.connectGracePasses();
+	async #graceRunsOut(): Promise<void> {
+		const told = await this.#host.connectGracePasses();
 		if (told === 0) {
 			throw new Error(
 				"the grace of a try at connecting ran out and no try had begun",
 			);
 		}
 
-		await this.clock.settled();
+		await this.#clock.settled();
 	}
 }

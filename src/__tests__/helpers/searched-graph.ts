@@ -22,12 +22,12 @@ export function matches(...oids: readonly string[]): readonly SearchResult[] {
 }
 
 export class SearchedGraph {
-	private readonly clock = new FakeScheduler();
+	readonly #clock = new FakeScheduler();
 	readonly selection = new FakeGraphSelection();
 
-	private readonly graph = openGraph(
+	readonly #graph = openGraph(
 		{ selection: this.selection },
-		{ scheduler: this.clock },
+		{ scheduler: this.#clock },
 	);
 
 	static async open(
@@ -37,7 +37,7 @@ export class SearchedGraph {
 		host.seedGraph(graphOf(commits));
 		const searched = new SearchedGraph();
 		await screen.findByText(commits[0].summary);
-		searched.graph.component.openFind();
+		searched.#graph.component.openFind();
 		await screen.findByPlaceholderText("Search commits…");
 
 		return searched;
@@ -48,27 +48,27 @@ export class SearchedGraph {
 	}
 
 	get component() {
-		return this.graph.component;
+		return this.#graph.component;
 	}
 
 	get container(): HTMLElement {
-		return this.graph.container;
+		return this.#graph.container;
 	}
 
 	get pages() {
-		return this.graph.pages;
+		return this.#graph.pages;
 	}
 
 	get changes() {
-		return this.graph.changes;
+		return this.#graph.changes;
 	}
 
 	get rerender() {
-		return this.graph.rerender;
+		return this.#graph.rerender;
 	}
 
 	get unmount() {
-		return this.graph.unmount;
+		return this.#graph.unmount;
 	}
 
 	get nextButton(): HTMLElement {
@@ -76,11 +76,11 @@ export class SearchedGraph {
 	}
 
 	async type(text: string): Promise<void> {
-		await fireEvent.input(this.field, { target: { value: text } });
+		await fireEvent.input(this.#field, { target: { value: text } });
 	}
 
 	async wait(ms = TYPING_PAUSE_MS): Promise<void> {
-		this.clock.advanceBy(ms);
+		this.#clock.advanceBy(ms);
 		await repliesShown();
 	}
 
@@ -90,7 +90,7 @@ export class SearchedGraph {
 	}
 
 	async pressEnter(): Promise<void> {
-		await fireEvent.keyDown(this.field, { key: "Enter" });
+		await fireEvent.keyDown(this.#field, { key: "Enter" });
 	}
 
 	async next(): Promise<void> {
@@ -115,7 +115,7 @@ export class SearchedGraph {
 		await fireEvent.keyDown(list, { key });
 	}
 
-	private get field(): HTMLElement {
+	get #field(): HTMLElement {
 		return screen.getByPlaceholderText("Search commits…");
 	}
 }

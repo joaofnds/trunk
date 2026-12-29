@@ -12,52 +12,52 @@ interface HeldChoice {
  *  cannot silently confirm a branch deletion or a rebase abort. */
 export class FakeDialog implements TauriFake {
 	readonly plugin = "dialog";
-	private readonly messages: string[] = [];
-	private readonly asked: string[] = [];
-	private readonly confirmLabels: string[] = [];
-	private confirming = false;
-	private chosen: string | null = null;
-	private heldChoice: (() => Promise<string>) | null = null;
-	private refusal: string | null = null;
-	private whileOpen: ((question: string) => void) | null = null;
+	readonly #messages: string[] = [];
+	readonly #asked: string[] = [];
+	readonly #confirmLabels: string[] = [];
+	#confirming = false;
+	#chosen: string | null = null;
+	#heldChoice: (() => Promise<string>) | null = null;
+	#refusal: string | null = null;
+	#whileOpen: ((question: string) => void) | null = null;
 
 	get shown(): readonly string[] {
-		return this.messages;
+		return this.#messages;
 	}
 
 	get questions(): readonly string[] {
-		return this.asked;
+		return this.#asked;
 	}
 
 	get confirmButtons(): readonly string[] {
-		return this.confirmLabels;
+		return this.#confirmLabels;
 	}
 
 	refuses(reason: string): void {
-		this.refusal = reason;
+		this.#refusal = reason;
 	}
 
 	confirms(): void {
-		this.confirming = true;
+		this.#confirming = true;
 	}
 
 	dismisses(): void {
-		this.confirming = false;
+		this.#confirming = false;
 	}
 
 	whileAsking(effect: (question: string) => void): void {
-		this.whileOpen = effect;
+		this.#whileOpen = effect;
 	}
 
 	chooses(path: string): void {
-		this.chosen = path;
+		this.#chosen = path;
 	}
 
 	holdNextChoice(): HeldChoice {
 		const entered = Promise.withResolvers<void>();
 		const choice = Promise.withResolvers<string>();
-		this.heldChoice = () => {
-			this.heldChoice = null;
+		this.#heldChoice = () => {
+			this.#heldChoice = null;
 			entered.resolve();
 
 			return choice.promise;
@@ -67,35 +67,35 @@ export class FakeDialog implements TauriFake {
 	}
 
 	reset(): void {
-		this.messages.length = 0;
-		this.asked.length = 0;
-		this.confirmLabels.length = 0;
-		this.refusal = null;
-		this.confirming = false;
-		this.chosen = null;
-		this.heldChoice = null;
-		this.whileOpen = null;
+		this.#messages.length = 0;
+		this.#asked.length = 0;
+		this.#confirmLabels.length = 0;
+		this.#refusal = null;
+		this.#confirming = false;
+		this.#chosen = null;
+		this.#heldChoice = null;
+		this.#whileOpen = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
-		if (this.refusal !== null) throw this.refusal;
+		if (this.#refusal !== null) throw this.#refusal;
 
 		switch (command) {
 			case "message": {
 				const text = String(args.message);
-				this.messages.push(text);
+				this.#messages.push(text);
 				if (offersAChoice(args.buttons)) {
-					this.asked.push(text);
-					this.confirmLabels.push(okLabelOf(args.buttons));
-					const effect = this.whileOpen;
-					this.whileOpen = null;
+					this.#asked.push(text);
+					this.#confirmLabels.push(okLabelOf(args.buttons));
+					const effect = this.#whileOpen;
+					this.#whileOpen = null;
 					effect?.(text);
 				}
 
-				return this.confirming ? okLabelOf(args.buttons) : DISMISSED;
+				return this.#confirming ? okLabelOf(args.buttons) : DISMISSED;
 			}
 			case "open":
-				return this.heldChoice === null ? this.chosen : this.heldChoice();
+				return this.#heldChoice === null ? this.#chosen : this.#heldChoice();
 			default:
 				throw new UnknownFakeCommand(this.plugin, command);
 		}

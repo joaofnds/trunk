@@ -35,10 +35,10 @@ export function stagingPanel(
 }
 
 class StagingPanelDriver {
-	private readonly modes: Locator;
-	private readonly submit: Locator;
-	private readonly staged: Locator;
-	private readonly filter: Locator;
+	readonly #modes: Locator;
+	readonly #submit: Locator;
+	readonly #staged: Locator;
+	readonly #filter: Locator;
 
 	constructor(
 		private readonly app: AppPage,
@@ -46,10 +46,10 @@ class StagingPanelDriver {
 	) {
 		const { page } = app;
 
-		this.modes = page.getByRole("tablist", { name: "Commit mode" });
-		this.submit = page.getByTestId("commit-form-submit");
-		this.staged = page.getByTestId("staging-staged-section");
-		this.filter = page.getByRole("textbox", { name: "Filter files" });
+		this.#modes = page.getByRole("tablist", { name: "Commit mode" });
+		this.#submit = page.getByTestId("commit-form-submit");
+		this.#staged = page.getByTestId("staging-staged-section");
+		this.#filter = page.getByRole("textbox", { name: "Filter files" });
 	}
 
 	async captureFooter(footer: string): Promise<Buffer> {
@@ -76,16 +76,16 @@ class StagingPanelDriver {
 
 	async chooseMode(name: string): Promise<void> {
 		const { signal } = this;
-		const mode = this.modes.getByRole("tab", { name });
+		const mode = this.#modes.getByRole("tab", { name });
 		await mode.click({ signal });
 		await mode
-			.and(this.modes.getByRole("tab", { selected: true }))
+			.and(this.#modes.getByRole("tab", { selected: true }))
 			.waitFor({ signal });
 	}
 
 	async commitWithoutSubject(): Promise<void> {
 		const { signal } = this;
-		await this.submit.click({ signal });
+		await this.#submit.click({ signal });
 		await this.app.page
 			.getByText("Summary is required", { exact: true })
 			.waitFor({ signal });
@@ -94,18 +94,18 @@ class StagingPanelDriver {
 	commitTargets() {
 		const { signal } = this;
 		const modes = ["Commit", "Amend", "Stash"].map((name) =>
-			this.modes.getByRole("tab", { name }),
+			this.#modes.getByRole("tab", { name }),
 		);
 
 		return Promise.all(
-			[...modes, this.submit].map((target) => target.boundingBox({ signal })),
+			[...modes, this.#submit].map((target) => target.boundingBox({ signal })),
 		);
 	}
 
 	async modesSitAboveSubject(): Promise<boolean> {
 		const { signal } = this;
 		const subject = this.app.page.getByTestId("commit-form-subject");
-		const modes = await this.modes.boundingBox({ signal });
+		const modes = await this.#modes.boundingBox({ signal });
 		const field = await subject.boundingBox({ signal });
 
 		return (
@@ -120,7 +120,7 @@ class StagingPanelDriver {
 	}
 
 	filterBy(pattern: string): Promise<void> {
-		return this.filter.fill(pattern, { signal: this.signal });
+		return this.#filter.fill(pattern, { signal: this.signal });
 	}
 
 	press(action: string): Promise<void> {
@@ -130,11 +130,11 @@ class StagingPanelDriver {
 	}
 
 	stagedFile(file: string): Locator {
-		return byTooltip(this.staged, file);
+		return byTooltip(this.#staged, file);
 	}
 
 	async pressPast(action: string): Promise<void> {
-		const { x, y } = await this.stagedAction(action).evaluate(
+		const { x, y } = await this.#stagedAction(action).evaluate(
 			(button) => {
 				const { right, top, height } = button.getBoundingClientRect();
 				return { x: right + 1, y: top + height / 2 };
@@ -148,7 +148,7 @@ class StagingPanelDriver {
 
 	async stagedHeader(action: string) {
 		const options = { signal: this.signal };
-		const title = this.staged
+		const title = this.#staged
 			.getByRole("button", { name: /^Staged/ })
 			.getByText("Staged");
 
@@ -158,7 +158,7 @@ class StagingPanelDriver {
 				undefined,
 				options,
 			),
-			actionShows: await this.stagedAction(action).evaluate(
+			actionShows: await this.#stagedAction(action).evaluate(
 				isUncovered,
 				undefined,
 				options,
@@ -166,8 +166,8 @@ class StagingPanelDriver {
 		};
 	}
 
-	private stagedAction(name: string): Locator {
-		return this.staged.getByRole("button", { name });
+	#stagedAction(name: string): Locator {
+		return this.#staged.getByRole("button", { name });
 	}
 }
 

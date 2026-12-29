@@ -102,7 +102,7 @@ class InlineReviewDriver {
 		private readonly signal: AbortSignal,
 	) {}
 
-	private rangeCard(scope?: string): Locator {
+	#rangeCard(scope?: string): Locator {
 		return this.viewport.getByRole("article", {
 			name: scope ?? /^Comment on (?:(?:before|after) )?lines /,
 			exact: scope !== undefined,
@@ -137,25 +137,25 @@ class InlineReviewDriver {
 	}
 
 	async hoverRange(scope: string): Promise<void> {
-		await this.hover(this.rangeCard(scope));
+		await this.#hover(this.#rangeCard(scope));
 	}
 
 	async hoverRangeButton(scope: string): Promise<void> {
-		const card = this.rangeCard(scope);
+		const card = this.#rangeCard(scope);
 
-		await this.hover(card.getByRole("button", { name: "Collapse thread" }));
+		await this.#hover(card.getByRole("button", { name: "Collapse thread" }));
 	}
 
-	private async hover(target: Locator): Promise<void> {
+	async #hover(target: Locator): Promise<void> {
 		await target.hover({ signal: this.signal });
 		await painted(this.page);
 	}
 
 	async tabBetweenRanges(from: string, to: string): Promise<boolean> {
 		const options = { signal: this.signal };
-		const hovered = this.rangeCard(from);
+		const hovered = this.#rangeCard(from);
 		await hovered.focus(options);
-		const card = this.rangeCard(to);
+		const card = this.#rangeCard(to);
 		for (let step = 0; step < MAX_STOPS_BETWEEN_CARDS; step++) {
 			await this.page.keyboard.press("Tab");
 			const focused = await card.evaluate(
@@ -180,7 +180,7 @@ class InlineReviewDriver {
 
 	async cancelRangeEdit(scope: string): Promise<void> {
 		const options = { signal: this.signal };
-		const card = this.rangeCard(scope);
+		const card = this.#rangeCard(scope);
 		await card.getByRole("button", { name: "Edit comment" }).click(options);
 
 		const editor = card.getByRole("textbox", { name: "Edit comment" });
@@ -200,7 +200,7 @@ class InlineReviewDriver {
 	}
 
 	rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
-		return this.rangeCard(scope).evaluate(
+		return this.#rangeCard(scope).evaluate(
 			(card, lines) => window.__trunkReviewCards.edgeMeets(card, lines),
 			lines,
 			{ signal: this.signal },
@@ -208,7 +208,7 @@ class InlineReviewDriver {
 	}
 
 	async foldRange(scope?: string): Promise<void> {
-		await this.rangeCard(scope)
+		await this.#rangeCard(scope)
 			.getByRole("button", { name: "Collapse thread" })
 			.click({ signal: this.signal });
 		await painted(this.page);
@@ -217,7 +217,7 @@ class InlineReviewDriver {
 	async rangePresentation(
 		scope: string,
 	): Promise<{ staticScope: boolean; returnControl: boolean }> {
-		const label = this.rangeCard(scope).getByText(scope, { exact: true });
+		const label = this.#rangeCard(scope).getByText(scope, { exact: true });
 		const visible = await label.isVisible();
 		const staticScope = visible
 			? await label.evaluate(
@@ -257,14 +257,14 @@ class InlineReviewDriver {
 			);
 	}
 
-	private get showEarlier(): Locator {
+	get #showEarlier(): Locator {
 		return this.viewport.getByRole("button", {
 			name: /^Show \d+ (?:more|earlier) replies$/,
 		});
 	}
 
 	async expandEarlierReplies(firstReplyLine: string): Promise<void> {
-		await this.showEarlier.click({ signal: this.signal });
+		await this.#showEarlier.click({ signal: this.signal });
 		await this.viewport
 			.getByText(firstReplyLine, { exact: true })
 			.waitFor({ signal: this.signal });
@@ -273,11 +273,11 @@ class InlineReviewDriver {
 
 	async collapseEarlierRepliesFromKeyboard(): Promise<void> {
 		await this.page.keyboard.press("Enter");
-		await this.showEarlier.waitFor({ signal: this.signal });
+		await this.#showEarlier.waitFor({ signal: this.signal });
 	}
 
 	earlierRepliesToggleHasFocus(): Promise<boolean> {
-		return this.showEarlier.evaluate(
+		return this.#showEarlier.evaluate(
 			(button) => button === document.activeElement,
 		);
 	}
@@ -436,7 +436,7 @@ class InlineReviewDriver {
 		await this.viewport
 			.getByRole("button", { name: "Back to recent replies", exact: true })
 			.click({ signal: this.signal });
-		await this.showEarlier.waitFor({ signal: this.signal });
+		await this.#showEarlier.waitFor({ signal: this.signal });
 		await painted(this.page);
 	}
 

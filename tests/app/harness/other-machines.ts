@@ -16,18 +16,18 @@ interface OtherMachinesParts {
 }
 
 export class OtherMachines {
-	private readonly home: string;
-	private readonly cliRuns: CliRuns;
-	private readonly tailnet: Tailnet | null;
+	readonly #home: string;
+	readonly #cliRuns: CliRuns;
+	readonly #tailnet: Tailnet | null;
 
 	constructor({ home, cliRuns, tailnet }: OtherMachinesParts) {
-		this.home = home;
-		this.cliRuns = cliRuns;
-		this.tailnet = tailnet;
+		this.#home = home;
+		this.#cliRuns = cliRuns;
+		this.#tailnet = tailnet;
 	}
 
 	listRecent(paths: readonly string[]): void {
-		const store = String(otherMachineEnvironment(this.home).TRUNK_DATA_DIR);
+		const store = String(otherMachineEnvironment(this.#home).TRUNK_DATA_DIR);
 		mkdirSync(store, { recursive: true });
 		writeFileSync(
 			join(store, "trunk-prefs.json"),
@@ -41,23 +41,23 @@ export class OtherMachines {
 	}
 
 	addWorktree(path: string, below: string): void {
-		const there = join(String(otherMachineEnvironment(this.home).HOME), below);
+		const there = join(String(otherMachineEnvironment(this.#home).HOME), below);
 		execFileSync(
 			"git",
 			["-C", path, "worktree", "add", "-q", "-b", basename(there), there],
-			{ env: hostEnvironment(this.home) },
+			{ env: hostEnvironment(this.#home) },
 		);
 	}
 
 	cli(args: readonly string[], directory: string): Promise<string> {
-		return this.cliRuns.start(args, {
-			env: otherMachineEnvironment(this.home),
+		return this.#cliRuns.start(args, {
+			env: otherMachineEnvironment(this.#home),
 			cwd: directory,
 		});
 	}
 
 	servers(): number[] {
-		return this.tailnet?.servers() ?? [];
+		return this.#tailnet?.servers() ?? [];
 	}
 
 	/** Ends each of those sessions still running, the way a crash does, and
@@ -65,57 +65,57 @@ export class OtherMachines {
 	 *  since it connects again as soon as a connection ends with a repository
 	 *  open. */
 	async endServers(): Promise<void> {
-		await this.tailnet?.endServers();
+		await this.#tailnet?.endServers();
 	}
 
 	async stopAnswering(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "not-answering");
+		this.#requireTailnet().sign(machine, "not-answering");
 
 		await this.endServers();
 	}
 
 	async hang(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "hanging");
+		this.#requireTailnet().sign(machine, "hanging");
 
 		await this.endServers();
 	}
 
 	async holdUntilAnswering(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "late");
+		this.#requireTailnet().sign(machine, "late");
 
 		await this.endServers();
 	}
 
 	holding(): number {
-		return this.tailnet?.holding() ?? 0;
+		return this.#tailnet?.holding() ?? 0;
 	}
 
 	async neverConnect(machine: string): Promise<void> {
-		this.requireTailnet().sign(machine, "connecting");
+		this.#requireTailnet().sign(machine, "connecting");
 
 		await this.endServers();
 	}
 
 	neverAnswered(): number[] {
-		return this.tailnet?.neverAnswered() ?? [];
+		return this.#tailnet?.neverAnswered() ?? [];
 	}
 
 	stillWaiting(): number[] {
-		return this.tailnet?.stillWaiting() ?? [];
+		return this.#tailnet?.stillWaiting() ?? [];
 	}
 
 	quiet(machine: string): void {
-		this.requireTailnet().sign(machine, "quiet");
+		this.#requireTailnet().sign(machine, "quiet");
 	}
 
 	answerAgain(machine: string): void {
-		this.requireTailnet().answerAgain(machine);
+		this.#requireTailnet().answerAgain(machine);
 	}
 
 	async leftRunning(): Promise<string[]> {
 		await Promise.allSettled([this.haveLeftNothing()]);
 
-		return this.tailnet?.leftRunning() ?? [];
+		return this.#tailnet?.leftRunning() ?? [];
 	}
 
 	/** Returns once nothing the host began on other machines runs and no
@@ -124,21 +124,21 @@ export class OtherMachines {
 	async haveLeftNothing(): Promise<void> {
 		await waitFor(
 			"the sessions and connections on other machines to end",
-			() => !this.tailnet?.leftRunning().length,
+			() => !this.#tailnet?.leftRunning().length,
 		);
 	}
 
 	async close(): Promise<void> {
-		await this.tailnet?.close();
+		await this.#tailnet?.close();
 	}
 
 	kill(): void {
-		this.tailnet?.kill();
+		this.#tailnet?.kill();
 	}
 
-	private requireTailnet(): Tailnet {
-		if (!this.tailnet) throw new Error("the host reaches no other machine");
+	#requireTailnet(): Tailnet {
+		if (!this.#tailnet) throw new Error("the host reaches no other machine");
 
-		return this.tailnet;
+		return this.#tailnet;
 	}
 }

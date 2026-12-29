@@ -44,22 +44,22 @@ export class ReviewingReader {
 
 	async followCommit(): Promise<void> {
 		await press("Jump to commit first");
-		await this.focusLeavesPanel();
+		await this.#focusLeavesPanel();
 	}
 
 	async openCode(): Promise<void> {
 		await this.reviews.openThread();
-		await this.focusLeavesPanel();
+		await this.#focusLeavesPanel();
 	}
 
 	async pressMouse(way: Way): Promise<void> {
 		await fireEvent.mouseUp(window, { button: MOUSE[way] });
-		await this.arrive();
+		await this.#arrive();
 	}
 
 	async pressKey(way: Way): Promise<void> {
 		await fireEvent.keyDown(window, { key: KEY[way], metaKey: true });
-		await this.arrive();
+		await this.#arrive();
 	}
 
 	get onReview(): boolean {
@@ -72,7 +72,7 @@ export class ReviewingReader {
 
 	/** A browser takes the focus off the hidden panel by the next frame. jsdom
 	 *  does it on a timer of its own. */
-	private async focusLeavesPanel(): Promise<void> {
+	async #focusLeavesPanel(): Promise<void> {
 		await waitFor(() => {
 			if (document.activeElement !== document.body) {
 				throw new Error("the hidden review panel still has the focus");
@@ -80,7 +80,7 @@ export class ReviewingReader {
 		});
 	}
 
-	private async arrive(): Promise<void> {
+	async #arrive(): Promise<void> {
 		await tick();
 		await repliesShown();
 		await this.reviews.settle();

@@ -82,13 +82,13 @@ class SharedOpen {
 
 /** Restore the foreground first; prepare other backends without mounting their views. */
 export class RepositoryTabs {
-	private readonly sessions = new SvelteMap<string, RepositorySession>();
-	private readonly requestedOpens = new Map<string, SharedOpen>();
-	private activeId = "";
-	private backgroundRunning = false;
-	private opening: RepositorySession | undefined;
-	private timer: number | undefined;
-	private disposed = false;
+	readonly #sessions = new SvelteMap<string, RepositorySession>();
+	readonly #requestedOpens = new Map<string, SharedOpen>();
+	#activeId = "";
+	#backgroundRunning = false;
+	#opening: RepositorySession | undefined;
+	#timer: number | undefined;
+	#disposed = false;
 
 	constructor(
 		private readonly scheduler: Scheduler,
@@ -98,7 +98,7 @@ export class RepositoryTabs {
 	restore(tabs: readonly RepositoryTab[]): void {
 		for (const tab of tabs) {
 			if (tab.repoPath) {
-				this.sessions.set(
+				this.#sessions.set(
 					tab.id,
 					new RepositorySession({ id: tab.id, repoPath: tab.repoPath }),
 				);
@@ -108,7 +108,7 @@ export class RepositoryTabs {
 
 	/** The welcome screen and picker have already opened this repository. */
 	opened(tab: OpenRepositoryTab): void {
-		const current = this.sessions.get(tab.id);
+		const current = this.#sessions.get(tab.id);
 		if (current?.path === tab.repoPath) {
 			current.reach("open");
 			return;
@@ -116,7 +116,7 @@ export class RepositoryTabs {
 
 		const session = new RepositorySession(tab);
 		session.reach("open");
-		this.sessions.set(tab.id, session);
+		this.#sessions.set(tab.id, session);
 	}
 
 	/** Share a backend until all choices for it have had a chance to attach a tab. */
@@ -125,10 +125,10 @@ export class RepositoryTabs {
 		attach: (openedPath: string) => void,
 	): Promise<void> {
 		const key = repositoryPathKey(path);
-		let opening = this.requestedOpens.get(key);
+		let opening = this.#requestedOpens.get(key);
 		if (!opening) {
 			opening = new SharedOpen(path, this.lifecycle.open(path));
-			this.requestedOpens.set(key, opening);
+			this.#requestedOpens.set(key, opening);
 		}
 
 		opening.join();
@@ -138,35 +138,37 @@ export class RepositoryTabs {
 		} finally {
 			opening.leave();
 			if (!opening.wanted) {
-				this.requestedOpens.delete(key);
+				this.#requestedOpens.delete(key);
 				void this.closeUnused(opening.path);
 			}
 		}
 	}
 
 	async closeUnused(path: string): Promise<void> {
-		if (this.requestedOpens.get(repositoryPathKey(path))?.path === path) return;
+		if (this.#requestedOpens.get(repositoryPathKey(path))?.path === path) {
+			return;
+		}
 
 		await this.lifecycle.close(path);
 	}
 
 	update(tabs: readonly ShownTab[], activeId: string): void {
-		for (const [id, session] of this.sessions) {
+		for (const [id, session] of this.#sessions) {
 			const shown = tabs.find(
 				(tab) => tab.id === id && tab.repoPath === session.path,
 			);
 			if (shown) session.reachable = shown.machineConnected;
-			else this.sessions.delete(id);
+			else this.#sessions.delete(id);
 		}
 
-		this.activeId = activeId;
-		const active = this.sessions.get(activeId);
+		this.#activeId = activeId;
+		const active = this.#sessions.get(activeId);
 		if (active) {
 			if (active.reached("open")) active.reach("visited");
-			void this.prepare(active);
+			void this.#prepare(active);
 		}
 
-		this.armBackground();
+		this.#armBackground();
 	}
 
 	isReady(tab: RepositoryTab): boolean {
@@ -178,57 +180,57 @@ export class RepositoryTabs {
 	}
 
 	waitsForItsMachine(tab: RepositoryTab): boolean {
-		const session = this.sessions.get(tab.id);
+		const session = this.#sessions.get(tab.id);
 		return session?.path === tab.repoPath && session.waitsForItsMachine;
 	}
 
 	viewReady(tab: RepositoryTab): void {
 		if (!this.wasVisited(tab)) return;
 
-		this.sessions.get(tab.id)?.reach("drawn");
-		this.armBackground();
+		this.#sessions.get(tab.id)?.reach("drawn");
+		this.#armBackground();
 	}
 
 	/** Nothing is drawn of a repository whose machine is away, so it keeps none
 	 *  behind it waiting. */
 	#drawsFirst(): boolean {
-		const active = this.sessions.get(this.activeId);
+		const active = this.#sessions.get(this.#activeId);
 
 		return active?.reachable === true && !active.reached("drawn");
 	}
 
 	#hasReached(tab: RepositoryTab, step: Step): boolean {
-		const session = this.sessions.get(tab.id);
+		const session = this.#sessions.get(tab.id);
 		return session?.path === tab.repoPath && session.reached(step);
 	}
 
 	dispose(): void {
-		this.disposed = true;
-		if (this.timer !== undefined) this.scheduler.clearTimeout(this.timer);
+		this.#disposed = true;
+		if (this.#timer !== undefined) this.scheduler.clearTimeout(this.#timer);
 	}
 
-	private async prepare(session: RepositorySession): Promise<void> {
+	async #prepare(session: RepositorySession): Promise<void> {
 		if (
 			session.reached("opening") ||
-			this.disposed ||
-			this.opening ||
+			this.#disposed ||
+			this.#opening ||
 			session.waitsForItsMachine
 		) {
 			return;
 		}
 
-		this.opening = session;
+		this.#opening = session;
 		session.reach("opening");
 		try {
-			await this.openSession(session);
+			await this.#openSession(session);
 			if (
 				!session.reached("open") ||
-				this.sessions.get(session.id) !== session
+				this.#sessions.get(session.id) !== session
 			) {
 				return;
 			}
 
-			this.releaseOpen(session);
+			this.#releaseOpen(session);
 			if (!session.reached("visited")) {
 				await this.lifecycle.loadUnvisitedBadge({
 					id: session.id,
@@ -236,18 +238,18 @@ export class RepositoryTabs {
 				});
 			}
 		} finally {
-			this.releaseOpen(session);
+			this.#releaseOpen(session);
 		}
 	}
 
-	private async openSession(session: RepositorySession): Promise<void> {
+	async #openSession(session: RepositorySession): Promise<void> {
 		const isCurrent = () =>
-			!this.disposed && this.sessions.get(session.id) === session;
+			!this.#disposed && this.#sessions.get(session.id) === session;
 		try {
 			await this.openForTab(session.path, () => {
 				if (!isCurrent()) return;
 
-				session.reach(session.id === this.activeId ? "visited" : "open");
+				session.reach(session.id === this.#activeId ? "visited" : "open");
 			});
 		} catch (error) {
 			if (!isCurrent()) return;
@@ -258,29 +260,29 @@ export class RepositoryTabs {
 				return;
 			}
 
-			this.sessions.delete(session.id);
+			this.#sessions.delete(session.id);
 			this.lifecycle.failed({ id: session.id, repoPath: session.path }, error);
 		}
 	}
 
-	private releaseOpen(session: RepositorySession): void {
-		if (this.opening !== session) return;
+	#releaseOpen(session: RepositorySession): void {
+		if (this.#opening !== session) return;
 
-		this.opening = undefined;
-		const active = this.sessions.get(this.activeId);
+		this.#opening = undefined;
+		const active = this.#sessions.get(this.#activeId);
 		if (active?.reachable && !active.reached("open")) {
-			void this.prepare(active);
+			void this.#prepare(active);
 		} else {
-			this.armBackground();
+			this.#armBackground();
 		}
 	}
 
-	private armBackground(): void {
+	#armBackground(): void {
 		if (
-			this.disposed ||
-			this.opening ||
-			this.backgroundRunning ||
-			this.timer !== undefined
+			this.#disposed ||
+			this.#opening ||
+			this.#backgroundRunning ||
+			this.#timer !== undefined
 		) {
 			return;
 		}
@@ -288,30 +290,30 @@ export class RepositoryTabs {
 		if (this.#drawsFirst() || !this.#nextWaiting()) return;
 
 		// Yield after the foreground render and between repositories.
-		this.timer = this.scheduler.setTimeout(() => {
-			this.timer = undefined;
-			void this.prepareNext();
+		this.#timer = this.scheduler.setTimeout(() => {
+			this.#timer = undefined;
+			void this.#prepareNext();
 		}, 0);
 	}
 
 	#nextWaiting(): RepositorySession | undefined {
-		return Array.from(this.sessions.values()).find(
+		return Array.from(this.#sessions.values()).find(
 			(session) => session.reachable && !session.reached("opening"),
 		);
 	}
 
-	private async prepareNext(): Promise<void> {
-		if (this.disposed || this.#drawsFirst()) return;
+	async #prepareNext(): Promise<void> {
+		if (this.#disposed || this.#drawsFirst()) return;
 
 		const next = this.#nextWaiting();
 		if (!next) return;
 
-		this.backgroundRunning = true;
+		this.#backgroundRunning = true;
 		try {
-			await this.prepare(next);
+			await this.#prepare(next);
 		} finally {
-			this.backgroundRunning = false;
-			this.armBackground();
+			this.#backgroundRunning = false;
+			this.#armBackground();
 		}
 	}
 }

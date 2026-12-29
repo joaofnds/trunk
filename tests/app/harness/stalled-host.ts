@@ -21,13 +21,13 @@ interface WatchedHost {
 }
 
 export class StalledHostSampler {
-	private sampled = false;
+	#sampled = false;
 
 	constructor(private readonly host: WatchedHost) {}
 
 	watch(waitingOn: string): NodeJS.Timeout {
 		const timer = setTimeout(
-			() => this.sample(waitingOn),
+			() => this.#sample(waitingOn),
 			SAMPLE_STALLED_HOST_AFTER_MS,
 		);
 		timer.unref();
@@ -44,10 +44,10 @@ export class StalledHostSampler {
 		);
 	}
 
-	private sample(waitingOn: string): void {
-		if (this.sampled || this.host.ended) return;
+	#sample(waitingOn: string): void {
+		if (this.#sampled || this.host.ended) return;
 
-		this.sampled = true;
+		this.#sampled = true;
 
 		const { pid } = this.host;
 		removeStaleStallReports(tmpdir(), Date.now());

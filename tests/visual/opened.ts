@@ -1,15 +1,15 @@
 /** Every closer runs even when an earlier one fails, since whatever it skipped
  *  would outlive the run. */
 export class Opened {
-	private readonly closers: (() => unknown)[] = [];
+	readonly #closers: (() => unknown)[] = [];
 
 	add(close: () => unknown): void {
-		this.closers.push(close);
+		this.#closers.push(close);
 	}
 
 	async close(): Promise<void> {
 		const failures: unknown[] = [];
-		for (const close of this.closers.splice(0).reverse()) {
+		for (const close of this.#closers.splice(0).reverse()) {
 			try {
 				await close();
 			} catch (error) {

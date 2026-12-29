@@ -7,11 +7,11 @@ interface Start {
 
 export class HeldFetches {
 	readonly started: string[] = [];
-	private readonly completions: Array<() => void> = [];
+	readonly #completions: Array<() => void> = [];
 
 	fetch = (path: string): Promise<void> => {
 		this.started.push(path);
-		return new Promise<void>((resolve) => this.completions.push(resolve));
+		return new Promise<void>((resolve) => this.#completions.push(resolve));
 	};
 
 	/** Lets the next `count` fetches start when they are due, each finishing before the
@@ -29,7 +29,7 @@ export class HeldFetches {
 	}
 
 	async finish(clock: ObservedScheduler): Promise<void> {
-		const complete = this.completions.shift();
+		const complete = this.#completions.shift();
 		if (!complete) throw new Error("no fetch is awaiting completion");
 
 		const armed = clock.whenArmed();

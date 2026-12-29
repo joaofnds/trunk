@@ -72,13 +72,13 @@ export class Instance {
 	) {}
 
 	request(body: DriveRequest): Promise<unknown> {
-		return this.ask(body);
+		return this.#ask(body);
 	}
 
 	/** Asks what only a caller that knows the answer's type may ask, since
 	 *  nothing here checks it. */
-	private async ask<Value>(body: DriveRequest): Promise<Value> {
-		const answer = await this.exchange(body);
+	async #ask<Value>(body: DriveRequest): Promise<Value> {
+		const answer = await this.#exchange(body);
 		if (answer.trim() === "") {
 			throw new DriveError(
 				`the instance closed the connection without answering ${body.op}`,
@@ -113,7 +113,7 @@ export class Instance {
 	): Promise<Answer<Name>> {
 		const call = args.map((arg) => JSON.stringify(arg)).join(", ");
 		try {
-			return await this.ask<Answer<Name>>({
+			return await this.#ask<Answer<Name>>({
 				op: "eval",
 				js: `window.__trunkDrive.${name}(${call})`,
 			});
@@ -130,21 +130,21 @@ export class Instance {
 		target: Target,
 		{ held, times, button }: Click = {},
 	): Promise<void> {
-		const at = await this.point("pointToPress", target);
-		await this.mouse(clicking(at, { held, times, button }));
+		const at = await this.#point("pointToPress", target);
+		await this.#mouse(clicking(at, { held, times, button }));
 	}
 
 	async hover(target: Target): Promise<void> {
-		const at = await this.point("pointOver", target);
-		await this.mouse([{ act: "move", ...at }]);
+		const at = await this.#point("pointOver", target);
+		await this.#mouse([{ act: "move", ...at }]);
 	}
 
 	async drag(
 		target: Target,
 		{ dx, dy, held }: { dx: number; dy: number; held?: Held | undefined },
 	): Promise<void> {
-		const from = await this.point("pointToDrag", target);
-		await this.mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
+		const from = await this.#point("pointToDrag", target);
+		await this.#mouse(dragging(from, { x: from.x + dx, y: from.y + dy }, held));
 	}
 
 	async dragThrough(
@@ -152,30 +152,30 @@ export class Instance {
 		onpoint: (point: Point) => Promise<void>,
 	): Promise<void> {
 		const button = "left";
-		await this.mouse([
+		await this.#mouse([
 			{ act: "move", ...from },
 			{ act: "down", button, clicks: 1, ...from },
 		]);
 		for (const point of points) {
-			await this.mouse([{ act: "drag", button, ...point }]);
+			await this.#mouse([{ act: "drag", button, ...point }]);
 			await onpoint(point);
 		}
 
-		await this.mouse([
+		await this.#mouse([
 			{ act: "up", button, clicks: 1, ...(points.at(-1) ?? from) },
 		]);
 	}
 
 	async select(span: TextSpan, scope: Scope = {}): Promise<void> {
 		const ends = await this.hook("selection", span, scope);
-		await this.mouse(dragging(ends.from, ends.to));
+		await this.#mouse(dragging(ends.from, ends.to));
 	}
 
 	async scroll(
 		target: Target,
 		{ dx, dy }: { dx: number; dy: number },
 	): Promise<void> {
-		const at = await this.point("pointOver", target);
+		const at = await this.#point("pointOver", target);
 		await this.request({ op: "wheel", ...at, dx, dy });
 	}
 
@@ -188,7 +188,7 @@ export class Instance {
 		await this.request({ op: "key", combo });
 	}
 
-	private point(
+	#point(
 		where: "pointOver" | "pointToPress" | "pointToDrag",
 		target: Target,
 	): Promise<Point> {
@@ -196,24 +196,24 @@ export class Instance {
 	}
 
 	alert(): Promise<Alert> {
-		return this.ask({ op: "alert" });
+		return this.#ask({ op: "alert" });
 	}
 
 	drawing(): Promise<Drawing> {
-		return this.ask({ op: "drawing" });
+		return this.#ask({ op: "drawing" });
 	}
 
 	hearsUserPointer(): Promise<boolean> {
-		return this.ask({ op: "hears-user-pointer" });
+		return this.#ask({ op: "hears-user-pointer" });
 	}
 
 	/** Whether the page's WebKit has the feature on, or null where it lists none
 	 *  of that name. */
 	feature(name: string): Promise<boolean | null> {
-		return this.ask({ op: "feature", name });
+		return this.#ask({ op: "feature", name });
 	}
 
-	private mouse(steps: readonly MouseStep[]): Promise<unknown> {
+	#mouse(steps: readonly MouseStep[]): Promise<unknown> {
 		return this.request({ op: "mouse", steps });
 	}
 
@@ -224,13 +224,13 @@ export class Instance {
 	}
 
 	commitRows(): Promise<string[]> {
-		return this.ask({
+		return this.#ask({
 			op: "eval",
 			js: `window.__trunkDrive.until(${JSON.stringify(COMMIT_ROWS)})`,
 		});
 	}
 
-	private exchange(body: DriveRequest): Promise<string> {
+	#exchange(body: DriveRequest): Promise<string> {
 		return new Promise((resolve, reject) => {
 			const socket = createConnection(join(this.dir, SOCKET));
 			// Decoding as one stream keeps a character split across chunks whole.

@@ -2,20 +2,20 @@ import { type TauriFake, UnknownFakeCommand } from "./index.js";
 
 export class FakeClipboard implements TauriFake {
 	readonly plugin = "clipboard-manager";
-	private copied: string | null = null;
-	private refusal: string | null = null;
+	#copied: string | null = null;
+	#refusal: string | null = null;
 
 	get text(): string | null {
-		return this.copied;
+		return this.#copied;
 	}
 
 	refuseWrites(reason: string): void {
-		this.refusal = reason;
+		this.#refusal = reason;
 	}
 
 	reset(): void {
-		this.copied = null;
-		this.refusal = null;
+		this.#copied = null;
+		this.#refusal = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
@@ -23,9 +23,9 @@ export class FakeClipboard implements TauriFake {
 			throw new UnknownFakeCommand(this.plugin, command);
 		}
 
-		if (this.refusal !== null) throw this.refusal;
+		if (this.#refusal !== null) throw this.#refusal;
 
-		this.copied = String(args.text);
+		this.#copied = String(args.text);
 
 		return null;
 	}

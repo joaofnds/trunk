@@ -199,7 +199,7 @@ export class TabStripDriver {
 
 	/** The pointer is never moved over the strip. */
 	async clickClose(tab: string, clicks = 1): Promise<void> {
-		await this.closeButton(tab).dispatchEvent("click", {
+		await this.#closeButton(tab).dispatchEvent("click", {
 			bubbles: true,
 			detail: clicks,
 		});
@@ -212,7 +212,7 @@ export class TabStripDriver {
 	}
 
 	closeButtonLeft(tab: string): Promise<number> {
-		return leftOf(this.closeButton(tab));
+		return leftOf(this.#closeButton(tab));
 	}
 
 	visibleCloses(): Promise<number> {
@@ -226,7 +226,7 @@ export class TabStripDriver {
 			);
 	}
 
-	private closeButton(tab: string): Locator {
+	#closeButton(tab: string): Locator {
 		return this.slot(tab).locator("[data-tab-close] button");
 	}
 
@@ -268,21 +268,21 @@ export class TabStripDriver {
 	}
 
 	toggleAndHoldHalfway(group: string, movingTabs: number): Promise<void> {
-		return this.clickAndHoldTabs(this.chip(group), movingTabs);
+		return this.#clickAndHoldTabs(this.chip(group), movingTabs);
 	}
 
 	async openTabAndHoldHalfway(): Promise<string> {
-		return this.idOfTabAddedBy(() => this.clickAndHoldTabs(this.newTab, 1));
+		return this.#idOfTabAddedBy(() => this.#clickAndHoldTabs(this.newTab, 1));
 	}
 
 	async openTab(): Promise<string> {
-		return this.idOfTabAddedBy(async () => {
+		return this.#idOfTabAddedBy(async () => {
 			await this.newTab.click();
 			await this.nextFrame();
 		});
 	}
 
-	private async idOfTabAddedBy(add: () => Promise<void>): Promise<string> {
+	async #idOfTabAddedBy(add: () => Promise<void>): Promise<string> {
 		const before = await this.order();
 		await add();
 		const after = await this.order();
@@ -292,7 +292,7 @@ export class TabStripDriver {
 		return added;
 	}
 
-	private clickAndHoldTabs(button: Locator, movingTabs: number): Promise<void> {
+	#clickAndHoldTabs(button: Locator, movingTabs: number): Promise<void> {
 		return button.evaluate(
 			(button, movingTabs) =>
 				window.__trunkGroupToggle.clickAndHoldTabs(button, movingTabs),

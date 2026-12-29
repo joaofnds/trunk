@@ -13,11 +13,11 @@ export class FocusWalk {
 	readonly misdrawn: string[] = [];
 	cameBackRound = false;
 
-	private readonly reached = new Set<Element>();
-	private readonly resting: ReadonlyMap<Element, string>;
+	readonly #reached = new Set<Element>();
+	readonly #resting: ReadonlyMap<Element, string>;
 
 	private constructor(private readonly root: Element) {
-		this.resting = new Map(
+		this.#resting = new Map(
 			[root, ...root.querySelectorAll("*")].map((element) => [
 				element,
 				markOf(getComputedStyle(element)),
@@ -32,7 +32,7 @@ export class FocusWalk {
 
 		const walk = new FocusWalk(root);
 		document.addEventListener("focusin", () =>
-			walk.visit(document.activeElement),
+			walk.#visit(document.activeElement),
 		);
 
 		return walk;
@@ -47,35 +47,35 @@ export class FocusWalk {
 					!isBesideTheChosen(element) &&
 					element.closest("[inert]") === null &&
 					element.checkVisibility() &&
-					!this.reached.has(element),
+					!this.#reached.has(element),
 			)
 			.map((element) => `${nameOf(element)} is never reached`);
 	}
 
-	private visit(focused: Element | null): void {
+	#visit(focused: Element | null): void {
 		if (
 			focused === null ||
 			focused === document.body ||
-			this.reached.has(focused)
+			this.#reached.has(focused)
 		) {
 			this.cameBackRound = true;
 			return;
 		}
 
-		this.reached.add(focused);
-		const fault = this.faultAt(focused);
+		this.#reached.add(focused);
+		const fault = this.#faultAt(focused);
 		if (fault !== undefined) this.misdrawn.push(`${nameOf(focused)} ${fault}`);
 	}
 
-	private faultAt(focused: Element): string | undefined {
-		const drawn = this.changedAround(focused);
+	#faultAt(focused: Element): string | undefined {
+		const drawn = this.#changedAround(focused);
 		if (drawn.some(({ outlineStyle }) => outlineStyle === "auto")) {
 			return "draws the browser's ring";
 		}
 
-		const ringed = drawn.some((style) => this.isRing(style));
+		const ringed = drawn.some((style) => this.#isRing(style));
 		if (focused.matches(":read-write")) {
-			return this.faultInField(focused, ringed);
+			return this.#faultInField(focused, ringed);
 		}
 
 		if (ringed) return undefined;
@@ -85,16 +85,16 @@ export class FocusWalk {
 		return `draws no accent ring${others && `, only ${others}`}`;
 	}
 
-	private faultInField(field: Element, ringed: boolean): string | undefined {
+	#faultInField(field: Element, ringed: boolean): string | undefined {
 		if (ringed) {
 			return "rings a field the user types into, which shows the focus by its caret";
 		}
 
-		const framed = this.resting
+		const framed = this.#resting
 			.get(field)
-			?.includes(this.tone("--color-field-border"));
+			?.includes(this.#tone("--color-field-border"));
 		const stepped = getComputedStyle(field).boxShadow.includes(
-			this.tone("--color-border-control"),
+			this.#tone("--color-border-control"),
 		);
 
 		return framed && !stepped
@@ -102,28 +102,28 @@ export class FocusWalk {
 			: undefined;
 	}
 
-	private changedAround(focused: Element): CSSStyleDeclaration[] {
+	#changedAround(focused: Element): CSSStyleDeclaration[] {
 		const section = focused.closest("section") ?? this.root;
 		return [section, ...section.querySelectorAll("*")]
 			.map((element) => ({ element, style: getComputedStyle(element) }))
 			.filter(
-				({ element, style }) => this.resting.get(element) !== markOf(style),
+				({ element, style }) => this.#resting.get(element) !== markOf(style),
 			)
 			.map(({ style }) => style);
 	}
 
-	private isRing(style: CSSStyleDeclaration): boolean {
-		const accent = this.tone("--color-accent");
+	#isRing(style: CSSStyleDeclaration): boolean {
+		const accent = this.#tone("--color-accent");
 		return (
 			(style.outlineStyle === "solid" &&
 				style.outlineWidth === "2px" &&
 				style.outlineColor === accent) ||
 			style.boxShadow.includes(accent) ||
-			style.backgroundColor === this.tone("--color-selected-row-key")
+			style.backgroundColor === this.#tone("--color-selected-row-key")
 		);
 	}
 
-	private tone(role: string): string {
+	#tone(role: string): string {
 		const probe = this.root.appendChild(document.createElement("span"));
 		probe.style.color = `var(${role})`;
 		const { color } = getComputedStyle(probe);

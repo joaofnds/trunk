@@ -35,7 +35,7 @@ export class RepoDriver {
 	async open(path: string = this.path): Promise<void> {
 		await this.pick(path);
 
-		await waitFor("the repository's commits", () => this.rows().length > 0);
+		await waitFor("the repository's commits", () => this.#rows().length > 0);
 	}
 
 	async pick(path: string = this.path): Promise<void> {
@@ -54,7 +54,7 @@ export class RepoDriver {
 
 		await waitFor(
 			"the repository's commits to go",
-			() => this.rows().length === 0,
+			() => this.#rows().length === 0,
 		);
 	}
 
@@ -150,7 +150,7 @@ export class RepoDriver {
 	}
 
 	commitRows(): string[] {
-		return this.rows().map((row) => row.textContent?.trim() ?? "");
+		return this.#rows().map((row) => row.textContent?.trim() ?? "");
 	}
 
 	showsWorkingTreeRow(): boolean {
@@ -211,10 +211,10 @@ export class RepoDriver {
 		// its own scroll to HEAD swallows the first gesture whole, so keep asking. A
 		// stalled pager satisfies this and fails on the caller's assertion.
 		await waitFor("the graph to render its deepest loaded row", () => {
-			if (this.renderedEnd() >= this.loadedDepth()) return true;
+			if (this.#renderedEnd() >= this.loadedDepth()) return true;
 
-			this.scrollTo(viewport, 0);
-			this.scrollTo(viewport, this.contentHeight());
+			this.#scrollTo(viewport, 0);
+			this.#scrollTo(viewport, this.#contentHeight());
 
 			return false;
 		});
@@ -228,15 +228,15 @@ export class RepoDriver {
 		const rowHeight = row?.getBoundingClientRect().height ?? 0;
 		if (rowHeight <= 0) return 0;
 
-		return Math.round(this.contentHeight() / rowHeight);
+		return Math.round(this.#contentHeight() / rowHeight);
 	}
 
-	private scrollTo(viewport: HTMLElement, top: number): void {
+	#scrollTo(viewport: HTMLElement, top: number): void {
 		viewport.scrollTop = top;
 		viewport.dispatchEvent(new Event("scroll"));
 	}
 
-	private renderedEnd(): number {
+	#renderedEnd(): number {
 		const rows = document.querySelectorAll<HTMLElement>(GRAPH_ROW);
 
 		let deepest = -1;
@@ -251,7 +251,7 @@ export class RepoDriver {
 	/** How tall the list has made its content, which is the scroll range. jsdom
 	 *  reports 0 for `scrollHeight`, so the list's own inline height is the only
 	 *  reading of it available here. */
-	private contentHeight(): number {
+	#contentHeight(): number {
 		const content = document.querySelector<HTMLElement>(LIST_CONTENT);
 		const declared = Number.parseFloat(content?.style.height ?? "");
 
@@ -265,7 +265,7 @@ export class RepoDriver {
 		return this.commitShas()[at];
 	}
 
-	private rows(): HTMLElement[] {
+	#rows(): HTMLElement[] {
 		return Array.from(document.querySelectorAll<HTMLElement>(COMMIT_SUMMARY));
 	}
 }

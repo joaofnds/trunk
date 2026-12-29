@@ -10,7 +10,7 @@ import { stubLayout } from "../layout-stub.js";
 export class DraftHost implements HostChannel {
 	draft: Draft | null = null;
 	readonly threads: Record<string, unknown>[] = [];
-	private readonly held = new Map<string, Promise<void>>();
+	readonly #held = new Map<string, Promise<void>>();
 	readonly entered = new Set<string>();
 
 	static untilTestEnds(): DraftHost {
@@ -25,7 +25,7 @@ export class DraftHost implements HostChannel {
 
 	hold(command: CommandName): () => void {
 		let release = () => {};
-		this.held.set(
+		this.#held.set(
 			command,
 			new Promise<void>((resolve) => {
 				release = resolve;
@@ -33,7 +33,7 @@ export class DraftHost implements HostChannel {
 		);
 
 		return () => {
-			this.held.delete(command);
+			this.#held.delete(command);
 			release();
 		};
 	}
@@ -46,8 +46,8 @@ export class DraftHost implements HostChannel {
 	): Promise<T> {
 		this.entered.add(command);
 		const snapshot = this.draft;
-		const held = this.held.get(command);
-		this.held.delete(command);
+		const held = this.#held.get(command);
+		this.#held.delete(command);
 		await held;
 		let result: unknown = null;
 		switch (command) {

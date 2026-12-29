@@ -10,22 +10,22 @@ interface Armed {
 }
 
 export class FakeScheduler implements Scheduler {
-	private armed: Armed[] = [];
-	private nextHandle = 1;
-	private currentTime = 0;
+	#armed: Armed[] = [];
+	#nextHandle = 1;
+	#currentTime = 0;
 
 	constructor(private startedAt = Date.UTC(2026, 6, 28, 10, 28)) {}
 
 	get time(): number {
-		return this.currentTime;
+		return this.#currentTime;
 	}
 
 	currentTimeMs(): number {
-		return this.currentTime;
+		return this.#currentTime;
 	}
 
 	wallTimeMs(): number {
-		return this.startedAt + this.currentTime;
+		return this.startedAt + this.#currentTime;
 	}
 
 	sleep(elapsedMs: number): void {
@@ -33,24 +33,24 @@ export class FakeScheduler implements Scheduler {
 	}
 
 	stall(elapsedMs: number): void {
-		this.currentTime += elapsedMs;
+		this.#currentTime += elapsedMs;
 	}
 
 	get pending(): number {
-		return this.armed.length;
+		return this.#armed.length;
 	}
 
 	get pendingForeground(): number {
-		return this.armed.filter((timer) => !timer.background).length;
+		return this.#armed.filter((timer) => !timer.background).length;
 	}
 
 	describe(): string {
-		const deadlines = this.armed
+		const deadlines = this.#armed
 			.filter((timer) => !timer.background)
 			.map((timer) => timer.at)
 			.sort((left, right) => left - right);
 
-		return `application clock at ${this.currentTime}ms, timers due at [${deadlines.join(", ")}]`;
+		return `application clock at ${this.#currentTime}ms, timers due at [${deadlines.join(", ")}]`;
 	}
 
 	setTimeout(
@@ -58,10 +58,10 @@ export class FakeScheduler implements Scheduler {
 		delayMs: number,
 		options?: TimerOptions,
 	): number {
-		const handle = this.nextHandle++;
-		this.armed.push({
+		const handle = this.#nextHandle++;
+		this.#armed.push({
 			handle,
-			at: this.currentTime + delayMs,
+			at: this.#currentTime + delayMs,
 			callback,
 			background: options?.background ?? false,
 		});
@@ -70,11 +70,11 @@ export class FakeScheduler implements Scheduler {
 	}
 
 	clearTimeout(handle: number): void {
-		this.armed = this.armed.filter((timer) => timer.handle !== handle);
+		this.#armed = this.#armed.filter((timer) => timer.handle !== handle);
 	}
 
 	requestFrame(callback: (timeMs: number) => void): number {
-		return this.setTimeout(() => callback(this.currentTime), FRAME_MS);
+		return this.setTimeout(() => callback(this.#currentTime), FRAME_MS);
 	}
 
 	cancelFrame(handle: number): void {
@@ -88,42 +88,45 @@ export class FakeScheduler implements Scheduler {
 	/** Fires everything armed right now in deadline order. A callback that arms
 	 *  another timer leaves it for the next flush. */
 	flush(): void {
-		const firing = this.armed;
-		this.armed = [];
+		const firing = this.#armed;
+		this.#armed = [];
 
 		for (const timer of firing.sort((a, b) => a.at - b.at)) {
-			this.currentTime = Math.max(this.currentTime, timer.at);
+			this.#currentTime = Math.max(this.#currentTime, timer.at);
 			timer.callback();
 		}
 	}
 
 	flushForeground(): void {
-		const deadlines = this.armed
+		const deadlines = this.#armed
 			.filter((timer) => !timer.background)
 			.map((timer) => timer.at);
-		const horizon = Math.max(this.currentTime, ...deadlines);
-		this.advanceForegroundBy(horizon - this.currentTime);
+		const horizon = Math.max(this.#currentTime, ...deadlines);
+		this.advanceForegroundBy(horizon - this.#currentTime);
 	}
 
 	advanceForegroundBy(elapsedMs: number): void {
-		this.fireUntil(this.currentTime + elapsedMs, (timer) => !timer.background);
+		this.#fireUntil(
+			this.#currentTime + elapsedMs,
+			(timer) => !timer.background,
+		);
 	}
 
 	advanceBy(elapsedMs: number): void {
-		this.fireUntil(this.currentTime + elapsedMs, () => true);
+		this.#fireUntil(this.#currentTime + elapsedMs, () => true);
 	}
 
-	private fireUntil(until: number, fires: (timer: Armed) => boolean): void {
+	#fireUntil(until: number, fires: (timer: Armed) => boolean): void {
 		for (;;) {
-			const next = this.armed
+			const next = this.#armed
 				.filter((timer) => timer.at <= until && fires(timer))
 				.sort((left, right) => left.at - right.at)[0];
 			if (!next) break;
 
-			this.currentTime = Math.max(this.currentTime, next.at);
-			this.armed = this.armed.filter((timer) => timer.handle !== next.handle);
+			this.#currentTime = Math.max(this.#currentTime, next.at);
+			this.#armed = this.#armed.filter((timer) => timer.handle !== next.handle);
 			next.callback();
 		}
-		this.currentTime = until;
+		this.#currentTime = until;
 	}
 }

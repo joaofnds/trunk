@@ -37,10 +37,10 @@ export class BuiltPage {
 
 		await buildForMac(root);
 
-		return BuiltPage.load(join(root, "dist/index.html"));
+		return BuiltPage.#load(join(root, "dist/index.html"));
 	}
 
-	private static async load(index: string): Promise<BuiltPage> {
+	static async #load(index: string): Promise<BuiltPage> {
 		const errors: Error[] = [];
 		const virtualConsole = new VirtualConsole();
 		virtualConsole.on("jsdomError", (error) => errors.push(error));
@@ -58,11 +58,11 @@ export class BuiltPage {
 	}
 
 	get text(): string {
-		return this.app.textContent;
+		return this.#app.textContent;
 	}
 
 	get color(): string {
-		return this.window.getComputedStyle(this.app).color;
+		return this.window.getComputedStyle(this.#app).color;
 	}
 
 	get starts(): number {
@@ -71,15 +71,15 @@ export class BuiltPage {
 
 	async openPanel(): Promise<void> {
 		const opened = heard(this.window, "panel-ready");
-		this.element("open").click();
+		this.#element("open").click();
 		await opened;
 	}
 
-	private get app(): HTMLElement {
-		return this.element("app");
+	get #app(): HTMLElement {
+		return this.#element("app");
 	}
 
-	private element(id: string): HTMLElement {
+	#element(id: string): HTMLElement {
 		const element = this.window.document.getElementById(id);
 		if (!element) throw new Error(`the built page has no #${id}`);
 

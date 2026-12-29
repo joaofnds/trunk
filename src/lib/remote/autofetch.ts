@@ -10,17 +10,17 @@ interface OpenRepositories {
 }
 
 export class AutofetchScheduler {
-	private readonly dueAt = new Map<string, number>();
-	private interval = 0;
-	private timer: number | undefined;
-	private running = false;
+	readonly #dueAt = new Map<string, number>();
+	#interval = 0;
+	#timer: number | undefined;
+	#running = false;
 	/** The repository being fetched, until it closes: one opened again meanwhile
 	 *  is due on its own. */
-	private fetching: string | null = null;
-	private disposed = false;
-	private activePath: string | null = null;
-	private focused = false;
-	private manualBusy = false;
+	#fetching: string | null = null;
+	#disposed = false;
+	#activePath: string | null = null;
+	#focused = false;
+	#manualBusy = false;
 
 	constructor(
 		private readonly scheduler: Scheduler,
@@ -28,84 +28,84 @@ export class AutofetchScheduler {
 	) {}
 
 	setInterval(interval: number): void {
-		if (interval === this.interval) return;
+		if (interval === this.#interval) return;
 
-		this.interval = interval;
+		this.#interval = interval;
 		const started = this.scheduler.currentTimeMs();
 		let index = 0;
-		for (const path of this.dueAt.keys()) {
+		for (const path of this.#dueAt.keys()) {
 			index += 1;
-			this.dueAt.set(path, started + (index * interval) / this.dueAt.size);
+			this.#dueAt.set(path, started + (index * interval) / this.#dueAt.size);
 		}
 
-		this.arm();
+		this.#arm();
 	}
 
 	update(repositories: OpenRepositories): void {
 		const paths = new Set(repositories.paths);
-		for (const path of this.dueAt.keys()) {
-			if (!paths.has(path)) this.close(path);
+		for (const path of this.#dueAt.keys()) {
+			if (!paths.has(path)) this.#close(path);
 		}
 
-		const added = Array.from(paths).filter((path) => !this.dueAt.has(path));
+		const added = Array.from(paths).filter((path) => !this.#dueAt.has(path));
 		const started = this.scheduler.currentTimeMs();
 		for (const [index, path] of added.entries()) {
-			this.dueAt.set(
+			this.#dueAt.set(
 				path,
-				started + ((index + 1) * this.interval) / added.length,
+				started + ((index + 1) * this.#interval) / added.length,
 			);
 		}
 
-		this.activePath = repositories.activePath;
-		this.focused = repositories.focused;
-		this.manualBusy = repositories.manualBusy;
-		this.arm();
+		this.#activePath = repositories.activePath;
+		this.#focused = repositories.focused;
+		this.#manualBusy = repositories.manualBusy;
+		this.#arm();
 	}
 
 	checked(path: string): void {
-		if (this.dueAt.has(path)) this.waitAnInterval(path);
-		this.arm();
+		if (this.#dueAt.has(path)) this.#waitAnInterval(path);
+		this.#arm();
 	}
 
 	dispose(): void {
-		this.disposed = true;
-		this.dueAt.clear();
-		this.fetching = null;
-		this.disarm();
+		this.#disposed = true;
+		this.#dueAt.clear();
+		this.#fetching = null;
+		this.#disarm();
 	}
 
-	private close(path: string): void {
-		this.dueAt.delete(path);
-		if (this.fetching === path) this.fetching = null;
+	#close(path: string): void {
+		this.#dueAt.delete(path);
+		if (this.#fetching === path) this.#fetching = null;
 	}
 
-	private waitAnInterval(path: string): void {
-		this.dueAt.set(path, this.scheduler.currentTimeMs() + this.interval);
+	#waitAnInterval(path: string): void {
+		this.#dueAt.set(path, this.scheduler.currentTimeMs() + this.#interval);
 	}
 
-	private disarm(): void {
-		if (this.timer !== undefined) this.scheduler.clearTimeout(this.timer);
-		this.timer = undefined;
+	#disarm(): void {
+		if (this.#timer !== undefined) this.scheduler.clearTimeout(this.#timer);
+		this.#timer = undefined;
 	}
 
-	private arm(): void {
-		this.disarm();
+	#arm(): void {
+		this.#disarm();
 		if (
-			this.disposed ||
-			this.running ||
-			!this.focused ||
-			this.manualBusy ||
-			this.interval <= 0 ||
-			this.dueAt.size === 0
+			this.#disposed ||
+			this.#running ||
+			!this.#focused ||
+			this.#manualBusy ||
+			this.#interval <= 0 ||
+			this.#dueAt.size === 0
 		) {
 			return;
 		}
 
-		const due = Math.min(...this.dueAt.values());
-		this.timer = this.scheduler.setTimeout(
+		const due = Math.min(...this.#dueAt.values());
+		this.#timer = this.scheduler.setTimeout(
 			() => {
-				this.timer = undefined;
-				void this.run();
+				this.#timer = undefined;
+				void this.#run();
 			},
 			Math.min(
 				MAX_TIMER_DELAY_MS,
@@ -114,35 +114,35 @@ export class AutofetchScheduler {
 		);
 	}
 
-	private async run(): Promise<void> {
+	async #run(): Promise<void> {
 		const now = this.scheduler.currentTimeMs();
-		const overdue = Array.from(this.dueAt)
+		const overdue = Array.from(this.#dueAt)
 			.filter(([, due]) => due <= now)
 			.sort(([, left], [, right]) => left - right);
 		const oldest = overdue[0];
 		if (!oldest) {
-			this.arm();
+			this.#arm();
 			return;
 		}
 
 		// The active tab may go first for one interval. An older overdue tab then
 		// wins, so repeated activation cannot indefinitely postpone its check.
 		const preferred =
-			now - oldest[1] < this.interval
-				? overdue.find(([tab]) => tab === this.activePath)
+			now - oldest[1] < this.#interval
+				? overdue.find(([tab]) => tab === this.#activePath)
 				: undefined;
 		const path = (preferred ?? oldest)[0];
-		this.running = true;
-		this.fetching = path;
+		this.#running = true;
+		this.#fetching = path;
 		try {
-			await this.fetch(path, this.interval);
+			await this.fetch(path, this.#interval);
 		} catch {
 			// The adapter records errors quietly. IPC failure still releases the queue.
 		} finally {
-			if (this.fetching === path) this.waitAnInterval(path);
-			this.fetching = null;
-			this.running = false;
-			this.arm();
+			if (this.#fetching === path) this.#waitAnInterval(path);
+			this.#fetching = null;
+			this.#running = false;
+			this.#arm();
 		}
 	}
 }

@@ -4,13 +4,13 @@ const EDITOR = '[data-testid="message-editor"]';
 
 export class MessageEditorDriver {
 	async text(): Promise<string> {
-		const dialog = await this.dialog();
+		const dialog = await this.#dialog();
 
 		return dialog.querySelector("textarea")?.value ?? "";
 	}
 
 	async commit(): Promise<void> {
-		const dialog = await this.dialog();
+		const dialog = await this.#dialog();
 		const button = Array.from(dialog.querySelectorAll("button")).find(
 			(candidate) => candidate.textContent?.trim() === "Commit",
 		);
@@ -19,7 +19,7 @@ export class MessageEditorDriver {
 		button.click();
 	}
 
-	private dialog(): Promise<HTMLElement> {
+	#dialog(): Promise<HTMLElement> {
 		return waitFor("the message editor", () =>
 			document.querySelector<HTMLElement>(EDITOR),
 		);

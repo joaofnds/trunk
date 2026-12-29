@@ -23,10 +23,10 @@ export class PointedLine {
 
 		await this.page.mouse.move(start.x, start.y);
 
-		await this.creditedLine()
+		await this.#creditedLine()
 			.filter({ hasText: line })
 			.waitFor({ signal: this.signal });
-		await this.authorName().waitFor({ signal: this.signal });
+		await this.#authorName().waitFor({ signal: this.signal });
 	}
 
 	async leaveSideways(line: string): Promise<void> {
@@ -57,11 +57,11 @@ export class PointedLine {
 			options,
 		);
 		await this.page.mouse.move(x, y);
-		await this.creditedLine().filter({ hasText: from }).waitFor(options);
+		await this.#creditedLine().filter({ hasText: from }).waitFor(options);
 
 		await this.page.mouse.move(x, exit);
 
-		const line = await this.creditedLine().textContent(options);
+		const line = await this.#creditedLine().textContent(options);
 
 		return line?.trimEnd() ?? "";
 	}
@@ -77,7 +77,7 @@ export class PointedLine {
 	}
 
 	lineHoldingAuthor(): Promise<{ line: string; side: string } | null> {
-		return this.authorName().evaluate(
+		return this.#authorName().evaluate(
 			(name) => {
 				const box = name.getBoundingClientRect();
 				const holder = Array.from(
@@ -109,7 +109,7 @@ export class PointedLine {
 		const start = await codeLine(this.viewport, line, side).boundingBox({
 			signal: this.signal,
 		});
-		const name = await this.authorName().boundingBox({ signal: this.signal });
+		const name = await this.#authorName().boundingBox({ signal: this.signal });
 		if (!start || !name) throw new Error("The line shows no author's name.");
 
 		const y = name.y + name.height / 2;
@@ -132,7 +132,7 @@ export class PointedLine {
 		await this.page.mouse.down();
 		try {
 			await this.page.mouse.move(end.x, end.y, { steps: 4 });
-			const name = await this.authorName().boundingBox({
+			const name = await this.#authorName().boundingBox({
 				signal: this.signal,
 			});
 			if (!name) throw new Error("The line shows no author's name.");
@@ -145,11 +145,11 @@ export class PointedLine {
 		}
 	}
 
-	private creditedLine(): Locator {
+	#creditedLine(): Locator {
 		return this.viewport.locator("[data-credited] [data-code-line]");
 	}
 
-	private authorName(): Locator {
+	#authorName(): Locator {
 		return this.viewport
 			.locator(ROW_CREDIT)
 			.filter({ visible: true, hasText: /\S/ });

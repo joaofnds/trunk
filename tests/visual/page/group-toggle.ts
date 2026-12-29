@@ -57,24 +57,22 @@ interface GroupSample extends GroupPlaces {
 }
 
 class GroupToggle {
-	private readonly strip: Element;
-	private readonly chip: Element;
-	private readonly head: Element;
-	private readonly expanding: boolean;
-	private readonly still = matchMedia(
-		"(prefers-reduced-motion: reduce)",
-	).matches;
-	private readonly held: HeldMotions = new Map();
+	readonly #strip: Element;
+	readonly #chip: Element;
+	readonly #head: Element;
+	readonly #expanding: boolean;
+	readonly #still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	readonly #held: HeldMotions = new Map();
 
 	private constructor(
 		{ strip, chip, head }: GroupParts,
 		private readonly neighbor: Element,
 		private readonly movingTabs: number,
 	) {
-		this.strip = strip;
-		this.chip = chip;
-		this.head = head;
-		this.expanding = chip.getAttribute("aria-expanded") === "false";
+		this.#strip = strip;
+		this.#chip = chip;
+		this.#head = head;
+		this.#expanding = chip.getAttribute("aria-expanded") === "false";
 	}
 
 	static beside(neighbor: Element, movingTabs: number): GroupToggle {
@@ -89,16 +87,16 @@ class GroupToggle {
 	}
 
 	async measure() {
-		const resting = this.places();
-		const restingLabels = this.labels();
+		const resting = this.#places();
+		const restingLabels = this.#labels();
 
-		await this.startAndHoldHalfway();
-		const midway = this.places().position;
-		const pressed = await this.positionOncePressed();
-		const animated = this.motions().length > 0;
-		const railConnected = this.railReachesFirstTab();
-		const samples = await this.sample();
-		await this.finish();
+		await this.#startAndHoldHalfway();
+		const midway = this.#places().position;
+		const pressed = await this.#positionOncePressed();
+		const animated = this.#motions().length > 0;
+		const railConnected = this.#railReachesFirstTab();
+		const samples = await this.#sample();
+		await this.#finish();
 
 		return {
 			resting,
@@ -107,120 +105,120 @@ class GroupToggle {
 			animated,
 			railConnected,
 			samples,
-			settled: this.places(),
-			openLabels: this.expanding ? this.labels() : restingLabels,
-			duration: this.duration(),
+			settled: this.#places(),
+			openLabels: this.#expanding ? this.#labels() : restingLabels,
+			duration: this.#duration(),
 		};
 	}
 
-	private async startAndHoldHalfway(): Promise<void> {
-		const held = this.still
+	async #startAndHoldHalfway(): Promise<void> {
+		const held = this.#still
 			? undefined
-			: tabsMoving(this.strip, this.movingTabs, (tab) =>
-					this.hold(holdHalfway(tab)),
+			: tabsMoving(this.#strip, this.movingTabs, (tab) =>
+					this.#hold(holdHalfway(tab)),
 				);
-		this.chip.dispatchEvent(
+		this.#chip.dispatchEvent(
 			new MouseEvent("click", { bubbles: true, detail: 1 }),
 		);
 		await held;
-		await this.nextPaint();
-		if (this.still) return;
+		await this.#nextPaint();
+		if (this.#still) return;
 
-		this.hold(holdHalfway(this.chip, { subtree: true }));
-		await this.nextPaint();
+		this.#hold(holdHalfway(this.#chip, { subtree: true }));
+		await this.#nextPaint();
 	}
 
-	private hold(motions: HeldMotions): void {
-		for (const [motion, duration] of motions) this.held.set(motion, duration);
+	#hold(motions: HeldMotions): void {
+		for (const [motion, duration] of motions) this.#held.set(motion, duration);
 	}
 
-	private async positionOncePressed(): Promise<number> {
+	async #positionOncePressed(): Promise<number> {
 		const pointer = { isPrimary: true, bubbles: true, pointerId: 91 };
-		this.chip.dispatchEvent(new PointerEvent("pointerdown", pointer));
-		await this.nextPaint();
-		const { position } = this.places();
+		this.#chip.dispatchEvent(new PointerEvent("pointerdown", pointer));
+		await this.#nextPaint();
+		const { position } = this.#places();
 		window.dispatchEvent(new PointerEvent("pointerup", pointer));
-		await this.nextPaint();
+		await this.#nextPaint();
 
 		return position;
 	}
 
-	private async sample(): Promise<GroupSample[]> {
+	async #sample(): Promise<GroupSample[]> {
 		const samples: GroupSample[] = [];
 		for (const share of SAMPLED) {
-			const elapsed = this.duration() * (this.expanding ? share : 1 - share);
-			for (const [motion, duration] of this.held) {
+			const elapsed = this.#duration() * (this.#expanding ? share : 1 - share);
+			for (const [motion, duration] of this.#held) {
 				motion.currentTime = Math.min(elapsed, duration);
 			}
-			await this.nextPaint();
+			await this.#nextPaint();
 			samples.push({
-				...this.places(),
-				labels: this.labels(),
-				stripRight: this.strip.getBoundingClientRect().right,
-				railStartsAtChip: this.railStartsAtChip(),
+				...this.#places(),
+				labels: this.#labels(),
+				stripRight: this.#strip.getBoundingClientRect().right,
+				railStartsAtChip: this.#railStartsAtChip(),
 			});
 		}
 
-		return this.expanding ? samples : samples.reverse();
+		return this.#expanding ? samples : samples.reverse();
 	}
 
-	private async finish(): Promise<void> {
-		for (const motion of this.held.keys()) motion.finish();
-		while (this.motions().some(ends)) await this.nextPaint();
+	async #finish(): Promise<void> {
+		for (const motion of this.#held.keys()) motion.finish();
+		while (this.#motions().some(ends)) await this.#nextPaint();
 	}
 
-	private places(): GroupPlaces {
+	#places(): GroupPlaces {
 		return {
 			position: this.neighbor.getBoundingClientRect().left,
 			neighborWidth: this.neighbor.getBoundingClientRect().width,
-			chipWidth: this.chip.getBoundingClientRect().width,
-			anchor: this.head.getBoundingClientRect().left,
+			chipWidth: this.#chip.getBoundingClientRect().width,
+			anchor: this.#head.getBoundingClientRect().left,
 		};
 	}
 
-	private labels(): TabLabel[] {
+	#labels(): TabLabel[] {
 		return Array.from(
-			this.strip.querySelectorAll('[data-group] [data-testid="tab-name"]'),
-			(text) => readLabel(text, this.strip),
+			this.#strip.querySelectorAll('[data-group] [data-testid="tab-name"]'),
+			(text) => readLabel(text, this.#strip),
 		);
 	}
 
-	private duration(): number {
-		return Math.max(0, ...this.held.values());
+	#duration(): number {
+		return Math.max(0, ...this.#held.values());
 	}
 
-	private motions(): Animation[] {
-		return this.strip.getAnimations({ subtree: true });
+	#motions(): Animation[] {
+		return this.#strip.getAnimations({ subtree: true });
 	}
 
-	private railReachesFirstTab(): boolean {
-		const first = this.strip.querySelector('[data-kind="tab"][data-group]');
+	#railReachesFirstTab(): boolean {
+		const first = this.#strip.querySelector('[data-kind="tab"][data-group]');
 		if (first === null) return false;
 
 		const gap =
-			this.head.getBoundingClientRect().right -
+			this.#head.getBoundingClientRect().right -
 			first.getBoundingClientRect().left;
 
 		return (
-			getComputedStyle(this.head).backgroundImage !== "none" &&
+			getComputedStyle(this.#head).backgroundImage !== "none" &&
 			Math.abs(gap) < 1
 		);
 	}
 
-	private railStartsAtChip(): boolean {
-		const { backgroundImage, backgroundSize } = getComputedStyle(this.head);
+	#railStartsAtChip(): boolean {
+		const { backgroundImage, backgroundSize } = getComputedStyle(this.#head);
 		return backgroundImage !== "none" && backgroundSize.startsWith("100%");
 	}
 
 	/** The strip answers a new size from its own ResizeObserver. The browser tells
 	 *  one made later last, so the strip has scrolled by the time this one hears. */
-	private nextPaint(): Promise<void> {
+	#nextPaint(): Promise<void> {
 		return new Promise((resolve) => {
 			const sizes = new ResizeObserver(() => {
 				sizes.disconnect();
 				requestAnimationFrame(() => resolve());
 			});
-			sizes.observe(this.strip);
+			sizes.observe(this.#strip);
 		});
 	}
 }

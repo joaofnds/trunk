@@ -35,11 +35,11 @@ class PendingCommit {
 }
 
 export class RepoViewSelection extends RepoViewHost {
-	private scheduler = new FakeScheduler();
+	#scheduler = new FakeScheduler();
 
 	override async openRepository(options?: RepositoryOptions) {
 		const view = await super.openRepository(options);
-		this.scheduler = view.scheduler;
+		this.#scheduler = view.scheduler;
 
 		return view;
 	}
@@ -80,7 +80,7 @@ export class RepoViewSelection extends RepoViewHost {
 	}
 
 	async passes(ms: number): Promise<void> {
-		this.scheduler.advanceBy(ms);
+		this.#scheduler.advanceBy(ms);
 		await tick();
 	}
 

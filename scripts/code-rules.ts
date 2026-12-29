@@ -10,6 +10,7 @@ import { crowdedAreas } from "./crowded-areas.js";
 import { isSource } from "./file-kinds.js";
 import { filesOfAKind } from "./files-of-a-kind.js";
 import { hedgedTitles } from "./hedged-titles.js";
+import { keywordPrivates } from "./keyword-privates.js";
 import { misusedSteps } from "./misused-steps.js";
 import { crowdedStatements, unbrokenBodies } from "./paragraph-breaks.js";
 import { quotedSubjects } from "./quoted-subjects.js";
@@ -57,6 +58,10 @@ const RULES: readonly Rule[] = [
 	{
 		why: "A chain transforms values and a loop takes the effects. Keep one that changes something in a for loop.",
 		broken: misusedSteps,
+	},
+	{
+		why: "A private member is written with a hash. The word private stays on what a constructor is handed.",
+		broken: keywordPrivates,
 	},
 	{
 		why: "An empty line follows each early return and stands above each result.",

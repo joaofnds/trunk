@@ -224,18 +224,18 @@ export class AppDriver implements AppClock {
 	}
 
 	failedOpen(): string | null {
-		const says = this.welcomeSays();
+		const says = this.#welcomeSays();
 
 		return says && FAILURE.test(says) ? says : null;
 	}
 
 	opening(): string | null {
-		const says = this.welcomeSays();
+		const says = this.#welcomeSays();
 
 		return says && FAILURE.test(says) ? null : says;
 	}
 
-	private welcomeSays(): string | null {
+	#welcomeSays(): string | null {
 		const status = document.querySelector<HTMLElement>(WELCOME_STATUS);
 
 		return status?.textContent?.trim() || null;
@@ -371,10 +371,10 @@ export class AppDriver implements AppClock {
 	async settled(): Promise<void> {
 		for (;;) {
 			await this.elapseUntil("the application's timers to run out", () =>
-				this.quiet(),
+				this.#quiet(),
 			);
 			await tick();
-			if (this.quiet()) break;
+			if (this.#quiet()) break;
 		}
 		this.internals.mark("settled");
 	}
@@ -404,7 +404,7 @@ export class AppDriver implements AppClock {
 		return this.internals.pendingInvokes === 0;
 	}
 
-	private quiet(): boolean {
+	#quiet(): boolean {
 		return (
 			this.scheduler.pendingForeground === 0 &&
 			this.internals.runningInvokes === 0

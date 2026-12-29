@@ -178,15 +178,15 @@ export class ThreadCardsDriver {
 	}
 
 	async openCommitLink(hash: string): Promise<void> {
-		const link = await this.commitLink(hash);
+		const link = await this.#commitLink(hash);
 		link.click();
 	}
 
 	async commitLinkMenu(hash: string, menu: FakeMenu): Promise<void> {
-		await openContextMenu(await this.commitLink(hash), menu, hash);
+		await openContextMenu(await this.#commitLink(hash), menu, hash);
 	}
 
-	private async commitLink(hash: string): Promise<HTMLAnchorElement> {
+	async #commitLink(hash: string): Promise<HTMLAnchorElement> {
 		return waitFor(`a link on commit hash ${hash}`, () =>
 			Array.from(cards()[0]?.querySelectorAll("a") ?? []).find(
 				(link) => textOf(link) === hash,

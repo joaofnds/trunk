@@ -28,7 +28,7 @@ class HistoryReader {
 		await list.evaluate((element, to) => {
 			element.scrollTop = to;
 		}, top);
-		await this.settled();
+		await this.#settled();
 
 		return this.topOf(list);
 	}
@@ -71,7 +71,7 @@ class HistoryReader {
 			signal: this.signal,
 		});
 		await this.code.waitFor({ signal: this.signal });
-		await this.settled();
+		await this.#settled();
 	}
 
 	async render(): Promise<void> {
@@ -82,7 +82,7 @@ class HistoryReader {
 			.getByText(/^Paragraph 1 of the/)
 			.first()
 			.waitFor({ signal: this.signal });
-		await this.settled();
+		await this.#settled();
 	}
 
 	topLine(): Promise<string | null> {
@@ -104,15 +104,15 @@ class HistoryReader {
 			.getByText(text, { exact: true })
 			.first()
 			.waitFor({ state: "attached", signal: this.signal });
-		await this.settled();
+		await this.#settled();
 	}
 
 	async goBack(): Promise<void> {
 		await this.app.page.keyboard.press("Meta+[");
-		await this.settled();
+		await this.#settled();
 	}
 
-	private async settled(): Promise<void> {
+	async #settled(): Promise<void> {
 		await this.app.idle(this.signal);
 		await painted(this.app.page);
 	}

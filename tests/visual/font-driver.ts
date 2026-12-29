@@ -45,16 +45,16 @@ class FontDriver {
 			exact: true,
 		});
 
-		return this.families({
+		return this.#families({
 			summary: message.getByText(subject, { exact: true }),
 			body: message.getByTestId("commit-body").locator("[data-prose]"),
 		});
 	}
 
 	async commitForm() {
-		return this.families({
+		return this.#families({
 			summary: this.page.getByPlaceholder("Summary (required)"),
-			description: this.field("Description"),
+			description: this.#field("Description"),
 			submit: this.page.getByTestId("commit-form-submit"),
 		});
 	}
@@ -62,28 +62,28 @@ class FontDriver {
 	async review(file: string, comment: string, reply: string) {
 		const options = { signal: this.signal };
 		await openUnstagedFile(this.page, file, this.signal);
-		await this.button("Comment hunk").click(options);
-		await this.field("Comment").fill(comment, options);
-		await this.button("Add Comment").click(options);
-		await this.field("Reply").fill(reply, options);
+		await this.#button("Comment hunk").click(options);
+		await this.#field("Comment").fill(comment, options);
+		await this.#button("Add Comment").click(options);
+		await this.#field("Reply").fill(reply, options);
 		const card = this.page.getByRole("article").filter({ hasText: comment });
 		await card.getByTestId("comment-submit").click(options);
 		await card.getByText(reply, { exact: true }).waitFor(options);
-		const written = await this.families({
+		const written = await this.#families({
 			comment: card.getByText(comment, { exact: true }),
 			reply: card.getByText(reply, { exact: true }),
-			field: this.field("Reply"),
+			field: this.#field("Reply"),
 		});
 
-		await this.field("Reply").fill("draft", options);
-		const action = await this.families({ action: this.button("Preview") });
-		await this.button("Preview").click(options);
+		await this.#field("Reply").fill("draft", options);
+		const action = await this.#families({ action: this.#button("Preview") });
+		await this.#button("Preview").click(options);
 		const preview = this.page.getByRole("region", { name: "Comment preview" });
 
 		return {
 			...written,
 			...action,
-			...(await this.families({ preview: preview.getByText("draft") })),
+			...(await this.#families({ preview: preview.getByText("draft") })),
 		};
 	}
 
@@ -94,21 +94,21 @@ class FontDriver {
 			.click({ signal: this.signal });
 		const rendered = this.page.locator(RENDERED_DIFF);
 
-		return this.families({
+		return this.#families({
 			paragraph: rendered.getByText(paragraph, { exact: true }),
 			code: rendered.getByText(code, { exact: true }),
 		});
 	}
 
-	private button(name: string): Locator {
+	#button(name: string): Locator {
 		return this.page.getByRole("button", { name, exact: true });
 	}
 
-	private field(name: string): Locator {
+	#field(name: string): Locator {
 		return this.page.getByRole("textbox", { name, exact: true });
 	}
 
-	private async families<Part extends string>(
+	async #families<Part extends string>(
 		parts: Record<Part, Locator>,
 	): Promise<Record<Part, string>> {
 		const read = Object.entries<Locator>(parts).map(async ([part, locator]) => [

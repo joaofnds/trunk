@@ -59,12 +59,12 @@ interface Popup {
  */
 export class FakeMenu implements TauriFake {
 	readonly plugin = "menu";
-	private readonly resources = new Map<number, OpenMenu>();
-	private readonly sent = new Map<number, number>();
-	private nextRid = 1;
-	private popups = 0;
-	private showing = NO_MENU;
-	private place: unknown = null;
+	readonly #resources = new Map<number, OpenMenu>();
+	readonly #sent = new Map<number, number>();
+	#nextRid = 1;
+	#popups = 0;
+	#showing = NO_MENU;
+	#place: unknown = null;
 	readonly resourceHandles: TauriFake = {
 		plugin: "resources",
 		answer: (command, args) => {
@@ -72,7 +72,7 @@ export class FakeMenu implements TauriFake {
 				throw new UnknownFakeCommand("resources", command);
 			}
 
-			if (!this.resources.delete(Number(args.rid))) {
+			if (!this.#resources.delete(Number(args.rid))) {
 				throw new Error("Unknown menu resource");
 			}
 		},
@@ -82,46 +82,46 @@ export class FakeMenu implements TauriFake {
 	constructor(private readonly callbacks: CallbackDispatch) {}
 
 	items(): MenuEntry[] {
-		return this.showing.items.map((item) => ({
+		return this.#showing.items.map((item) => ({
 			label: item.text,
 			enabled: item.enabled,
 		}));
 	}
 
 	groups(): readonly (readonly string[])[] {
-		return this.showing.groups;
+		return this.#showing.groups;
 	}
 
 	offers(label: string): boolean {
-		return this.find(label) !== undefined;
+		return this.#find(label) !== undefined;
 	}
 
 	within(label: string): readonly string[] {
-		return this.find(label)?.submenu.map((entry) => entry.text) ?? [];
+		return this.#find(label)?.submenu.map((entry) => entry.text) ?? [];
 	}
 
 	get allFreed(): boolean {
-		return this.resources.size === 0;
+		return this.#resources.size === 0;
 	}
 
 	get openedCount(): number {
-		return this.popups;
+		return this.#popups;
 	}
 
 	get openedAt(): unknown {
-		return this.place;
+		return this.#place;
 	}
 
 	checked(label: string): boolean | undefined {
-		return this.find(label)?.checked;
+		return this.#find(label)?.checked;
 	}
 
 	choose(label: string): void {
-		const item = this.find(label);
+		const item = this.#find(label);
 
 		if (!item) {
 			throw new Error(
-				`no menu item labelled "${label}"; showing ${this.labels()}`,
+				`no menu item labelled "${label}"; showing ${this.#labels()}`,
 			);
 		}
 
@@ -133,48 +133,48 @@ export class FakeMenu implements TauriFake {
 			throw new Error(`the menu item labelled "${label}" carries no action`);
 		}
 
-		this.showing = NO_MENU;
-		this.send(item.channel, item.id);
+		this.#showing = NO_MENU;
+		this.#send(item.channel, item.id);
 	}
 
 	/** The plugin numbers what it sends down each channel from zero, and the
 	 *  channel holds back anything that arrives out of order. */
-	private send(channel: number, message: string): void {
-		const index = this.sent.get(channel) ?? 0;
-		this.sent.set(channel, index + 1);
+	#send(channel: number, message: string): void {
+		const index = this.#sent.get(channel) ?? 0;
+		this.#sent.set(channel, index + 1);
 		this.callbacks.runCallback(channel, { index, message });
 	}
 
 	dismiss(): void {
-		this.showing = NO_MENU;
+		this.#showing = NO_MENU;
 	}
 
 	reset(): void {
-		this.resources.clear();
-		this.sent.clear();
-		this.nextRid = 1;
-		this.popups = 0;
-		this.showing = NO_MENU;
-		this.place = null;
+		this.#resources.clear();
+		this.#sent.clear();
+		this.#nextRid = 1;
+		this.#popups = 0;
+		this.#showing = NO_MENU;
+		this.#place = null;
 	}
 
 	answer(command: string, args: Record<string, unknown>): unknown {
-		if (command === "new") return this.create(onTheWire<NewMenu>(args));
+		if (command === "new") return this.#create(onTheWire<NewMenu>(args));
 
 		if (command === "popup") {
-			this.popups++;
-			this.showing = this.resources.get(Number(args.rid)) ?? NO_MENU;
-			this.place = onTheWire<Popup>(args).at ?? null;
+			this.#popups++;
+			this.#showing = this.#resources.get(Number(args.rid)) ?? NO_MENU;
+			this.#place = onTheWire<Popup>(args).at ?? null;
 			return null;
 		}
 
 		throw new UnknownFakeCommand(this.plugin, command);
 	}
 
-	private create({ options }: NewMenu): [number, string] {
-		const rid = this.nextRid++;
+	#create({ options }: NewMenu): [number, string] {
+		const rid = this.#nextRid++;
 		const entries = options?.items ?? [];
-		this.resources.set(rid, {
+		this.#resources.set(rid, {
 			items: menuItems(entries, `menu-${rid}`),
 			groups: menuGroups(entries),
 		});
@@ -182,13 +182,13 @@ export class FakeMenu implements TauriFake {
 		return [rid, `menu-${rid}`];
 	}
 
-	private find(label: string): MenuItem | undefined {
-		return this.showing.items
+	#find(label: string): MenuItem | undefined {
+		return this.#showing.items
 			.flatMap((entry) => [entry, ...entry.submenu])
 			.find((entry) => entry.text === label);
 	}
 
-	private labels(): string {
+	#labels(): string {
 		const labels = this.items().map((entry) => entry.label);
 		return labels.length === 0 ? "no menu" : labels.join(", ");
 	}

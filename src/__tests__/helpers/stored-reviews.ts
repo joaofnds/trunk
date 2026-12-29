@@ -66,13 +66,13 @@ export function doneReview(
 
 export class StoredReviews {
 	snapshots = NO_SNAPSHOTS;
-	private readonly byPath = new Map<string, HeldReviews>();
-	private refusal: CommandError | null = null;
+	readonly #byPath = new Map<string, HeldReviews>();
+	#refusal: CommandError | null = null;
 
 	constructor(private readonly host: RepositoryReadHost) {
-		host.answers("read_reviews", ({ path }) => this.read(path));
+		host.answers("read_reviews", ({ path }) => this.#read(path));
 		host.answers("read_review", ({ path, reviewId }) =>
-			this.readOne(path, reviewId),
+			this.#readOne(path, reviewId),
 		);
 		host.answers("set_active_review", ({ path, reviewId }) =>
 			this.activate(path, reviewId),
@@ -88,21 +88,21 @@ export class StoredReviews {
 		reviews: readonly StoredReview[],
 		activeReviewId: ReviewId | null,
 	): void {
-		this.byPath.set(path, { reviews, activeReviewId });
+		this.#byPath.set(path, { reviews, activeReviewId });
 	}
 
 	refuseToRead(error: CommandError): void {
-		this.refusal = error;
+		this.#refusal = error;
 	}
 
 	readAgain(): void {
-		this.refusal = null;
+		this.#refusal = null;
 	}
 
-	private read(path: string): RepositoryReviews {
-		if (this.refusal !== null) throw this.refusal;
+	#read(path: string): RepositoryReviews {
+		if (this.#refusal !== null) throw this.#refusal;
 
-		const held = this.byPath.get(path);
+		const held = this.#byPath.get(path);
 
 		return reviewsRead(
 			held?.reviews ?? [],
@@ -111,8 +111,8 @@ export class StoredReviews {
 		);
 	}
 
-	private readOne(path: string, reviewId: ReviewId): ReviewContents {
-		const stored = this.byPath
+	#readOne(path: string, reviewId: ReviewId): ReviewContents {
+		const stored = this.#byPath
 			.get(path)
 			?.reviews.find(({ review }) => review.id === reviewId);
 		if (!stored) throw new Error(`${path} holds no review ${reviewId}`);
@@ -121,10 +121,10 @@ export class StoredReviews {
 	}
 
 	async activate(path: string, reviewId: ReviewId): Promise<void> {
-		const stored = this.byPath.get(path);
+		const stored = this.#byPath.get(path);
 		if (!stored) throw new Error(`${path} holds no review`);
 
-		this.byPath.set(path, { ...stored, activeReviewId: reviewId });
+		this.#byPath.set(path, { ...stored, activeReviewId: reviewId });
 		await this.host.emit("reviews-changed", path);
 	}
 }

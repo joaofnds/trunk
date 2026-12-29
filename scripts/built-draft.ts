@@ -85,7 +85,7 @@ export class BuiltDraft {
 
 		await writeFile(join(root, "is-draft"), "true\n");
 		await draft.updateFrom();
-		for (const name of packages) await draft.build(name);
+		for (const name of packages) await draft.#build(name);
 
 		return draft;
 	}
@@ -109,15 +109,15 @@ export class BuiltDraft {
 		const folder = mkdtempSync(join(this.root, "signing-"));
 
 		return (
-			this.run(FEED, ["download", tag, folder]).status === 0 &&
-			this.run(FEED, ["sign", tag, folder], { UPDATER_KEY: key }).status ===
+			this.#run(FEED, ["download", tag, folder]).status === 0 &&
+			this.#run(FEED, ["sign", tag, folder], { UPDATER_KEY: key }).status ===
 				0 &&
-			this.run(FEED, ["publish", tag, folder]).status === 0
+			this.#run(FEED, ["publish", tag, folder]).status === 0
 		);
 	}
 
 	check() {
-		return this.run(PACKAGES, ["check", "v1.2.3"]);
+		return this.#run(PACKAGES, ["check", "v1.2.3"]);
 	}
 
 	async files(): Promise<string[]> {
@@ -130,7 +130,7 @@ export class BuiltDraft {
 		return readFile(join(this.root, "release", "latest.json"), "utf8");
 	}
 
-	private async build(name: string): Promise<void> {
+	async #build(name: string): Promise<void> {
 		const bundle = join(this.root, "bundles", name);
 		const hashes = join(this.root, "hashes", `package-hashes-${name}`);
 		await mkdir(bundle, { recursive: true });
@@ -138,15 +138,11 @@ export class BuiltDraft {
 		await writeFile(join(bundle, name), `what built ${name}`);
 		await writeFile(join(this.root, "release", name), `what built ${name}`);
 
-		const run = this.run(PACKAGES, ["hashes", bundle]);
+		const run = this.#run(PACKAGES, ["hashes", bundle]);
 		await writeFile(join(hashes, "package-hashes.txt"), run.stdout);
 	}
 
-	private run(
-		script: string,
-		args: readonly string[],
-		env: NodeJS.ProcessEnv = {},
-	) {
+	#run(script: string, args: readonly string[], env: NodeJS.ProcessEnv = {}) {
 		return spawnSync("bash", [script, ...args], {
 			encoding: "utf8",
 			env: {

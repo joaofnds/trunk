@@ -121,7 +121,7 @@ export class FileHistoryDriver {
 	}
 
 	async showBeforeChangeOf(text: string, path: string): Promise<void> {
-		const before = await this.pressForCredit(text, (credit) =>
+		const before = await this.#pressForCredit(text, (credit) =>
 			credit.querySelector<HTMLButtonElement>(BEFORE_CHANGE),
 		);
 
@@ -142,7 +142,7 @@ export class FileHistoryDriver {
 	}
 
 	async showLastChangeOf(text: string, path: string): Promise<void> {
-		const change = await this.pressForCredit(text, (credit) =>
+		const change = await this.#pressForCredit(text, (credit) =>
 			credit.querySelector<HTMLButtonElement>(LAST_CHANGE),
 		);
 
@@ -179,11 +179,11 @@ export class FileHistoryDriver {
 	}
 
 	async creditOf(text: string): Promise<string> {
-		return this.pressForCredit(text, (credit) => trimmedText(credit) || null);
+		return this.#pressForCredit(text, (credit) => trimmedText(credit) || null);
 	}
 
 	async creditedCommitOf(text: string): Promise<string> {
-		return this.pressForCredit(text, () => this.creditedCommit());
+		return this.#pressForCredit(text, () => this.creditedCommit());
 	}
 
 	/** The summary of the commit the credited line is credited to. */
@@ -196,7 +196,7 @@ export class FileHistoryDriver {
 
 	/** One credit serves every line, so it is read only while this line is the
 	 *  credited one, never while it still names the line pressed before. */
-	private async pressForCredit<T>(
+	async #pressForCredit<T>(
 		text: string,
 		read: (credit: HTMLElement) => T | null,
 	): Promise<T> {

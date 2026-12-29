@@ -14,7 +14,7 @@ export class CodeComments {
 		await this.page.mouse.move(grip.x, grip.y);
 		await this.page.mouse.down();
 		try {
-			const box = await this.action().boundingBox({
+			const box = await this.#action().boundingBox({
 				signal: this.signal,
 			});
 			if (!box) throw new Error("The held press shows no Comment action.");
@@ -28,11 +28,11 @@ export class CodeComments {
 	}
 
 	actions(): Promise<string[]> {
-		return this.action().allInnerTexts();
+		return this.#action().allInnerTexts();
 	}
 
 	async openOnSelection(): Promise<string> {
-		await this.action().click({ signal: this.signal });
+		await this.#action().click({ signal: this.signal });
 		return this.viewport.getByRole("textbox").ariaSnapshot({
 			signal: this.signal,
 		});
@@ -42,7 +42,7 @@ export class CodeComments {
 		return commentOnHunk(this.viewport, text, this.signal);
 	}
 
-	private action(): Locator {
+	#action(): Locator {
 		return this.viewport.getByRole("button", {
 			name: /^Comment on \d+ Lines?$/,
 		});

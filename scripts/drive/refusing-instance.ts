@@ -5,10 +5,10 @@ import { join } from "node:path";
 
 export class RefusingInstance {
 	readonly dir = mkdtempSync(join(tmpdir(), "trunk-drive-test-"));
-	private readonly server: Server;
+	readonly #server: Server;
 
 	constructor(reason: string) {
-		this.server = createServer((socket) => {
+		this.#server = createServer((socket) => {
 			socket.once("data", () =>
 				socket.end(JSON.stringify({ ok: false, error: reason })),
 			);
@@ -17,13 +17,13 @@ export class RefusingInstance {
 
 	listen(): Promise<void> {
 		return new Promise((listening) => {
-			this.server.listen(join(this.dir, "drive.sock"), listening);
+			this.#server.listen(join(this.dir, "drive.sock"), listening);
 		});
 	}
 
 	close(): Promise<void> {
 		return new Promise((closed) => {
-			this.server.close(() => {
+			this.#server.close(() => {
 				rmSync(this.dir, { recursive: true });
 				closed();
 			});

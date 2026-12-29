@@ -21,7 +21,7 @@ export class RebaseEditorDriver {
 	constructor(private readonly menu: FakeMenu) {}
 
 	async rows(): Promise<string[]> {
-		const rows = await this.openRows();
+		const rows = await this.#openRows();
 
 		return rows.map((row) => textOf(row.querySelector(MESSAGE)));
 	}
@@ -33,7 +33,7 @@ export class RebaseEditorDriver {
 	}
 
 	async toolbarLabel(): Promise<string> {
-		await this.openRows();
+		await this.#openRows();
 
 		return textOf(document.querySelector(TOOLBAR));
 	}
@@ -42,17 +42,17 @@ export class RebaseEditorDriver {
 	 *  Shift+Arrow swaps the same adjacent rows through the DOM, so the reorder
 	 *  under test is the one a user performs. */
 	async move(from: number, to: number): Promise<void> {
-		const rows = await this.openRows();
+		const rows = await this.#openRows();
 		rows[from].click();
 
 		const key = to < from ? "ArrowUp" : "ArrowDown";
 		for (let step = 0; step < Math.abs(to - from); step++) {
-			this.press(key);
+			this.#press(key);
 		}
 	}
 
 	async actionNames(): Promise<string[]> {
-		const rows = await this.openRows();
+		const rows = await this.#openRows();
 
 		return rows.map(
 			(row) => row.querySelector(ACTION)?.getAttribute("aria-label") ?? "",
@@ -60,7 +60,7 @@ export class RebaseEditorDriver {
 	}
 
 	async setAction(row: number, label: string): Promise<void> {
-		const rows = await this.openRows();
+		const rows = await this.#openRows();
 		const button = rows[row].querySelector<HTMLButtonElement>(ACTION);
 		if (!button) throw new Error(`row ${row} offers no action to set`);
 
@@ -73,7 +73,7 @@ export class RebaseEditorDriver {
 	}
 
 	async focus(summary: string): Promise<void> {
-		const rows = await this.openRows();
+		const rows = await this.#openRows();
 		const row = rows.find(
 			(candidate) => textOf(candidate.querySelector(MESSAGE)) === summary,
 		);
@@ -121,34 +121,34 @@ export class RebaseEditorDriver {
 		);
 
 		cancel.click();
-		await this.closed();
+		await this.#closed();
 	}
 
 	async start(): Promise<void> {
-		await this.openRows();
+		await this.#openRows();
 		const button = await waitFor("an enabled start button", () =>
 			enabledButton(START),
 		);
 
 		button.click();
-		await this.closed();
+		await this.#closed();
 	}
 
 	/** Closing takes any file opened meanwhile with it. */
-	private async closed(): Promise<void> {
+	async #closed(): Promise<void> {
 		await waitFor(
 			"the rebase editor to close",
 			() => document.querySelector(EDITOR) === null,
 		);
 	}
 
-	private async openRows(): Promise<readonly HTMLElement[]> {
+	async #openRows(): Promise<readonly HTMLElement[]> {
 		return await waitForSome("the rebase editor's rows", () =>
 			Array.from(document.querySelectorAll<HTMLElement>(ROW)),
 		);
 	}
 
-	private press(key: string): void {
+	#press(key: string): void {
 		const editor = document.querySelector(EDITOR);
 		editor?.dispatchEvent(
 			new KeyboardEvent("keydown", { key, shiftKey: true, bubbles: true }),

@@ -12,13 +12,13 @@ interface UpdateChecks {
 }
 
 export class UpdateCheckScheduler {
-	private enabled = false;
-	private pausedAt: number | null = null;
-	private regularAt = 0;
-	private retryAt: number | null = null;
-	private retries = 0;
-	private running = false;
-	private epoch = 0;
+	#enabled = false;
+	#pausedAt: number | null = null;
+	#regularAt = 0;
+	#retryAt: number | null = null;
+	#retries = 0;
+	#running = false;
+	#epoch = 0;
 
 	constructor(private readonly checks: UpdateChecks) {}
 
@@ -29,73 +29,73 @@ export class UpdateCheckScheduler {
 		readonly enabled: boolean;
 		readonly paused: boolean;
 	}): void {
-		if (enabled !== this.enabled) {
-			this.enabled = enabled;
-			this.epoch += 1;
-			this.retries = 0;
-			this.retryAt = null;
-			this.regularAt = this.now() + 15_000;
-			this.pausedAt = null;
+		if (enabled !== this.#enabled) {
+			this.#enabled = enabled;
+			this.#epoch += 1;
+			this.#retries = 0;
+			this.#retryAt = null;
+			this.#regularAt = this.#now() + 15_000;
+			this.#pausedAt = null;
 		}
-		if (paused && this.pausedAt === null) this.pausedAt = this.now();
-		if (!paused && this.pausedAt !== null) {
-			const elapsed = this.now() - this.pausedAt;
-			this.regularAt += elapsed;
-			if (this.retryAt !== null) this.retryAt += elapsed;
-			this.pausedAt = null;
+		if (paused && this.#pausedAt === null) this.#pausedAt = this.#now();
+		if (!paused && this.#pausedAt !== null) {
+			const elapsed = this.#now() - this.#pausedAt;
+			this.#regularAt += elapsed;
+			if (this.#retryAt !== null) this.#retryAt += elapsed;
+			this.#pausedAt = null;
 		}
-		this.arm();
+		this.#arm();
 	}
 
 	reset(): void {
-		this.epoch += 1;
-		this.retries = 0;
-		this.retryAt = null;
-		this.regularAt = (this.pausedAt ?? this.now()) + REGULAR_INTERVAL;
-		this.arm();
+		this.#epoch += 1;
+		this.#retries = 0;
+		this.#retryAt = null;
+		this.#regularAt = (this.#pausedAt ?? this.#now()) + REGULAR_INTERVAL;
+		this.#arm();
 	}
 
-	private now(): number {
+	#now(): number {
 		return this.checks.clock.currentTimeMs();
 	}
 
-	private arm(): void {
+	#arm(): void {
 		this.checks.timer.cancel();
-		if (!this.enabled || this.pausedAt !== null || this.running) return;
+		if (!this.#enabled || this.#pausedAt !== null || this.#running) return;
 
 		const next = Math.min(
-			this.regularAt,
-			this.retryAt ?? Number.POSITIVE_INFINITY,
+			this.#regularAt,
+			this.#retryAt ?? Number.POSITIVE_INFINITY,
 		);
 		this.checks.timer.arm(
-			() => void this.run(),
-			Math.max(0, next - this.now()),
+			() => void this.#run(),
+			Math.max(0, next - this.#now()),
 		);
 	}
 
-	private async run(): Promise<void> {
-		const epoch = this.epoch;
-		if (this.regularAt <= this.now()) {
-			this.regularAt = this.now() + REGULAR_INTERVAL;
+	async #run(): Promise<void> {
+		const epoch = this.#epoch;
+		if (this.#regularAt <= this.#now()) {
+			this.#regularAt = this.#now() + REGULAR_INTERVAL;
 		}
 
-		this.retryAt = null;
-		this.running = true;
+		this.#retryAt = null;
+		this.#running = true;
 
 		try {
 			await this.checks.check();
-			if (epoch === this.epoch) this.retries = 0;
+			if (epoch === this.#epoch) this.#retries = 0;
 		} catch {
-			if (epoch === this.epoch && this.retries < RETRY_BUDGET) {
-				const delay = Math.min(15 * 60_000, 60_000 * 2 ** this.retries);
-				this.retries += 1;
-				this.retryAt =
-					(this.pausedAt ?? this.now()) +
+			if (epoch === this.#epoch && this.#retries < RETRY_BUDGET) {
+				const delay = Math.min(15 * 60_000, 60_000 * 2 ** this.#retries);
+				this.#retries += 1;
+				this.#retryAt =
+					(this.#pausedAt ?? this.#now()) +
 					Math.round(delay * (0.8 + this.checks.random() * 0.4));
 			}
 		} finally {
-			this.running = false;
-			this.arm();
+			this.#running = false;
+			this.#arm();
 		}
 	}
 }

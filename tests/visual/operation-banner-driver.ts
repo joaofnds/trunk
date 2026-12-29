@@ -89,7 +89,7 @@ class OperationBannerDriver {
 	}
 
 	isCut(words: string): Promise<boolean> {
-		return isCutShort(this.name(words));
+		return isCutShort(this.#name(words));
 	}
 
 	async clippedControls() {
@@ -99,13 +99,13 @@ class OperationBannerDriver {
 	}
 
 	async sharesLine(first: string, second: string): Promise<boolean> {
-		const one = await extentOf(this.name(first));
-		const other = await extentOf(this.name(second));
+		const one = await extentOf(this.#name(first));
+		const other = await extentOf(this.#name(second));
 
 		return one.top < other.bottom && other.top < one.bottom;
 	}
 
-	private name(words: string): Locator {
+	#name(words: string): Locator {
 		return this.banner.getByText(words, { exact: true });
 	}
 }

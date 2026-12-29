@@ -44,7 +44,7 @@ export interface ErrorOutput {
 }
 
 export class VisualHarness {
-	private readonly reports: Promise<void>[] = [];
+	readonly #reports: Promise<void>[] = [];
 
 	private constructor(
 		private readonly repos: string,
@@ -60,13 +60,13 @@ export class VisualHarness {
 	): Promise<VisualHarness> {
 		const opened = new Opened();
 		try {
-			return await VisualHarness.start(opened, shape, stopped, output);
+			return await VisualHarness.#start(opened, shape, stopped, output);
 		} catch (error) {
 			return closeAfterFailure(opened, error);
 		}
 	}
 
-	private static async start(
+	static async #start(
 		opened: Opened,
 		shape: HarnessShape,
 		stopped: AbortSignal,
@@ -77,7 +77,7 @@ export class VisualHarness {
 
 		const [fixtures, browsing] = await Promise.allSettled([
 			buildFixtures(repos, shape.cases, stopped),
-			VisualHarness.openPages(opened, shape.pages, repos, stopped),
+			VisualHarness.#openPages(opened, shape.pages, repos, stopped),
 		]);
 		stopped.throwIfAborted();
 		if (fixtures.status === "rejected") throw fixtures.reason;
@@ -87,7 +87,7 @@ export class VisualHarness {
 		return new VisualHarness(repos, browsing.value, opened, output);
 	}
 
-	private static async openPages(
+	static async #openPages(
 		opened: Opened,
 		count: number,
 		repos: string,
@@ -146,7 +146,7 @@ export class VisualHarness {
 		}
 
 		const abandon = () => {
-			this.reports.push(this.sayWhatItShowed(page).then(() => page.close()));
+			this.#reports.push(this.#sayWhatItShowed(page).then(() => page.close()));
 			this.browsing.pages.replaceBorrowed();
 			void test.annotate(
 				`what the page was owed when the test was abandoned:\n${page.describeOwed()}`,
@@ -159,7 +159,7 @@ export class VisualHarness {
 			await page.resetWindow();
 			return await act(await scene(page, test.signal));
 		} catch (error) {
-			if (test.signal.aborted) this.sayWhereItStopped(error);
+			if (test.signal.aborted) this.#sayWhereItStopped(error);
 			throw error;
 		} finally {
 			test.signal.removeEventListener("abort", abandon);
@@ -175,17 +175,17 @@ export class VisualHarness {
 
 	/** Closing a page first would lose what an abandoned test's page shows. */
 	async teardown(): Promise<void> {
-		await Promise.all(this.reports);
+		await Promise.all(this.#reports);
 		await this.browsing.pages.settled();
 		await this.opened.close();
 	}
 
-	private sayWhereItStopped(error: unknown): void {
+	#sayWhereItStopped(error: unknown): void {
 		const step = error instanceof Error ? error.stack : String(error);
 		this.output.write(`the test was abandoned at:\n${step}\n`);
 	}
 
-	private async sayWhatItShowed(page: AppPage): Promise<void> {
+	async #sayWhatItShowed(page: AppPage): Promise<void> {
 		const shown = await page.describeShown();
 		this.output.write(`the abandoned test's page showed:\n${shown}\n`);
 	}
@@ -195,34 +195,35 @@ export class VisualHarness {
  *  teardown stops a start still under way, whose fixture builds would otherwise
  *  run on and leave their repositories behind. */
 export class SuiteHarness {
-	private readonly stopping = new AbortController();
-	private started: Promise<VisualHarness | undefined> =
-		Promise.resolve(undefined);
+	readonly #stopping = new AbortController();
+	#started: Promise<VisualHarness | undefined> = Promise.resolve(undefined);
 
 	constructor(private readonly output: ErrorOutput) {}
 
 	start(shape: HarnessShape = GRAPH_SHAPE): Promise<VisualHarness> {
 		const starting = VisualHarness.setup(
 			shape,
-			this.stopping.signal,
+			this.#stopping.signal,
 			this.output,
 		);
-		this.started = starting.catch((error: unknown) => this.failedStart(error));
+		this.#started = starting.catch((error: unknown) =>
+			this.#failedStart(error),
+		);
 
 		return starting;
 	}
 
 	async teardown(): Promise<void> {
-		this.stopping.abort();
-		const harness = await this.started;
+		this.#stopping.abort();
+		const harness = await this.#started;
 		await harness?.teardown();
 	}
 
 	/** Before the stop, a failed start fails the suite's beforeAll. After it,
 	 *  vitest no longer awaits the start, so a failure other than the stop
 	 *  itself, a repository left undeleted, fails the teardown instead. */
-	private failedStart(error: unknown): undefined {
-		const stop = this.stopping.signal;
+	#failedStart(error: unknown): undefined {
+		const stop = this.#stopping.signal;
 		if (stop.aborted && error !== stop.reason) throw error;
 
 		return undefined;

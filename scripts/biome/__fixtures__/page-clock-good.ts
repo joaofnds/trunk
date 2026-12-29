@@ -5,16 +5,16 @@ interface Scheduler {
 }
 
 export class Reminder {
-	private timer: number | null = null;
+	#timer: number | null = null;
 
 	constructor(private readonly scheduler: Scheduler) {}
 
 	arm(remind: () => void): void {
-		this.timer = this.scheduler.setTimeout(remind, 100);
+		this.#timer = this.scheduler.setTimeout(remind, 100);
 	}
 
 	disarm(): void {
-		if (this.timer !== null) this.scheduler.clearTimeout(this.timer);
+		if (this.#timer !== null) this.scheduler.clearTimeout(this.#timer);
 	}
 
 	today(): Date {
@@ -22,6 +22,6 @@ export class Reminder {
 	}
 
 	setInterval(timer: number): void {
-		this.timer = timer;
+		this.#timer = timer;
 	}
 }

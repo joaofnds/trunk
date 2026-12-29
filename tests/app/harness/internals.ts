@@ -53,15 +53,15 @@ const TRAIL_LENGTH = 100;
  *  onto stdout and dispatch runs from the id map here. */
 export class TauriInternals {
 	readonly held = new HeldCommands();
-	private readonly callbacks = new Map<number, Callback>();
-	private readonly listeners = new Map<number, Listener>();
-	private readonly registering = new Set<Promise<number>>();
-	private readonly records: InvokeRecord[] = [];
-	private readonly fakes = new Map<string, TauriFake>();
-	private nextCallbackId = 1;
-	private closed = false;
-	private inFlight = 0;
-	private readonly trail: string[] = [];
+	readonly #callbacks = new Map<number, Callback>();
+	readonly #listeners = new Map<number, Listener>();
+	readonly #registering = new Set<Promise<number>>();
+	readonly #records: InvokeRecord[] = [];
+	readonly #fakes = new Map<string, TauriFake>();
+	#nextCallbackId = 1;
+	#closed = false;
+	#inFlight = 0;
+	readonly #trail: string[] = [];
 
 	constructor(private readonly host: HostChannel) {}
 
@@ -69,11 +69,11 @@ export class TauriInternals {
 	 *  construction because a Fake whose surface is callback-driven needs this
 	 *  object to dispatch through. */
 	route(fakes: readonly TauriFake[]): void {
-		for (const fake of fakes) this.fakes.set(fake.plugin, fake);
+		for (const fake of fakes) this.#fakes.set(fake.plugin, fake);
 	}
 
 	get invokes(): readonly InvokeRecord[] {
-		return this.records;
+		return this.#records;
 	}
 
 	/** A command stays counted until the turn its answer was read in has ended,
@@ -81,26 +81,26 @@ export class TauriInternals {
 	 *  zero read in between says it is idle while it is about to send its next
 	 *  command. */
 	get pendingInvokes(): number {
-		return this.inFlight;
+		return this.#inFlight;
 	}
 
 	get runningInvokes(): number {
-		return this.inFlight - this.held.keptFromHost;
+		return this.#inFlight - this.held.keptFromHost;
 	}
 
 	describeTrail(): string {
-		return this.trail.join("\n");
+		return this.#trail.join("\n");
 	}
 
 	install(): void {
-		this.host.onEvent((event, payload) => this.deliver(event, payload));
+		this.host.onEvent((event, payload) => this.#deliver(event, payload));
 
 		window.__TAURI_INTERNALS__ = {
 			invoke: (cmd: SentCommand, args: Record<string, unknown> = {}) =>
-				this.counted(cmd, args, this.invoke(cmd, args)),
+				this.#counted(cmd, args, this.#invoke(cmd, args)),
 			transformCallback: (handler: (payload: unknown) => void, once = false) =>
-				this.transformCallback(handler, once),
-			unregisterCallback: (id: number) => this.callbacks.delete(id),
+				this.#transformCallback(handler, once),
+			unregisterCallback: (id: number) => this.#callbacks.delete(id),
 			runCallback: (id: number, payload: unknown) =>
 				this.runCallback(id, payload),
 			convertFileSrc: (filePath: string, protocol = "asset") =>
@@ -114,7 +114,7 @@ export class TauriInternals {
 
 		window.__TAURI_EVENT_PLUGIN_INTERNALS__ = {
 			unregisterListener: (_event: string, eventId: number) =>
-				this.unregisterListener(eventId),
+				this.#unregisterListener(eventId),
 		};
 	}
 
@@ -126,21 +126,21 @@ export class TauriInternals {
 	 * next `setup` replaces the whole object.
 	 */
 	uninstall(): void {
-		this.closed = true;
+		this.#closed = true;
 	}
 
-	private async invoke(
+	async #invoke(
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
-		if (this.closed) return null;
+		if (this.#closed) return null;
 
 		const record = { cmd, args };
-		this.records.push(record);
+		this.#records.push(record);
 		const hold = this.held.ofCall(record);
 		if (hold) await hold.wait();
 
-		if (cmd === LISTEN) return await this.listen(args);
+		if (cmd === LISTEN) return await this.#listen(args);
 
 		if (cmd === UNLISTEN) return await this.host.invoke(cmd, args);
 
@@ -152,7 +152,7 @@ export class TauriInternals {
 			return result;
 		}
 
-		return this.fake(cmd).answer(commandOf(cmd), args);
+		return this.#fake(cmd).answer(commandOf(cmd), args);
 	}
 
 	/**
@@ -160,26 +160,26 @@ export class TauriInternals {
 	 * A silent `undefined` from a clipboard write would read as a copy that
 	 * copied nothing.
 	 */
-	private fake(cmd: SentCommand): TauriFake {
-		const fake = this.fakes.get(pluginOf(cmd));
+	#fake(cmd: SentCommand): TauriFake {
+		const fake = this.#fakes.get(pluginOf(cmd));
 		if (!fake) throw new Error(`no route for ${cmd}`);
 
 		return fake;
 	}
 
-	private listen(args: Record<string, unknown>): Promise<number> {
+	#listen(args: Record<string, unknown>): Promise<number> {
 		const listener = {
 			event: String(args.event),
 			callbackId: Number(args.handler),
 		};
 		const registration = this.host.invoke<number>(LISTEN, args, (id) =>
-			this.listeners.set(id, listener),
+			this.#listeners.set(id, listener),
 		);
 
-		this.registering.add(registration);
+		this.#registering.add(registration);
 		void registration
 			.catch(() => undefined)
-			.then(() => this.registering.delete(registration));
+			.then(() => this.#registering.delete(registration));
 
 		return registration;
 	}
@@ -189,27 +189,27 @@ export class TauriInternals {
 	 *  `repo-changed` once, and a listener that missed it never hears about the
 	 *  change. */
 	async registrationsSettled(): Promise<void> {
-		while (this.registering.size > 0) {
-			await Promise.allSettled(Array.from(this.registering));
+		while (this.#registering.size > 0) {
+			await Promise.allSettled(Array.from(this.#registering));
 		}
 	}
 
 	// Hands the application the answer itself rather than a promise chained on
 	// it, so counting a command adds no turn before the application sees it.
-	private counted(
+	#counted(
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 		answer: Promise<unknown>,
 	): Promise<unknown> {
-		this.inFlight += 1;
+		this.#inFlight += 1;
 		const { path: _path, ...named } = args;
 		const detail =
 			Object.keys(named).length > 0 ? ` ${JSON.stringify(named)}` : "";
-		this.record(`sent ${cmd}${detail}`);
+		this.#record(`sent ${cmd}${detail}`);
 		const answered = (entry: string) => {
-			this.record(entry);
+			this.#record(entry);
 			setTimeout(() => {
-				this.inFlight -= 1;
+				this.#inFlight -= 1;
 			});
 		};
 		answer.then(
@@ -221,45 +221,45 @@ export class TauriInternals {
 	}
 
 	mark(step: string): void {
-		this.record(`test: ${step}`);
+		this.#record(`test: ${step}`);
 	}
 
-	private transformCallback(
+	#transformCallback(
 		handler: (payload: unknown) => void,
 		once: boolean,
 	): number {
-		const id = this.nextCallbackId++;
-		this.callbacks.set(id, { handler, once });
+		const id = this.#nextCallbackId++;
+		this.#callbacks.set(id, { handler, once });
 
 		return id;
 	}
 
 	runCallback(id: number, payload: unknown): void {
-		const callback = this.callbacks.get(id);
+		const callback = this.#callbacks.get(id);
 		if (!callback) return;
 
-		if (callback.once) this.callbacks.delete(id);
+		if (callback.once) this.#callbacks.delete(id);
 		callback.handler(payload);
 	}
 
-	private unregisterListener(eventId: number): void {
-		const listener = this.listeners.get(eventId);
+	#unregisterListener(eventId: number): void {
+		const listener = this.#listeners.get(eventId);
 		if (!listener) return;
 
-		this.listeners.delete(eventId);
-		this.callbacks.delete(listener.callbackId);
+		this.#listeners.delete(eventId);
+		this.#callbacks.delete(listener.callbackId);
 	}
 
-	private deliver(event: string, payload: unknown): void {
-		if (this.closed) return;
+	#deliver(event: string, payload: unknown): void {
+		if (this.#closed) return;
 
-		const heard = Array.from(this.listeners.values()).filter(
+		const heard = Array.from(this.#listeners.values()).filter(
 			(listener) => listener.event === event,
 		).length;
-		this.record(
+		this.#record(
 			`read event ${event} ${JSON.stringify(payload)}, heard by ${heard} listeners`,
 		);
-		for (const [eventId, listener] of this.listeners) {
+		for (const [eventId, listener] of this.#listeners) {
 			if (listener.event !== event) continue;
 
 			this.runCallback(listener.callbackId, {
@@ -270,9 +270,9 @@ export class TauriInternals {
 		}
 	}
 
-	private record(entry: string): void {
-		this.trail.push(entry);
-		if (this.trail.length > TRAIL_LENGTH) this.trail.shift();
+	#record(entry: string): void {
+		this.#trail.push(entry);
+		if (this.#trail.length > TRAIL_LENGTH) this.#trail.shift();
 	}
 }
 

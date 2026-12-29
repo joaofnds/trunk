@@ -17,15 +17,15 @@ export class SeededGraph {
 	constructor(private readonly graph: GraphResponse) {}
 
 	page(args: PageRead): GraphResponse | null {
-		if (args.revision != null) this.refuseAnother(args.revision);
+		if (args.revision != null) this.#refuseAnother(args.revision);
 
-		const span = this.span(args);
+		const span = this.#span(args);
 
-		return span && this.rows(span);
+		return span && this.#rows(span);
 	}
 
 	prefix({ loaded }: CommandArguments["get_graph_prefix"]): GraphResponse {
-		return this.rows({ offset: 0, count: Math.max(loaded, PAGE) });
+		return this.#rows({ offset: 0, count: Math.max(loaded, PAGE) });
 	}
 
 	refreshed(
@@ -40,7 +40,7 @@ export class SeededGraph {
 		all: Readonly<Record<string, DiffStat>>,
 		{ offset, count }: CommandArguments["get_commit_stats"],
 	): Record<string, DiffStat> {
-		const shown = this.commits({
+		const shown = this.#commits({
 			offset,
 			count: Math.min(PAGE, count),
 		});
@@ -50,7 +50,7 @@ export class SeededGraph {
 		);
 	}
 
-	private refuseAnother(revision: number): void {
+	#refuseAnother(revision: number): void {
 		if (revision === this.graph.revision) return;
 
 		throw {
@@ -59,7 +59,7 @@ export class SeededGraph {
 		} satisfies CommandError;
 	}
 
-	private span({ offset, through }: PageRead): Span | null {
+	#span({ offset, through }: PageRead): Span | null {
 		if (through == null) return { offset, count: PAGE };
 
 		const row = this.graph.commits.findIndex(({ oid }) => oid === through);
@@ -68,15 +68,15 @@ export class SeededGraph {
 		return { offset, count: Math.max(PAGE, row + PAGE - offset) };
 	}
 
-	private rows(span: Span): GraphResponse {
+	#rows(span: Span): GraphResponse {
 		return {
 			...this.graph,
-			commits: this.commits(span),
+			commits: this.#commits(span),
 			has_more: span.offset + span.count < this.graph.commits.length,
 		};
 	}
 
-	private commits({ offset, count }: Span) {
+	#commits({ offset, count }: Span) {
 		return this.graph.commits.slice(offset, offset + count);
 	}
 }

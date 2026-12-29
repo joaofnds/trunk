@@ -25,8 +25,8 @@ interface NextReply {
 }
 
 export class NextReplies {
-	private readonly queued = new Map<SentCommand, NextReply[]>();
-	private readonly held = new Set<PromiseWithResolvers<unknown>>();
+	readonly #queued = new Map<SentCommand, NextReply[]>();
+	readonly #held = new Set<PromiseWithResolvers<unknown>>();
 
 	hold<Command extends SentCommand>(
 		command: Command,
@@ -34,11 +34,11 @@ export class NextReplies {
 	): HeldReply<Command> {
 		const entered = Promise.withResolvers<SentArguments[Command]>();
 		const answer = Promise.withResolvers<unknown>();
-		this.queue(command, {
+		this.#queue(command, {
 			matches: (args) => matches(args as SentArguments[Command]),
 			reply: (args) => {
 				entered.resolve(args as SentArguments[Command]);
-				this.held.add(answer);
+				this.#held.add(answer);
 
 				return answer.promise;
 			},
@@ -56,14 +56,14 @@ export class NextReplies {
 		error: CommandError,
 		matches: Matches<Command>,
 	): void {
-		this.queue(command, {
+		this.#queue(command, {
 			matches: (args) => matches(args as SentArguments[Command]),
 			reply: () => Promise.reject(error),
 		});
 	}
 
 	take(command: SentCommand, args: Args): Promise<unknown> | undefined {
-		const queued = this.queued.get(command) ?? [];
+		const queued = this.#queued.get(command) ?? [];
 		const index = queued.findIndex((next) => next.matches(args));
 		if (index === -1) return undefined;
 
@@ -71,17 +71,17 @@ export class NextReplies {
 	}
 
 	clear(): void {
-		this.queued.clear();
+		this.#queued.clear();
 	}
 
 	/** The window counts the calls it waits for across tests, so one left running
 	 *  would hold up a later test's restart. */
 	abandon(): void {
-		for (const answer of this.held) answer.reject(TEST_ENDED);
-		this.held.clear();
+		for (const answer of this.#held) answer.reject(TEST_ENDED);
+		this.#held.clear();
 	}
 
-	private queue(command: SentCommand, next: NextReply): void {
-		this.queued.set(command, [...(this.queued.get(command) ?? []), next]);
+	#queue(command: SentCommand, next: NextReply): void {
+		this.#queued.set(command, [...(this.#queued.get(command) ?? []), next]);
 	}
 }

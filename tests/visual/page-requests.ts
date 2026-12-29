@@ -1,18 +1,18 @@
 import type { Page, Request } from "playwright";
 
 export class PageRequests {
-	private readonly unanswered = new Set<Request>();
+	readonly #unanswered = new Set<Request>();
 
 	constructor(page: Page) {
-		page.on("request", (request) => this.unanswered.add(request));
-		page.on("requestfinished", (request) => this.unanswered.delete(request));
-		page.on("requestfailed", (request) => this.unanswered.delete(request));
+		page.on("request", (request) => this.#unanswered.add(request));
+		page.on("requestfinished", (request) => this.#unanswered.delete(request));
+		page.on("requestfailed", (request) => this.#unanswered.delete(request));
 	}
 
 	describe(): string {
-		if (this.unanswered.size === 0) return "no page request outstanding";
+		if (this.#unanswered.size === 0) return "no page request outstanding";
 
-		const lines = Array.from(this.unanswered).map(
+		const lines = Array.from(this.#unanswered).map(
 			(request) => `  ${request.method()} ${request.url()}`,
 		);
 

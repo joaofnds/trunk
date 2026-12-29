@@ -51,18 +51,18 @@ export class CatalogHarness {
 	 *  one, which costs less, as each graph page's does. A capture that fails
 	 *  here is taken again by the test, which reports the failure. */
 	async warmUp(): Promise<void> {
-		await this.captureUntil(NEVER_ABANDONED).catch(() => undefined);
+		await this.#captureUntil(NEVER_ABANDONED).catch(() => undefined);
 	}
 
 	/** The whole catalog with every text label masked, since glyphs differ
 	 *  between machines by more than the tolerance (docs/visual-regression.md)
 	 *  and the tokens and primitives around them are what the baseline pins. */
 	capture(test: CaptureTest): Promise<Buffer> {
-		return this.captureUntil(test.signal);
+		return this.#captureUntil(test.signal);
 	}
 
 	async unmaskedText(test: CaptureTest): Promise<string[]> {
-		const catalog = await this.loaded(test.signal);
+		const catalog = await this.#loaded(test.signal);
 
 		return catalog.evaluate(textOutside, UNDRAWN_TEXT);
 	}
@@ -70,14 +70,14 @@ export class CatalogHarness {
 	/** Plain Tab, which WebKit walks past a button that names no `tabindex`
 	 *  unless the system's keyboard navigation is on. */
 	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
-		const catalog = await this.loaded(test.signal);
+		const catalog = await this.#loaded(test.signal);
 		const rings = await catalog.evaluate((catalog) =>
 			window.__trunkFocus.browserRings(catalog),
 		);
 		const walk = await catalog.evaluateHandle((catalog) =>
 			window.__trunkFocus.watch(catalog),
 		);
-		const cameRound = await this.tabsBackRound(walk);
+		const cameRound = await this.#tabsBackRound(walk);
 		if (!cameRound) {
 			return [...rings, `Tab never came back round in ${MAX_TAB_STOPS} stops`];
 		}
@@ -96,7 +96,7 @@ export class CatalogHarness {
 		key: "ArrowLeft" | "ArrowRight",
 		test: CaptureTest,
 	): Promise<{ name: string | null; ringed: boolean }> {
-		const catalog = await this.loaded(test.signal);
+		const catalog = await this.#loaded(test.signal);
 		await catalog.getByRole("radio", { checked: true }).focus();
 
 		await this.page.keyboard.press(key);
@@ -107,7 +107,7 @@ export class CatalogHarness {
 		}));
 	}
 
-	private async tabsBackRound(walk: JSHandle<FocusWalk>): Promise<boolean> {
+	async #tabsBackRound(walk: JSHandle<FocusWalk>): Promise<boolean> {
 		for (let stop = 0; stop < MAX_TAB_STOPS; stop += TAB_STOPS_PER_CHECK) {
 			for (let press = 0; press < TAB_STOPS_PER_CHECK; press++) {
 				await this.page.keyboard.press("Tab");
@@ -118,7 +118,7 @@ export class CatalogHarness {
 		return false;
 	}
 
-	private async loaded(abandoned: AbortSignal): Promise<Locator> {
+	async #loaded(abandoned: AbortSignal): Promise<Locator> {
 		await this.page.goto(this.url, { signal: abandoned });
 		const catalog = this.page.locator("[data-testid=catalog]");
 		await catalog.waitFor({ signal: abandoned });
@@ -126,8 +126,8 @@ export class CatalogHarness {
 		return catalog;
 	}
 
-	private async captureUntil(abandoned: AbortSignal): Promise<Buffer> {
-		const catalog = await this.loaded(abandoned);
+	async #captureUntil(abandoned: AbortSignal): Promise<Buffer> {
+		const catalog = await this.#loaded(abandoned);
 
 		return settled(async () => {
 			await painted(this.page);

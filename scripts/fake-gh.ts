@@ -17,7 +17,7 @@ export class FakeGh {
 		onTestFinished(() => rm(bin, { recursive: true, force: true }));
 		await writeFile(join(bin, "answers"), `${answers.join("\n")}\n`);
 
-		return FakeGh.installed({
+		return FakeGh.#installed({
 			bin,
 			script: `head -1 answers
 if [ "$(wc -l < answers)" -gt 1 ]; then
@@ -38,7 +38,7 @@ fi
 			await writeFile(join(bin, release.tagName), JSON.stringify(release));
 		}
 
-		return FakeGh.installed({
+		return FakeGh.#installed({
 			bin,
 			script: `tag=$3
 [[ $tag == v* ]] || tag=${latest.tagName}
@@ -47,7 +47,7 @@ cat "$tag"
 		});
 	}
 
-	private static async installed({
+	static async #installed({
 		bin,
 		script,
 	}: {

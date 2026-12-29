@@ -13,8 +13,8 @@ interface Unanswered {
  * says which lines shared a chunk.
  */
 export class FakeHostChannel implements HostChannel {
-	private readonly handlers: EventHandler[] = [];
-	private readonly unanswered: Unanswered[] = [];
+	readonly #handlers: EventHandler[] = [];
+	readonly #unanswered: Unanswered[] = [];
 
 	invoke<T>(
 		_cmd: string,
@@ -22,7 +22,7 @@ export class FakeHostChannel implements HostChannel {
 		onReply?: (value: T) => void,
 	): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
-			this.unanswered.push({
+			this.#unanswered.push({
 				answer: (value) => {
 					const answer = value as T;
 					onReply?.(answer);
@@ -34,24 +34,24 @@ export class FakeHostChannel implements HostChannel {
 	}
 
 	onEvent(handler: EventHandler): void {
-		this.handlers.push(handler);
+		this.#handlers.push(handler);
 	}
 
 	reply(value: unknown): void {
-		const request = this.unanswered.shift();
+		const request = this.#unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
 
 		request.answer(value);
 	}
 
 	fail(error: unknown): void {
-		const request = this.unanswered.shift();
+		const request = this.#unanswered.shift();
 		if (!request) throw new Error("no command is waiting for a reply");
 
 		request.refuse(error);
 	}
 
 	push(event: string, payload: unknown): void {
-		for (const handler of this.handlers) handler(event, payload);
+		for (const handler of this.#handlers) handler(event, payload);
 	}
 }

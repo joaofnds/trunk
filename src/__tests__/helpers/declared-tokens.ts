@@ -7,10 +7,10 @@ const UNITS = /^calc\((\d+) \* var\(--u\)\)$/;
 /** The custom properties a stylesheet declares at the top of its one block, each
  *  value on one line however the formatter broke it. */
 export class DeclaredTokens {
-	private readonly values: ReadonlyMap<string, string>;
+	readonly #values: ReadonlyMap<string, string>;
 
 	constructor(stylesheet: "tokens.css" | "theme.css") {
-		this.values = new Map(
+		this.#values = new Map(
 			Array.from(
 				stylesOf(stylesheet).matchAll(DECLARATION),
 				(declaration): [string, string] => [
@@ -22,7 +22,7 @@ export class DeclaredTokens {
 	}
 
 	entries(prefix = "--"): [string, string][] {
-		return Array.from(this.values).filter(([name]) => name.startsWith(prefix));
+		return Array.from(this.#values).filter(([name]) => name.startsWith(prefix));
 	}
 
 	names(prefix = "--"): string[] {
@@ -30,7 +30,7 @@ export class DeclaredTokens {
 	}
 
 	valueOf(name: string): string | undefined {
-		return this.values.get(name);
+		return this.#values.get(name);
 	}
 
 	unitsOf(name: string): number {

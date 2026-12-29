@@ -28,61 +28,61 @@ interface Capture {
 }
 
 export class UpdatePreparation {
-	private readonly participants = new Set<UpdateParticipant>();
-	private running = false;
-	private stopWaiting: (() => void) | null = null;
+	readonly #participants = new Set<UpdateParticipant>();
+	#running = false;
+	#stopWaiting: (() => void) | null = null;
 
 	constructor(private readonly host: PreparationHost) {}
 
 	register(participant: UpdateParticipant): () => void {
-		this.participants.add(participant);
-		return () => this.participants.delete(participant);
+		this.#participants.add(participant);
+		return () => this.#participants.delete(participant);
 	}
 
 	async install(version: string): Promise<void> {
-		if (this.running) throw new Error("An update is already being prepared.");
+		if (this.#running) throw new Error("An update is already being prepared.");
 
-		this.running = true;
+		this.#running = true;
 		try {
-			this.refuseBlocked();
-			if (await this.unlessCancelled(this.host.settle())) {
-				await this.prepareAndInstall(version);
+			this.#refuseBlocked();
+			if (await this.#unlessCancelled(this.host.settle())) {
+				await this.#prepareAndInstall(version);
 			}
 		} finally {
-			this.running = false;
+			this.#running = false;
 		}
 	}
 
 	cancel(): void {
-		this.stopWaiting?.();
+		this.#stopWaiting?.();
 	}
 
-	private refuseBlocked(): void {
-		for (const participant of this.participants) {
+	#refuseBlocked(): void {
+		for (const participant of this.#participants) {
 			const blocker = participant.capture().blocker;
 			if (blocker) throw new Error(blocker);
 		}
 	}
 
-	private async unlessCancelled(work: Promise<void>): Promise<boolean> {
+	async #unlessCancelled(work: Promise<void>): Promise<boolean> {
 		const cancelled = new Promise<false>((resolve) => {
-			this.stopWaiting = () => resolve(false);
+			this.#stopWaiting = () => resolve(false);
 		});
 		this.host.setWaiting(true);
 		try {
 			return await Promise.race([work.then(() => true), cancelled]);
 		} finally {
-			this.stopWaiting = null;
+			this.#stopWaiting = null;
 			this.host.setWaiting(false);
 		}
 	}
 
-	private async prepareAndInstall(version: string): Promise<void> {
+	async #prepareAndInstall(version: string): Promise<void> {
 		this.host.freeze();
 		let captures: Capture[];
 		let permit: UpdatePermit;
 		try {
-			captures = this.capture();
+			captures = this.#capture();
 			permit = await this.host.prepare(version);
 		} catch (error) {
 			this.host.unfreeze();
@@ -90,20 +90,20 @@ export class UpdatePreparation {
 		}
 
 		try {
-			if (await this.unlessCancelled(this.host.drained(permit))) {
-				await this.flushAndInstall(version, permit, captures);
+			if (await this.#unlessCancelled(this.host.drained(permit))) {
+				await this.#flushAndInstall(version, permit, captures);
 				return;
 			}
 		} catch (error) {
-			await this.stop(permit, captures, error);
+			await this.#stop(permit, captures, error);
 			throw error;
 		}
 
-		await this.stop(permit, captures, null);
+		await this.#stop(permit, captures, null);
 	}
 
-	private capture(): Capture[] {
-		const captures = Array.from(this.participants).map((participant) => ({
+	#capture(): Capture[] {
+		const captures = Array.from(this.#participants).map((participant) => ({
 			participant,
 			capture: participant.capture(),
 		}));
@@ -115,7 +115,7 @@ export class UpdatePreparation {
 		return captures;
 	}
 
-	private async flushAndInstall(
+	async #flushAndInstall(
 		version: string,
 		permit: UpdatePermit,
 		captures: readonly Capture[],
@@ -128,7 +128,7 @@ export class UpdatePreparation {
 		for (const result of results) {
 			if (result.status === "rejected") throw result.reason;
 		}
-		if (captures.length !== this.participants.size) {
+		if (captures.length !== this.#participants.size) {
 			throw new Error(
 				"Open editors changed while preparing the update. Try again.",
 			);
@@ -137,7 +137,7 @@ export class UpdatePreparation {
 		for (const { participant, capture } of captures) {
 			const current = participant.capture();
 			if (
-				!this.participants.has(participant) ||
+				!this.#participants.has(participant) ||
 				current.blocker ||
 				current.generation !== capture.generation
 			) {
@@ -150,7 +150,7 @@ export class UpdatePreparation {
 		await this.host.install(version, permit);
 	}
 
-	private async stop(
+	async #stop(
 		permit: UpdatePermit,
 		captures: readonly Capture[],
 		cause: unknown,

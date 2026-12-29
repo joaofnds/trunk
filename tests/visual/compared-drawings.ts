@@ -39,8 +39,8 @@ export class ComparedDrawings {
 	): Promise<number> {
 		const { pixels } = await pixelDifference(
 			this.browser,
-			await this.drawn(baseline),
-			await this.drawn(capture),
+			await this.#drawn(baseline),
+			await this.#drawn(capture),
 		);
 
 		return pixels;
@@ -50,7 +50,7 @@ export class ComparedDrawings {
 		return this.opened.close();
 	}
 
-	private async drawn(dots: readonly Dot[]): Promise<Buffer> {
+	async #drawn(dots: readonly Dot[]): Promise<Buffer> {
 		const boxes = dots.map(
 			({ x, y, width = 1, height = 1, grey }) =>
 				`<div style="position: absolute; left: ${x}px; top: ${y}px; width: ${width}px; height: ${height}px; background: rgb(${grey} ${grey} ${grey})"></div>`,

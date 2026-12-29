@@ -13,92 +13,92 @@ const REPO = "/test/repo";
 export class LinearHistory {
 	readonly refused: string[] = [];
 	repaint: (tip: string) => void = () => {};
-	private head: number;
-	private held: Promise<void> | null = null;
+	#head: number;
+	#held: Promise<void> | null = null;
 
 	constructor(
 		private readonly host: RepositoryReadHost,
 		private readonly commits: readonly string[],
 	) {
-		this.head = commits.length - 1;
+		this.#head = commits.length - 1;
 
-		host.answers("commit_to_undo", () => this.toUndo);
+		host.answers("commit_to_undo", () => this.#toUndo);
 		host.answers("head_oid", () => this.tip);
 		host.answers("undo_commit", ({ expectedHeadOid }) =>
-			this.afterHold(() => this.undo(expectedHeadOid)),
+			this.#afterHold(() => this.#undo(expectedHeadOid)),
 		);
 		host.answers("redo_commit", ({ undoneOid, expectedHeadOid }) =>
-			this.afterHold(() => this.redo(undoneOid, expectedHeadOid)),
+			this.#afterHold(() => this.#redo(undoneOid, expectedHeadOid)),
 		);
 	}
 
 	get tip(): string {
-		return this.commits[this.head];
+		return this.commits[this.#head];
 	}
 
-	private get toUndo(): CommitToUndo | null {
-		return this.head > 0 ? { summary: this.tip } : null;
+	get #toUndo(): CommitToUndo | null {
+		return this.#head > 0 ? { summary: this.tip } : null;
 	}
 
 	hold(): () => void {
 		const { promise, resolve } = Promise.withResolvers<void>();
-		this.held = promise;
+		this.#held = promise;
 
 		return resolve;
 	}
 
-	private async afterHold<T>(step: () => Promise<T>): Promise<T> {
-		const wait = this.held;
-		this.held = null;
+	async #afterHold<T>(step: () => Promise<T>): Promise<T> {
+		const wait = this.#held;
+		this.#held = null;
 		await wait;
 
 		return step();
 	}
 
-	private async undo(expectedHeadOid: string) {
+	async #undo(expectedHeadOid: string) {
 		if (expectedHeadOid !== this.tip) {
-			throw this.refuse(`undo from ${this.tip}`, {
+			throw this.#refuse(`undo from ${this.tip}`, {
 				code: "undo_stale",
 				message: "HEAD moved",
 			});
 		}
 
-		if (this.head === 0) {
-			throw this.refuse("undo of a root commit", {
+		if (this.#head === 0) {
+			throw this.#refuse("undo of a root commit", {
 				code: "nothing_to_undo",
 				message: "Cannot undo the root commit",
 			});
 		}
 
 		const undone = this.tip;
-		this.head -= 1;
-		await this.announce();
+		this.#head -= 1;
+		await this.#announce();
 
 		return {
 			head_oid: this.tip,
 			undone_oid: undone,
-			next_to_undo: this.toUndo,
+			next_to_undo: this.#toUndo,
 		};
 	}
 
-	private async redo(undoneOid: string, expectedHeadOid: string) {
+	async #redo(undoneOid: string, expectedHeadOid: string) {
 		if (expectedHeadOid !== this.tip) {
-			throw this.refuse(`redo from ${this.tip}`, {
+			throw this.#refuse(`redo from ${this.tip}`, {
 				code: "redo_stale",
 				message: "HEAD moved",
 			});
 		}
 
-		this.head = this.commits.indexOf(undoneOid);
-		await this.announce();
+		this.#head = this.commits.indexOf(undoneOid);
+		await this.#announce();
 	}
 
-	private refuse(step: string, error: CommandError): CommandError {
+	#refuse(step: string, error: CommandError): CommandError {
 		this.refused.push(step);
 		return error;
 	}
 
-	private async announce(): Promise<void> {
+	async #announce(): Promise<void> {
 		await this.host.emitRepoChanged(REPO, { kind: "command", revision: null });
 		this.repaint(this.tip);
 	}

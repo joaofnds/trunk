@@ -13,14 +13,14 @@ export const branchDialog: Scene<BranchDialog> = async (app, signal) => {
 
 class BranchDialog {
 	readonly name: Locator;
-	private readonly dialog: Locator;
+	readonly #dialog: Locator;
 
 	constructor(
 		private readonly app: AppPage,
 		private readonly signal: AbortSignal,
 	) {
-		this.dialog = app.page.getByRole("dialog", { name: "Create Branch" });
-		this.name = this.dialog.getByRole("textbox", { name: "Branch name" });
+		this.#dialog = app.page.getByRole("dialog", { name: "Create Branch" });
+		this.name = this.#dialog.getByRole("textbox", { name: "Branch name" });
 	}
 
 	async open(): Promise<void> {
@@ -32,7 +32,7 @@ class BranchDialog {
 	}
 
 	isOpen(): Promise<boolean> {
-		return this.dialog.isVisible();
+		return this.#dialog.isVisible();
 	}
 
 	branch(name: string): Locator {

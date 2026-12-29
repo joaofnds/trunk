@@ -22,7 +22,7 @@ export class DiffTextDriver {
 	readonly pointedLine: PointedLine;
 	readonly comments: CodeComments;
 	readonly layout: CodeLayout;
-	private readonly page: Page;
+	readonly #page: Page;
 
 	constructor(
 		private readonly app: AppPage,
@@ -30,7 +30,7 @@ export class DiffTextDriver {
 		private readonly signal: AbortSignal,
 		private readonly wrapControl: "more" | "toggle" = "more",
 	) {
-		this.page = app.page;
+		this.#page = app.page;
 		this.selection = new CodeSelection(app.page, viewport, signal);
 		this.pointedLine = new PointedLine(app.page, viewport, signal);
 		this.comments = new CodeComments(app.page, viewport, signal);
@@ -51,9 +51,9 @@ export class DiffTextDriver {
 
 	async wrap() {
 		if (this.wrapControl === "more") {
-			await chooseFromMore(this.page, "Wrap Lines", this.signal);
+			await chooseFromMore(this.#page, "Wrap Lines", this.signal);
 		} else {
-			await this.page
+			await this.#page
 				.getByRole("button", { name: "Toggle word wrap", exact: true })
 				.click({ signal: this.signal });
 		}
@@ -72,27 +72,27 @@ export class DiffTextDriver {
 	}
 
 	selectProse(text: string): Promise<ProseSelection> {
-		return selectProse(this.page, this.prose(text), this.signal);
+		return selectProse(this.#page, this.#prose(text), this.signal);
 	}
 
 	async selectAllFrom(line: string): Promise<string> {
 		await codeLine(this.viewport, line).click({ signal: this.signal });
-		await selectAll(this.page);
+		await selectAll(this.#page);
 
 		return this.selection.copy();
 	}
 
 	async selectAllFromProse(text: string): Promise<string> {
-		await this.prose(text).click({ signal: this.signal });
-		await selectAll(this.page);
+		await this.#prose(text).click({ signal: this.signal });
+		await selectAll(this.#page);
 
-		return selectedText(this.page);
+		return selectedText(this.#page);
 	}
 
 	async dragIntoProse(line: string, text: string): Promise<string> {
 		await dragAcross(
-			this.page,
-			{ from: codeLine(this.viewport, line), to: this.prose(text) },
+			this.#page,
+			{ from: codeLine(this.viewport, line), to: this.#prose(text) },
 			this.signal,
 		);
 
@@ -101,8 +101,8 @@ export class DiffTextDriver {
 
 	async dragFromProse(text: string, line: string): Promise<string> {
 		await dragAcross(
-			this.page,
-			{ from: this.prose(text), to: codeLine(this.viewport, line) },
+			this.#page,
+			{ from: this.#prose(text), to: codeLine(this.viewport, line) },
 			this.signal,
 		);
 
@@ -110,12 +110,12 @@ export class DiffTextDriver {
 	}
 
 	async dragIntoIncoming(line: string, incoming: string): Promise<string> {
-		const pane = this.page.getByRole("region", {
+		const pane = this.#page.getByRole("region", {
 			name: "Incoming (Theirs)",
 			exact: true,
 		});
 		await dragAcross(
-			this.page,
+			this.#page,
 			{
 				from: codeLine(this.viewport, line),
 				to: codeLine(pane, incoming),
@@ -128,13 +128,13 @@ export class DiffTextDriver {
 
 	tripleClickProse(text: string): Promise<string> {
 		return tripleClick(
-			this.page,
+			this.#page,
 			this.viewport.getByText(text, { exact: true }).first(),
 			this.signal,
 		);
 	}
 
-	private prose(text: string): Locator {
-		return this.page.getByText(text, { exact: true }).first();
+	#prose(text: string): Locator {
+		return this.#page.getByText(text, { exact: true }).first();
 	}
 }

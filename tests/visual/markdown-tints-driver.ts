@@ -69,17 +69,17 @@ class MarkdownTints {
 		const block = await extentOf(
 			this.document.locator(RENDERED_BLOCK).filter({ hasText: item }),
 		);
-		return this.colorsAcross(this.item(item), block);
+		return this.#colorsAcross(this.#item(item), block);
 	}
 
 	/** The colors between the edge of the mark around the picture and the
 	 *  picture, in the picture's top row. */
 	async leftOfPicture(name: string): Promise<ColorRun[]> {
 		const picture = this.document.getByAltText(name);
-		const markLeft = await leftOf(this.markAround(picture));
+		const markLeft = await leftOf(this.#markAround(picture));
 		const pictureLeft = await leftOf(picture);
 
-		return this.colorsAcross(picture, {
+		return this.#colorsAcross(picture, {
 			left: markLeft,
 			width: Math.floor(pictureLeft) - markLeft,
 		});
@@ -87,13 +87,13 @@ class MarkdownTints {
 
 	lineOverPicture(name: string): Promise<string> {
 		return styleOf(
-			this.markAround(this.document.getByAltText(name)),
+			this.#markAround(this.document.getByAltText(name)),
 			"text-decoration-line",
 		);
 	}
 
 	async textEdges(item: string) {
-		const box = this.item(item);
+		const box = this.#item(item);
 		const right = await rightOf(box);
 		const padding = await styleOf(box, "padding-right");
 
@@ -103,7 +103,7 @@ class MarkdownTints {
 		};
 	}
 
-	private async colorsAcross(
+	async #colorsAcross(
 		item: Locator,
 		{ left, width }: { readonly left: number; readonly width: number },
 	): Promise<ColorRun[]> {
@@ -114,11 +114,11 @@ class MarkdownTints {
 		return colorRuns(await captureColorLine(this.page, line, this.signal));
 	}
 
-	private markAround(picture: Locator): Locator {
+	#markAround(picture: Locator): Locator {
 		return picture.locator("xpath=..");
 	}
 
-	private item(text: string): Locator {
+	#item(text: string): Locator {
 		return this.document.getByRole("listitem").filter({ hasText: text });
 	}
 }

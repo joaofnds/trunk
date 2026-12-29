@@ -31,14 +31,14 @@ export function longNamedDiff(style: FileLabelStyle): Scene<FileNamesDriver> {
 }
 
 class FileNamesDriver {
-	private readonly name: Locator;
+	readonly #name: Locator;
 
 	constructor(
 		private readonly app: AppPage,
 		private readonly signal: AbortSignal,
 		style: FileLabelStyle,
 	) {
-		this.name = app.page.getByTestId("diff-path").getByTestId(DRAWN_IN[style]);
+		this.#name = app.page.getByTestId("diff-path").getByTestId(DRAWN_IN[style]);
 	}
 
 	/** What the diff's header draws of the file's name where it cuts it, in a narrow
@@ -47,11 +47,13 @@ class FileNamesDriver {
 		const signal = this.signal;
 		await this.app.resize(592, 480);
 		await this.app.idle(signal);
-		const cut = await this.name.getByTestId("name-cut").textContent({ signal });
+		const cut = await this.#name
+			.getByTestId("name-cut")
+			.textContent({ signal });
 
 		await this.app.resize(1600, 800);
 		await this.app.idle(signal);
-		const whole = await this.name.textContent({ signal });
+		const whole = await this.#name.textContent({ signal });
 
 		return { cut, whole };
 	}

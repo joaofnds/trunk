@@ -11,12 +11,12 @@ interface Setup {
 export class UpdateChecks {
 	readonly clock = new FakeScheduler();
 	readonly startedAt: number[] = [];
-	private readonly scheduler: UpdateCheckScheduler;
-	private failing = true;
+	readonly #scheduler: UpdateCheckScheduler;
+	#failing = true;
 
-	constructor({ random = 0.5, check = () => this.answer() }: Setup = {}) {
-		this.scheduler = new UpdateCheckScheduler({
-			timer: this.timer(),
+	constructor({ random = 0.5, check = () => this.#answer() }: Setup = {}) {
+		this.#scheduler = new UpdateCheckScheduler({
+			timer: this.#timer(),
 			clock: this.clock,
 			random: () => random,
 			check: () => {
@@ -27,23 +27,23 @@ export class UpdateChecks {
 	}
 
 	start(): void {
-		this.scheduler.update({ enabled: true, paused: false });
+		this.#scheduler.update({ enabled: true, paused: false });
 	}
 
 	pause(): void {
-		this.scheduler.update({ enabled: true, paused: true });
+		this.#scheduler.update({ enabled: true, paused: true });
 	}
 
 	stop(): void {
-		this.scheduler.update({ enabled: false, paused: false });
+		this.#scheduler.update({ enabled: false, paused: false });
 	}
 
 	reset(): void {
-		this.scheduler.reset();
+		this.#scheduler.reset();
 	}
 
 	succeed(): void {
-		this.failing = false;
+		this.#failing = false;
 	}
 
 	async advance(ms: number): Promise<void> {
@@ -51,11 +51,11 @@ export class UpdateChecks {
 		await setImmediate();
 	}
 
-	private async answer(): Promise<void> {
-		if (this.failing) throw new Error("offline");
+	async #answer(): Promise<void> {
+		if (this.#failing) throw new Error("offline");
 	}
 
-	private timer(): OwnedTimer {
+	#timer(): OwnedTimer {
 		const { clock } = this;
 		let handle: number | undefined;
 

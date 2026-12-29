@@ -47,15 +47,15 @@ export class MarkdownCommentDriver {
 		private readonly signal: AbortSignal,
 	) {}
 
-	private get editor() {
+	get #editor() {
 		return this.page.getByRole("textbox", { name: "Comment", exact: true });
 	}
 
-	private get markdown() {
+	get #markdown() {
 		return this.page.locator(RENDERED_DIFF);
 	}
 
-	private button(name: string) {
+	#button(name: string) {
 		return this.page.getByRole("button", { name, exact: true });
 	}
 
@@ -157,7 +157,7 @@ export class MarkdownCommentDriver {
 			.click({
 				signal: this.signal,
 			});
-		await this.markdown
+		await this.#markdown
 			.getByText(lastParagraph, { exact: true })
 			.first()
 			.waitFor({
@@ -169,20 +169,20 @@ export class MarkdownCommentDriver {
 	selectRendered(text: string): Promise<ProseSelection> {
 		return selectProse(
 			this.page,
-			this.markdown.getByText(text, { exact: true }).first(),
+			this.#markdown.getByText(text, { exact: true }).first(),
 			this.signal,
 		);
 	}
 
 	async showsSplit(): Promise<boolean> {
-		const missing = await this.markdown
+		const missing = await this.#markdown
 			.getByText("Not present at this revision")
 			.count();
 		return missing === 1;
 	}
 
 	renderedLayout(): Promise<"inline" | "split"> {
-		return this.markdown.evaluate((viewport) =>
+		return this.#markdown.evaluate((viewport) =>
 			viewport.querySelector('[data-testid="rendered-columns"]')
 				? "split"
 				: "inline",
@@ -190,7 +190,7 @@ export class MarkdownCommentDriver {
 	}
 
 	splitRows() {
-		return this.markdown.evaluate((viewport) => {
+		return this.#markdown.evaluate((viewport) => {
 			const rowsOf = (side: LineSide) =>
 				Array.from(viewport.querySelectorAll(`[data-side="${side}"]`)).map(
 					(cell) => {
@@ -203,17 +203,17 @@ export class MarkdownCommentDriver {
 	}
 
 	async commentOnFile(): Promise<void> {
-		await this.button("Comment file").click({ signal: this.signal });
-		await this.editor.waitFor({ state: "attached", signal: this.signal });
+		await this.#button("Comment file").click({ signal: this.signal });
+		await this.#editor.waitFor({ state: "attached", signal: this.signal });
 	}
 
 	async commentOnHunk(): Promise<string> {
-		await this.button("Comment hunk").click({ signal: this.signal });
+		await this.#button("Comment hunk").click({ signal: this.signal });
 		return this.rangeLabel();
 	}
 
 	rangeLabel() {
-		return this.editor.evaluate(
+		return this.#editor.evaluate(
 			(field) =>
 				field
 					.closest("fieldset")
@@ -223,7 +223,7 @@ export class MarkdownCommentDriver {
 	}
 
 	composerBetween(afterText: string, beforeText: string) {
-		return this.editor.evaluate(
+		return this.#editor.evaluate(
 			(field, { afterText, beforeText }) => {
 				const viewport = field.closest('[data-testid="rendered-diff"]');
 				const card = field.closest("fieldset")?.getBoundingClientRect();
@@ -250,15 +250,15 @@ export class MarkdownCommentDriver {
 	}
 
 	async write(text: string): Promise<void> {
-		await this.editor.fill(text, { signal: this.signal });
+		await this.#editor.fill(text, { signal: this.signal });
 	}
 
 	draft() {
-		return this.editor.inputValue({ signal: this.signal });
+		return this.#editor.inputValue({ signal: this.signal });
 	}
 
 	writerLines() {
-		return this.editor.evaluate((field) => {
+		return this.#editor.evaluate((field) => {
 			const style = getComputedStyle(field);
 			const padding =
 				Number.parseFloat(style.paddingTop) +
@@ -271,17 +271,17 @@ export class MarkdownCommentDriver {
 	}
 
 	readMarkdownToEnd() {
-		return this.scrollToEnd(RENDERED_DIFF);
+		return this.#scrollToEnd(RENDERED_DIFF);
 	}
 
 	cardTop() {
-		return this.editor.evaluate(
+		return this.#editor.evaluate(
 			(field) => field.closest("fieldset")?.getBoundingClientRect().top,
 		);
 	}
 
 	headingAndActionsFit() {
-		return this.editor.evaluate((field) => {
+		return this.#editor.evaluate((field) => {
 			const card = field.closest("fieldset");
 			const heading = card?.querySelector("header");
 			const footer = card?.parentElement;
@@ -319,15 +319,15 @@ export class MarkdownCommentDriver {
 	}
 
 	readDraftToEnd() {
-		return this.scrollToEnd(EDITOR);
+		return this.#scrollToEnd(EDITOR);
 	}
 
 	reachFooterActions() {
-		return this.scrollToEnd(COMPOSER_FOOTER);
+		return this.#scrollToEnd(COMPOSER_FOOTER);
 	}
 
 	async previewDraftToEnd(lastParagraph: string) {
-		await this.button("Preview").click({ signal: this.signal });
+		await this.#button("Preview").click({ signal: this.signal });
 		const preview = this.page.locator(COMMENT_PREVIEW);
 		await preview.getByText(lastParagraph, { exact: true }).waitFor({
 			state: "attached",
@@ -336,11 +336,11 @@ export class MarkdownCommentDriver {
 
 		await this.page.keyboard.press("End");
 
-		return this.waitForScrollEnd(COMMENT_PREVIEW);
+		return this.#waitForScrollEnd(COMMENT_PREVIEW);
 	}
 
 	wrapsActionsWithoutClipping() {
-		return this.editor.evaluate((field) => {
+		return this.#editor.evaluate((field) => {
 			const buttons = Array.from(
 				field.closest("fieldset")?.querySelectorAll("footer button") ?? [],
 			);
@@ -366,18 +366,18 @@ export class MarkdownCommentDriver {
 	async returnToWriting(): Promise<void> {
 		await this.page.keyboard.press("Tab");
 		await this.page.keyboard.press("Enter");
-		await this.editor.waitFor({ signal: this.signal });
+		await this.#editor.waitFor({ signal: this.signal });
 	}
 
 	async submit(): Promise<void> {
-		await this.closeWith("Add Comment");
+		await this.#closeWith("Add Comment");
 	}
 
 	async cancel(): Promise<void> {
-		await this.closeWith("Cancel");
+		await this.#closeWith("Cancel");
 	}
 
-	private async scrollToEnd(selector: string): Promise<number> {
+	async #scrollToEnd(selector: string): Promise<number> {
 		const surface = this.page.locator(selector);
 		const height = await surface.evaluate((viewport) => {
 			viewport.scrollTop = 0;
@@ -390,10 +390,10 @@ export class MarkdownCommentDriver {
 		});
 		await this.page.mouse.wheel(0, height);
 
-		return this.waitForScrollEnd(selector);
+		return this.#waitForScrollEnd(selector);
 	}
 
-	private async waitForScrollEnd(selector: string): Promise<number> {
+	async #waitForScrollEnd(selector: string): Promise<number> {
 		// Wheel delivery is asynchronous. Wait for the real scroller to reach
 		// its end, which a clipped or zero-height surface cannot do.
 		const result = await this.page.waitForFunction(
@@ -418,9 +418,9 @@ export class MarkdownCommentDriver {
 		}
 	}
 
-	private async closeWith(action: string): Promise<void> {
-		await this.button(action).click({ signal: this.signal });
-		await this.editor.waitFor({ state: "detached", signal: this.signal });
-		await this.markdown.waitFor({ signal: this.signal });
+	async #closeWith(action: string): Promise<void> {
+		await this.#button(action).click({ signal: this.signal });
+		await this.#editor.waitFor({ state: "detached", signal: this.signal });
+		await this.#markdown.waitFor({ signal: this.signal });
 	}
 }

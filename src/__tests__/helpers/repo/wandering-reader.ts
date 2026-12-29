@@ -25,7 +25,7 @@ const PARENT = new Map([
 ]);
 
 export class WanderingReader {
-	private view: OpenedRepository | undefined;
+	#view: OpenedRepository | undefined;
 
 	private constructor(readonly host: RepoViewSelection) {}
 
@@ -48,7 +48,7 @@ export class WanderingReader {
 		});
 		host.seedBranch();
 		const reader = new WanderingReader(host);
-		await reader.open();
+		await reader.#open();
 
 		return reader;
 	}
@@ -74,17 +74,17 @@ export class WanderingReader {
 	}
 
 	async followParent(oid: string): Promise<void> {
-		await this.click(
+		await this.#click(
 			await findByTooltip(document.body, new RegExp(`^Go to parent ${oid}`)),
 		);
 	}
 
 	async pressBranch(): Promise<void> {
-		await this.click(await screen.findByText("topic"));
+		await this.#click(await screen.findByText("topic"));
 	}
 
 	async openFile(oid: string): Promise<void> {
-		await this.click(await screen.findByText(`${oid}.txt`));
+		await this.#click(await screen.findByText(`${oid}.txt`));
 	}
 
 	async compareWith(oid: string): Promise<void> {
@@ -105,7 +105,7 @@ export class WanderingReader {
 	}
 
 	async setReviewing(open: boolean): Promise<void> {
-		await this.view?.setReviewing(open);
+		await this.#view?.setReviewing(open);
 		await repliesShown();
 	}
 
@@ -120,13 +120,13 @@ export class WanderingReader {
 		return code !== null && !insideInert(code);
 	}
 
-	private async open(): Promise<void> {
+	async #open(): Promise<void> {
 		const view = await this.host.openRepository();
-		this.view = view;
+		this.#view = view;
 		followScrolls(this.graph);
 	}
 
-	private async click(element: HTMLElement): Promise<void> {
+	async #click(element: HTMLElement): Promise<void> {
 		await fireEvent.click(element);
 		await repliesShown();
 	}

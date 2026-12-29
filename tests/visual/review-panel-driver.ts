@@ -110,7 +110,7 @@ class ReviewPanelDriver {
 		private readonly signal: AbortSignal,
 	) {}
 
-	private get scroller(): Locator {
+	get #scroller(): Locator {
 		return this.panel.getByTestId("review-body");
 	}
 
@@ -124,7 +124,7 @@ class ReviewPanelDriver {
 	}
 
 	scrollTop(): Promise<number> {
-		return this.scroller.evaluate((scroller) => scroller.scrollTop);
+		return this.#scroller.evaluate((scroller) => scroller.scrollTop);
 	}
 
 	async followCommitIn(reply: number): Promise<void> {

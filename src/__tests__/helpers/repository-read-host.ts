@@ -45,17 +45,17 @@ export class RepositoryReadHost implements HostChannel {
 		cmd: SentCommand;
 		args: Record<string, unknown>;
 	}> = [];
-	private readonly answerers = new Map<
+	readonly #answerers = new Map<
 		SentCommand,
 		(args: Record<string, unknown>) => unknown
 	>();
-	private readonly nextReplies = new NextReplies();
-	private readonly unanswered = new Set<SentCommand>();
-	private readonly eventHandlers: EventHandler[] = [];
-	private readonly registrations = new Map<string, number[]>();
-	private nextListener = 1;
-	private readonly transport = new TauriInternals(this);
-	readonly contextMenu = new FakeMenu(this.transport);
+	readonly #nextReplies = new NextReplies();
+	readonly #unanswered = new Set<SentCommand>();
+	readonly #eventHandlers: EventHandler[] = [];
+	readonly #registrations = new Map<string, number[]>();
+	#nextListener = 1;
+	readonly #transport = new TauriInternals(this);
+	readonly contextMenu = new FakeMenu(this.#transport);
 	readonly dialog = new FakeDialog();
 	readonly clipboard = new FakeClipboard();
 	readonly opener = new FakeOpener();
@@ -72,7 +72,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	protected install(): void {
-		this.transport.route([
+		this.#transport.route([
 			new FakeWindow(),
 			this.webview,
 			new FakePath("/test"),
@@ -82,17 +82,17 @@ export class RepositoryReadHost implements HostChannel {
 			this.clipboard,
 			this.opener,
 		]);
-		this.transport.install();
+		this.#transport.install();
 	}
 
 	/** Fails the test that sent a command this host has no answer for, since the
 	 *  application may have caught the refusal. */
 	dispose(): void {
-		this.transport.uninstall();
-		this.nextReplies.abandon();
+		this.#transport.uninstall();
+		this.#nextReplies.abandon();
 
-		const unanswered = Array.from(this.unanswered);
-		this.unanswered.clear();
+		const unanswered = Array.from(this.#unanswered);
+		this.#unanswered.clear();
 
 		if (unanswered.length > 0) {
 			throw new Error(`No answer is seeded for ${unanswered.join(", ")}`);
@@ -101,9 +101,9 @@ export class RepositoryReadHost implements HostChannel {
 
 	reset(): void {
 		this.preferences.clear();
-		this.answerers.clear();
-		this.nextReplies.clear();
-		this.registrations.clear();
+		this.#answerers.clear();
+		this.#nextReplies.clear();
+		this.#registrations.clear();
 		this.requests.length = 0;
 		this.dialog.reset();
 		this.clipboard.reset();
@@ -112,7 +112,7 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	holdCommand(command: SentCommand): () => void {
-		return this.transport.held.every(command);
+		return this.#transport.held.every(command);
 	}
 
 	seedGraph(
@@ -135,11 +135,11 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	accepts(...commands: readonly SentCommand[]): void {
-		for (const command of commands) this.answerers.set(command, () => null);
+		for (const command of commands) this.#answerers.set(command, () => null);
 	}
 
 	refuses(command: SentCommand, error: CommandError): void {
-		this.answerers.set(command, () => {
+		this.#answerers.set(command, () => {
 			throw error;
 		});
 	}
@@ -149,14 +149,14 @@ export class RepositoryReadHost implements HostChannel {
 		error: CommandError,
 		matches: Matches<Command> = () => true,
 	): void {
-		this.nextReplies.refuse(command, error, matches);
+		this.#nextReplies.refuse(command, error, matches);
 	}
 
 	answers<Command extends SentCommand>(
 		command: Command,
 		answer: Answer<Command>,
 	): void {
-		this.answerers.set(command, (args) =>
+		this.#answerers.set(command, (args) =>
 			answer(args as SentArguments[Command]),
 		);
 	}
@@ -177,7 +177,7 @@ export class RepositoryReadHost implements HostChannel {
 		command: Command,
 		matches: Matches<Command> = () => true,
 	): HeldReply<Command> {
-		return this.nextReplies.hold(command, matches);
+		return this.#nextReplies.hold(command, matches);
 	}
 
 	async openMenuOn(element: Element): Promise<void> {
@@ -206,8 +206,8 @@ export class RepositoryReadHost implements HostChannel {
 		event: Name,
 		payload: HeardEvents[Name],
 	): Promise<void> {
-		await this.transport.registrationsSettled();
-		for (const handler of this.eventHandlers) handler(event, payload);
+		await this.#transport.registrationsSettled();
+		for (const handler of this.#eventHandlers) handler(event, payload);
 	}
 
 	count(command: SentCommand): number {
@@ -215,11 +215,11 @@ export class RepositoryReadHost implements HostChannel {
 	}
 
 	listenerIds(event: string): readonly number[] {
-		return this.registrations.get(event) ?? [];
+		return this.#registrations.get(event) ?? [];
 	}
 
 	onEvent(handler: EventHandler): void {
-		this.eventHandlers.push(handler);
+		this.#eventHandlers.push(handler);
 	}
 
 	async invoke<T>(
@@ -229,7 +229,7 @@ export class RepositoryReadHost implements HostChannel {
 	): Promise<T> {
 		const input = args as Record<string, unknown>;
 		this.requests.push({ cmd, args: input });
-		const answered = await this.answer(cmd, input);
+		const answered = await this.#answer(cmd, input);
 		// Tauri sends an answer of nothing as null.
 		const answer = answered ?? null;
 		onReply?.(answer as T);
@@ -237,30 +237,30 @@ export class RepositoryReadHost implements HostChannel {
 		return answer as T;
 	}
 
-	private async answer(
+	async #answer(
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
-		const next = this.nextReplies.take(cmd, args);
+		const next = this.#nextReplies.take(cmd, args);
 		if (next) return next;
 
-		const answerer = this.answerers.get(cmd);
+		const answerer = this.#answerers.get(cmd);
 		if (answerer) return answerer(args);
 
 		if (Object.hasOwn(EMPTY_REPOSITORY, cmd)) {
 			return EMPTY_REPOSITORY[cmd as keyof typeof EMPTY_REPOSITORY];
 		}
 
-		return this.machineAnswer(cmd, args);
+		return this.#machineAnswer(cmd, args);
 	}
 
-	private async machineAnswer(
+	async #machineAnswer(
 		cmd: SentCommand,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
 		switch (cmd) {
 			case "plugin:event|listen":
-				return this.register(String(args.event));
+				return this.#register(String(args.event));
 			case "plugin:event|unlisten":
 				return null;
 			case "get_file_label_style":
@@ -282,19 +282,19 @@ export class RepositoryReadHost implements HostChannel {
 			case "line_credits":
 				return creditsReply(args as SentArguments["line_credits"], null);
 			default:
-				return this.refuseUnanswered(cmd);
+				return this.#refuseUnanswered(cmd);
 		}
 	}
 
-	private register(event: string): number {
-		const id = this.nextListener++;
-		this.registrations.set(event, [...this.listenerIds(event), id]);
+	#register(event: string): number {
+		const id = this.#nextListener++;
+		this.#registrations.set(event, [...this.listenerIds(event), id]);
 
 		return id;
 	}
 
-	private refuseUnanswered(cmd: SentCommand): never {
-		this.unanswered.add(cmd);
+	#refuseUnanswered(cmd: SentCommand): never {
+		this.#unanswered.add(cmd);
 
 		throw {
 			code: "io_error",

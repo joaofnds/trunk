@@ -10,10 +10,10 @@ const READ = /^var\((--[\w-]+)\)$/;
 const SHARE = /^(.*\S)\s+([\d.]+)%$/s;
 
 export class Palette {
-	private readonly tokens: ReadonlyMap<string, string>;
+	readonly #tokens: ReadonlyMap<string, string>;
 
 	constructor(css: string) {
-		this.tokens = new Map(
+		this.#tokens = new Map(
 			Array.from(
 				withoutComments(css).matchAll(DECLARATION),
 				(declaration): [string, string] => [
@@ -26,7 +26,7 @@ export class Palette {
 
 	color(expression: string): Oklch {
 		if (expression.startsWith("--")) {
-			return this.color(this.valueOf(expression));
+			return this.color(this.#valueOf(expression));
 		}
 
 		const call = CALL.exec(expression);
@@ -39,7 +39,7 @@ export class Palette {
 			case "oklch":
 				return stated(content);
 			case "color-mix":
-				return this.mix(content);
+				return this.#mix(content);
 			default:
 				throw unresolved(expression);
 		}
@@ -47,20 +47,20 @@ export class Palette {
 
 	number(expression: string): number {
 		const token = READ.exec(expression)?.[1] ?? expression;
-		const value = Number(this.valueOf(token));
+		const value = Number(this.#valueOf(token));
 		if (Number.isNaN(value)) throw new Error(`${token} is not a number`);
 
 		return value;
 	}
 
-	private valueOf(token: string): string {
-		const value = this.tokens.get(token);
+	#valueOf(token: string): string {
+		const value = this.#tokens.get(token);
 		if (value === undefined) throw new Error(`${token} is not declared`);
 
 		return value;
 	}
 
-	private mix(content: string): Oklch {
+	#mix(content: string): Oklch {
 		const [space, share = "", other = ""] = topLevelEntries(content);
 		const weighted = SHARE.exec(share);
 		if (space !== "in oklch" || !weighted) {

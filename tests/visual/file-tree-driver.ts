@@ -21,20 +21,20 @@ export function fileTrees(repo: RepoSpec): Scene<FileTreeDriver> {
 export type Control = "filter" | "field" | "close" | "bulk" | "mode";
 
 class FileTreeDriver {
-	private readonly controls: Record<Control, Locator>;
-	private readonly expand: Locator;
-	private readonly collapse: Locator;
-	private readonly unstaged: Locator;
-	private readonly staged: Locator;
-	private readonly detail: Locator;
-	private readonly tree: Locator;
+	readonly #controls: Record<Control, Locator>;
+	readonly #expand: Locator;
+	readonly #collapse: Locator;
+	readonly #unstaged: Locator;
+	readonly #staged: Locator;
+	readonly #detail: Locator;
+	readonly #tree: Locator;
 
 	constructor(
 		private readonly app: AppPage,
 		private readonly signal: AbortSignal,
 	) {
 		const { page } = app;
-		this.controls = {
+		this.#controls = {
 			filter: page.getByRole("button", { name: "Filter files" }),
 			field: page.getByRole("textbox", { name: "Filter files" }),
 			close: page.getByRole("button", { name: "Close filter files" }),
@@ -44,56 +44,56 @@ class FileTreeDriver {
 			mode: page.getByRole("switch", { name: "Tree view" }),
 		};
 
-		this.expand = page.getByRole("button", { name: "Expand all directories" });
-		this.collapse = page.getByRole("button", {
+		this.#expand = page.getByRole("button", { name: "Expand all directories" });
+		this.#collapse = page.getByRole("button", {
 			name: "Collapse all directories",
 		});
 
-		this.unstaged = page.getByTestId("staging-unstaged-section");
-		this.staged = page.getByTestId("staging-staged-section");
-		this.detail = page.getByTestId("commit-detail");
-		this.tree = this.detail.getByRole("tree");
+		this.#unstaged = page.getByTestId("staging-unstaged-section");
+		this.#staged = page.getByTestId("staging-staged-section");
+		this.#detail = page.getByTestId("commit-detail");
+		this.#tree = this.#detail.getByRole("tree");
 	}
 
-	private get options() {
+	get #options() {
 		return { signal: this.signal };
 	}
 
 	async unstagedShows(path: string): Promise<void> {
-		await fileAt(this.unstaged, path).waitFor(this.options);
-		await this.collapse.waitFor(this.options);
+		await fileAt(this.#unstaged, path).waitFor(this.#options);
+		await this.#collapse.waitFor(this.#options);
 	}
 
 	async unstagedCount(path: string): Promise<number> {
-		return fileAt(this.unstaged, path).count();
+		return fileAt(this.#unstaged, path).count();
 	}
 
 	async unstagedWidth(): Promise<number | undefined> {
-		return widthOf(this.unstaged, this.signal);
+		return widthOf(this.#unstaged, this.signal);
 	}
 
 	async stageEverything(path: string): Promise<void> {
 		await this.app.page
 			.getByRole("button", { name: "Stage all changes" })
-			.click(this.options);
-		await fileAt(this.staged, path).waitFor(this.options);
-		await this.collapse.waitFor(this.options);
+			.click(this.#options);
+		await fileAt(this.#staged, path).waitFor(this.#options);
+		await this.#collapse.waitFor(this.#options);
 	}
 
 	async stageTarget(
 		path: string,
 	): Promise<{ width: number; height: number } | null> {
-		await fileAt(this.unstaged, path).hover(this.options);
-		const box = await this.unstaged
+		await fileAt(this.#unstaged, path).hover(this.#options);
+		const box = await this.#unstaged
 			.getByRole("button", { name: "Stage file" })
 			.filter({ visible: true })
-			.boundingBox(this.options);
+			.boundingBox(this.#options);
 
 		return box && { width: box.width, height: box.height };
 	}
 
 	async stagedCanBeClicked(path: string): Promise<boolean> {
-		return isHit(fileAt(this.staged, path), this.signal);
+		return isHit(fileAt(this.#staged, path), this.signal);
 	}
 
 	async textCanBeClicked(text: string): Promise<boolean> {
@@ -105,8 +105,8 @@ class FileTreeDriver {
 	}
 
 	async openCommit(summary: string): Promise<void> {
-		await this.commit(summary).click(this.options);
-		await this.tree.waitFor(this.options);
+		await this.#commit(summary).click(this.#options);
+		await this.#tree.waitFor(this.#options);
 	}
 
 	async openClosedCommit(summary: string): Promise<void> {
@@ -119,101 +119,101 @@ class FileTreeDriver {
 		await this.app.emit("search-toggle");
 		await this.app.page
 			.getByRole("textbox", { name: "Search commits…" })
-			.waitFor(this.options);
+			.waitFor(this.#options);
 	}
 
 	async commitPaint(summary: string, accent: number): Promise<RowPaint> {
-		return rowPaint(this.commit(summary), accent, this.signal);
+		return rowPaint(this.#commit(summary), accent, this.signal);
 	}
 
 	async filePaint(path: string, accent: number): Promise<RowPaint> {
-		const row = this.fileRow(path).locator("..");
+		const row = this.#fileRow(path).locator("..");
 		return rowPaint(row, accent, this.signal);
 	}
 
 	async focusTreeAt(path: string): Promise<void> {
-		await this.fileRow(path).click(this.options);
-		await this.tree.focus(this.options);
-		await this.fileRow(path)
-			.and(this.detail.getByRole("treeitem", { selected: true }))
-			.waitFor(this.options);
+		await this.#fileRow(path).click(this.#options);
+		await this.#tree.focus(this.#options);
+		await this.#fileRow(path)
+			.and(this.#detail.getByRole("treeitem", { selected: true }))
+			.waitFor(this.#options);
 	}
 
 	async focusCommitFilter(): Promise<void> {
-		await this.detail
+		await this.#detail
 			.getByRole("button", { name: "Filter files" })
-			.focus(this.options);
+			.focus(this.#options);
 	}
 
 	async detailWidth(): Promise<number | undefined> {
-		return widthOf(this.detail, this.signal);
+		return widthOf(this.#detail, this.signal);
 	}
 
 	async openFile(path: string): Promise<void> {
-		await fileAt(this.detail, path).click(this.options);
-		await this.diffOf(path).waitFor(this.options);
+		await fileAt(this.#detail, path).click(this.#options);
+		await this.#diffOf(path).waitFor(this.#options);
 	}
 
 	async opensDiff(path: string): Promise<boolean> {
-		const shown = await this.diffOf(path).count();
+		const shown = await this.#diffOf(path).count();
 		return shown === 1;
 	}
 
 	async commitShows(path: string): Promise<boolean> {
-		const shown = await fileAt(this.detail, path).count();
+		const shown = await fileAt(this.#detail, path).count();
 		return shown === 1;
 	}
 
 	async waitForCommitFile(path: string): Promise<void> {
-		await fileAt(this.detail, path).waitFor(this.options);
+		await fileAt(this.#detail, path).waitFor(this.#options);
 	}
 
 	async mountedRows(): Promise<number> {
-		return this.tree.getByRole("treeitem").count();
+		return this.#tree.getByRole("treeitem").count();
 	}
 
 	async cursor(): Promise<{ path: string | null; inView: boolean }> {
-		const row = this.tree.getByRole("treeitem", { selected: true });
+		const row = this.#tree.getByRole("treeitem", { selected: true });
 		return {
-			path: await row.getAttribute("data-path", this.options),
+			path: await row.getAttribute("data-path", this.#options),
 			inView: await isHit(row, this.signal),
 		};
 	}
 
 	async treeHasFocus(): Promise<boolean> {
-		return isFocused(this.tree, this.signal);
+		return isFocused(this.#tree, this.signal);
 	}
 
 	async click(control: Control): Promise<void> {
-		await this.controls[control].click(this.options);
+		await this.#controls[control].click(this.#options);
 	}
 
 	async focus(control: Control): Promise<void> {
-		await this.controls[control].focus(this.options);
+		await this.#controls[control].focus(this.#options);
 	}
 
 	async hasFocus(control: Control): Promise<boolean> {
-		return isFocused(this.controls[control], this.signal);
+		return isFocused(this.#controls[control], this.signal);
 	}
 
 	async clickable(controls: readonly Control[]): Promise<Control[]> {
 		const hits = await Promise.all(
-			controls.map((control) => isHit(this.controls[control], this.signal)),
+			controls.map((control) => isHit(this.#controls[control], this.signal)),
 		);
 		return controls.filter((_, index) => hits[index]);
 	}
 
 	async filterFieldWidth(): Promise<number | undefined> {
-		return widthOf(this.controls.field, this.signal);
+		return widthOf(this.#controls.field, this.signal);
 	}
 
 	async filterBy(text: string): Promise<void> {
-		await this.controls.field.fill(text, this.options);
+		await this.#controls.field.fill(text, this.#options);
 	}
 
 	async closeFilterFrom(control: Control): Promise<void> {
-		await this.controls[control].press("Escape", this.options);
-		await this.controls.filter.waitFor(this.options);
+		await this.#controls[control].press("Escape", this.#options);
+		await this.#controls.filter.waitFor(this.#options);
 	}
 
 	async press(...keys: readonly string[]): Promise<void> {
@@ -221,20 +221,20 @@ class FileTreeDriver {
 	}
 
 	async waitForAllClosed(): Promise<void> {
-		await this.expand.waitFor(this.options);
+		await this.#expand.waitFor(this.#options);
 	}
 
-	private commit(summary: string): Locator {
+	#commit(summary: string): Locator {
 		return this.app.page.getByTestId("commit-row").filter({ hasText: summary });
 	}
 
-	private fileRow(path: string): Locator {
-		return this.detail
+	#fileRow(path: string): Locator {
+		return this.#detail
 			.getByRole("treeitem")
 			.filter({ has: byTooltip(this.app.page, path) });
 	}
 
-	private diffOf(path: string): Locator {
+	#diffOf(path: string): Locator {
 		return this.app.page.locator(
 			`[data-testid="diff-path"][data-path="${path}"]`,
 		);

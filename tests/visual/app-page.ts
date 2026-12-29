@@ -30,17 +30,17 @@ interface HeldAnswer {
  *  writes, and a capture that inherited another's would depend on the order
  *  they ran in. */
 export class AppPage {
-	private host: HostClient | null = null;
-	private held: HeldAnswer | null = null;
-	private repository = "";
-	private readonly requests: PageRequests;
+	#host: HostClient | null = null;
+	#held: HeldAnswer | null = null;
+	#repository = "";
+	readonly #requests: PageRequests;
 
 	private constructor(
 		readonly page: Page,
 		private readonly url: string,
 		private readonly fixtures: string,
 	) {
-		this.requests = new PageRequests(page);
+		this.#requests = new PageRequests(page);
 	}
 
 	static async open(
@@ -50,7 +50,7 @@ export class AppPage {
 	): Promise<AppPage> {
 		const page = await newPage(browser);
 		const appPage = new AppPage(page, url, fixtures);
-		await appPage.bind();
+		await appPage.#bind();
 		// Puts the app's modules in the page's cache before the first capture.
 		// With no host attached, the app stops booting at its first question.
 		await page.goto(url);
@@ -63,14 +63,14 @@ export class AppPage {
 		signal: AbortSignal,
 		{ prefs = {}, ...tabs }: RestoredWindow = {},
 	): Promise<string> {
-		await this.retireHost(signal);
-		await this.attachHost();
+		await this.#retireHost(signal);
+		await this.#attachHost();
 		const path =
 			typeof repo === "string"
 				? this.fixture(repo)
-				: await this.currentHost().seedRepo(repo);
-		await this.storeTab(path, prefs, tabs);
-		this.repository = path;
+				: await this.#currentHost().seedRepo(repo);
+		await this.#storeTab(path, prefs, tabs);
+		this.#repository = path;
 
 		await this.page.goto(this.url, { signal });
 		await this.page
@@ -84,8 +84,8 @@ export class AppPage {
 
 	/** Writes a file of the open repository as another program would. */
 	editFile(file: string, content: string): Promise<void> {
-		writeFileSync(join(this.repository, file), content);
-		return this.currentHost().worktreeChange(this.repository, [file]);
+		writeFileSync(join(this.#repository, file), content);
+		return this.#currentHost().worktreeChange(this.#repository, [file]);
 	}
 
 	async idle(signal: AbortSignal): Promise<void> {
@@ -100,14 +100,14 @@ export class AppPage {
 	}
 
 	invoke<T>(command: string, args: Record<string, unknown>): Promise<T> {
-		return this.currentHost().invoke<T>(command, args);
+		return this.#currentHost().invoke<T>(command, args);
 	}
 
 	/** Keeps the page waiting for its next answer to the command until the call
 	 *  it returns. */
 	holdNext(command: string): () => void {
 		const gate = Promise.withResolvers<void>();
-		this.held = { command, released: gate.promise };
+		this.#held = { command, released: gate.promise };
 
 		return gate.resolve;
 	}
@@ -115,15 +115,15 @@ export class AppPage {
 	emit(
 		event: "search-toggle" | "tauri://focus" | "tauri://blur",
 	): Promise<void> {
-		return this.currentHost().emit(event, null);
+		return this.#currentHost().emit(event, null);
 	}
 
 	labelFiles(style: FileLabelStyle): Promise<void> {
-		return this.currentHost().emit("file-label-style-changed", style);
+		return this.#currentHost().emit("file-label-style-changed", style);
 	}
 
 	announceUpdate(status: UpdateStatus): Promise<void> {
-		return this.currentHost().emit("updates-changed", status);
+		return this.#currentHost().emit("updates-changed", status);
 	}
 
 	resize(width: number, height: number): Promise<void> {
@@ -136,8 +136,8 @@ export class AppPage {
 	}
 
 	describeOwed(): string {
-		const host = this.host?.describeOutstanding() ?? "no host attached";
-		return `${host}\n${this.requests.describe()}`;
+		const host = this.#host?.describeOutstanding() ?? "no host attached";
+		return `${host}\n${this.#requests.describe()}`;
 	}
 
 	/** Never throws, because it runs on a path that is already failing. */
@@ -149,8 +149,8 @@ export class AppPage {
 	}
 
 	async close(): Promise<void> {
-		const retired = this.host;
-		this.host = null;
+		const retired = this.#host;
+		this.#host = null;
 		await retired?.shutdown();
 
 		await this.page.close();
@@ -160,13 +160,13 @@ export class AppPage {
 	 *  cache the app's modules or one being retired, and nothing reads it again.
 	 *  Its question goes unanswered, since a rejection would surface in the run's
 	 *  output as a fault of the capture. */
-	private async bind(): Promise<void> {
+	async #bind(): Promise<void> {
 		await this.page.exposeFunction(
 			"__trunkInvoke",
-			(cmd: string, args: Record<string, unknown>) => this.answer(cmd, args),
+			(cmd: string, args: Record<string, unknown>) => this.#answer(cmd, args),
 		);
 		await this.page.exposeFunction("__trunkHome", () =>
-			this.host === null ? unanswered() : this.host.home,
+			this.#host === null ? unanswered() : this.#host.home,
 		);
 		await this.page.addInitScript(() => {
 			const queued: [string, unknown][] = [];
@@ -186,25 +186,27 @@ export class AppPage {
 		});
 	}
 
-	private async answer(
+	async #answer(
 		command: string,
 		args: Record<string, unknown>,
 	): Promise<unknown> {
-		const held = this.held;
+		const held = this.#held;
 		if (held?.command === command) {
-			this.held = null;
+			this.#held = null;
 			await held.released;
 		}
 
-		return this.host === null ? unanswered() : this.host.invoke(command, args);
+		return this.#host === null
+			? unanswered()
+			: this.#host.invoke(command, args);
 	}
 
 	/** Takes the page off the application before the host goes, so nothing the
 	 *  last capture's document still writes can reach the next capture's host. */
-	private async retireHost(signal: AbortSignal): Promise<void> {
-		const retired = this.host;
-		this.host = null;
-		this.held = null;
+	async #retireHost(signal: AbortSignal): Promise<void> {
+		const retired = this.#host;
+		this.#host = null;
+		this.#held = null;
 
 		try {
 			await this.page.goto("about:blank", { signal });
@@ -213,10 +215,10 @@ export class AppPage {
 		}
 	}
 
-	private async attachHost(): Promise<void> {
+	async #attachHost(): Promise<void> {
 		const host = await HostClient.spawn();
 		host.onEvent((event, payload) => {
-			if (this.host !== host) return;
+			if (this.#host !== host) return;
 
 			void this.page
 				.evaluate(([event, payload]) => window.__trunkDeliver(event, payload), [
@@ -225,18 +227,18 @@ export class AppPage {
 				] as const)
 				.catch((error: unknown) => {
 					// Retiring the host navigates away from the document it was delivering to.
-					if (this.host === host) throw error;
+					if (this.#host === host) throw error;
 				});
 		});
-		this.host = host;
+		this.#host = host;
 	}
 
-	private async storeTab(
+	async #storeTab(
 		path: string,
 		prefs: Record<string, unknown>,
 		{ copies = [], blanks = [] }: Omit<RestoredWindow, "prefs">,
 	): Promise<void> {
-		const host = this.currentHost();
+		const host = this.#currentHost();
 		const name = basename(path);
 		const stored: Record<string, unknown> = {
 			open_tabs: [
@@ -259,12 +261,12 @@ export class AppPage {
 		}
 	}
 
-	private currentHost(): HostClient {
-		if (this.host === null) {
+	#currentHost(): HostClient {
+		if (this.#host === null) {
 			throw new Error("no host: capture a repository first");
 		}
 
-		return this.host;
+		return this.#host;
 	}
 }
 

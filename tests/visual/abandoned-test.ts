@@ -4,14 +4,14 @@ import type { CaptureTest } from "./capture-test.js";
 
 export class AbandonedTest implements CaptureTest {
 	readonly notes: string[] = [];
-	private readonly timeout = new AbortController();
+	readonly #timeout = new AbortController();
 
 	readonly ended = new Promise<void>((resolve) =>
-		this.timeout.signal.addEventListener("abort", () => resolve()),
+		this.#timeout.signal.addEventListener("abort", () => resolve()),
 	);
 
 	get signal(): AbortSignal {
-		return this.timeout.signal;
+		return this.#timeout.signal;
 	}
 
 	annotate = async (message: string): Promise<TestAnnotation> => {
@@ -20,7 +20,7 @@ export class AbandonedTest implements CaptureTest {
 	};
 
 	abandon(): void {
-		this.timeout.abort();
+		this.#timeout.abort();
 	}
 }
 

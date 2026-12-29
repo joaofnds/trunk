@@ -25,10 +25,10 @@ type InvokeReply<Value> =
 	| { readonly ok: false; readonly error: string };
 
 class BridgeHost implements HostChannel {
-	private readonly handlers: EventHandler[] = [];
+	readonly #handlers: EventHandler[] = [];
 
 	constructor(private readonly token: string) {
-		void this.pump();
+		void this.#pump();
 	}
 
 	async invoke<T>(
@@ -53,16 +53,16 @@ class BridgeHost implements HostChannel {
 	}
 
 	onEvent(handler: EventHandler): void {
-		this.handlers.push(handler);
+		this.#handlers.push(handler);
 	}
 
 	/** Self-chaining rather than an interval: `/events` is destructive on the
 	 *  bridge, so two drains in flight at once would each take a distinct slice
 	 *  and deliver them out of order. */
-	private async pump(): Promise<void> {
+	async #pump(): Promise<void> {
 		for (;;) {
 			try {
-				await this.drain();
+				await this.#drain();
 			} catch (error) {
 				console.error("bridge drain failed", error);
 			}
@@ -70,13 +70,13 @@ class BridgeHost implements HostChannel {
 		}
 	}
 
-	private async drain(): Promise<void> {
+	async #drain(): Promise<void> {
 		const response = await fetch(`${BRIDGE}/events`, {
 			headers: { "x-bridge-token": this.token },
 		});
 		const batch: BridgeEvent[] = await response.json();
 		for (const { event, payload } of batch) {
-			for (const handler of this.handlers) handler(event, payload);
+			for (const handler of this.#handlers) handler(event, payload);
 		}
 	}
 }

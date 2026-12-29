@@ -69,10 +69,10 @@ class CutTextDriver {
 			position: { x: 8, y: 8 },
 			signal: this.signal,
 		});
-		const before = await this.start();
+		const before = await this.#start();
 		for (const key of keys) await this.page.keyboard.press(key);
 		await painted(this.page);
-		const after = await this.start();
+		const after = await this.#start();
 
 		return {
 			slid: { x: after.x - before.x, y: after.y - before.y },
@@ -80,7 +80,7 @@ class CutTextDriver {
 		};
 	}
 
-	private start() {
+	#start() {
 		return this.text.evaluate(
 			(element) => {
 				const letters = document.createRange();

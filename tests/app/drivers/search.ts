@@ -30,14 +30,14 @@ export class SearchDriver {
 	}
 
 	nextMatch(): Promise<void> {
-		return this.pressEnter({ shiftKey: false });
+		return this.#pressEnter({ shiftKey: false });
 	}
 
 	previousMatch(): Promise<void> {
-		return this.pressEnter({ shiftKey: true });
+		return this.#pressEnter({ shiftKey: true });
 	}
 
-	private async pressEnter({
+	async #pressEnter({
 		shiftKey,
 	}: Pick<KeyboardEvent, "shiftKey">): Promise<void> {
 		const input = await waitFor("the focused search input", () =>

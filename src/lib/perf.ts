@@ -33,8 +33,8 @@ interface OpenSpan extends Observation {
 }
 
 class Recording {
-	private readonly openSpans = new Set<OpenSpan>();
-	private buffer: PerfSample[] = [];
+	readonly #openSpans = new Set<OpenSpan>();
+	#buffer: PerfSample[] = [];
 
 	constructor(private readonly options: PerfOptions) {}
 
@@ -47,43 +47,43 @@ class Recording {
 				attributes[key] = value;
 			},
 			close: () => {
-				this.openSpans.delete(opened);
+				this.#openSpans.delete(opened);
 				const ms = this.options.scheduler.currentTimeMs() - startedMs;
 				this.addSpan(name, ms, attributes);
 			},
 		};
-		this.openSpans.add(opened);
+		this.#openSpans.add(opened);
 
 		return opened;
 	}
 
 	addSpan(name: string, ms: number, attributes: Attributes): void {
 		const about = Object.keys(attributes).length > 0 ? { attributes } : {};
-		this.add({ name, ms, kind: "span", at: this.now(), ...about });
+		this.#add({ name, ms, kind: "span", at: this.#now(), ...about });
 	}
 
 	addFrameGap(ms: number): void {
-		const name = Array.from(this.openSpans).at(-1)?.name ?? "idle";
-		this.add({ name, ms, kind: "frame-gap", at: this.now() });
+		const name = Array.from(this.#openSpans).at(-1)?.name ?? "idle";
+		this.#add({ name, ms, kind: "frame-gap", at: this.#now() });
 	}
 
 	async flush(): Promise<void> {
-		if (this.buffer.length === 0) return;
+		if (this.#buffer.length === 0) return;
 
-		const batch = this.buffer;
-		this.buffer = [];
+		const batch = this.#buffer;
+		this.#buffer = [];
 
 		await this.options.sink.write(batch.map((it) => JSON.stringify(it)));
 	}
 
-	private now(): number {
+	#now(): number {
 		return this.options.scheduler.wallTimeMs();
 	}
 
-	private add(sample: PerfSample): void {
-		this.buffer.push(sample);
+	#add(sample: PerfSample): void {
+		this.#buffer.push(sample);
 
-		if (this.buffer.length >= BATCH) void this.flush();
+		if (this.#buffer.length >= BATCH) void this.flush();
 	}
 }
 

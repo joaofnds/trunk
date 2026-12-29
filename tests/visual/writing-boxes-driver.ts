@@ -66,7 +66,7 @@ class WritingBoxesDriver {
 
 	async heightHolding(name: string, lines: number) {
 		const options = { signal: this.signal };
-		const box = this.box(name);
+		const box = this.#box(name);
 		await box.fill(
 			Array.from({ length: lines }, (_, line) => `Line ${line + 1}`).join("\n"),
 			options,
@@ -86,7 +86,7 @@ class WritingBoxesDriver {
 	/** Types into the box a key at a time, so the webview follows the caret. */
 	async write(name: string, lines: number) {
 		const options = { signal: this.signal };
-		await this.box(name).pressSequentially("Line\n".repeat(lines), options);
+		await this.#box(name).pressSequentially("Line\n".repeat(lines), options);
 		await painted(this.page);
 	}
 
@@ -155,14 +155,14 @@ class WritingBoxesDriver {
 	}
 
 	restingHeight(name: string): Promise<number> {
-		return this.box(name).evaluate(
+		return this.#box(name).evaluate(
 			({ clientHeight }) => clientHeight,
 			undefined,
 			{ signal: this.signal },
 		);
 	}
 
-	private box(name: string): Locator {
+	#box(name: string): Locator {
 		return this.page.getByRole("textbox", { name, exact: true });
 	}
 }

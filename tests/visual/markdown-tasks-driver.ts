@@ -26,30 +26,30 @@ class MarkdownTasks {
 
 	/** The left edge of each line the item's text takes. */
 	async lineStarts(text: string): Promise<number[]> {
-		const lines = await linesOf(this.item(text), text);
+		const lines = await linesOf(this.#item(text), text);
 
 		return lines.map(({ left }) => left);
 	}
 
 	/** How far the middle of the box stands from the middle of the first line. */
 	async boxOffLine(text: string): Promise<number> {
-		const lines = await linesOf(this.item(text), text);
-		const box = await centerOf(this.box(text));
+		const lines = await linesOf(this.#item(text), text);
+		const box = await centerOf(this.#box(text));
 
 		return Math.abs(box.y - (lines[0]?.middle ?? Number.NaN));
 	}
 
 	async colorInsideBox(text: string): Promise<string | undefined> {
-		return this.colorAt(await centerOf(this.box(text)));
+		return this.#colorAt(await centerOf(this.#box(text)));
 	}
 
 	async colorLeftOfBox(text: string): Promise<string | undefined> {
-		const { x, y } = await centerOf(this.box(text));
+		const { x, y } = await centerOf(this.#box(text));
 
-		return this.colorAt({ x: x - 12, y });
+		return this.#colorAt({ x: x - 12, y });
 	}
 
-	private async colorAt({ x, y }: { x: number; y: number }) {
+	async #colorAt({ x, y }: { x: number; y: number }) {
 		const [color] = await captureColorLine(
 			this.document.page(),
 			{ x, y, width: 1, height: 1 },
@@ -59,11 +59,11 @@ class MarkdownTasks {
 		return color;
 	}
 
-	private box(text: string): Locator {
-		return this.item(text).getByRole("checkbox");
+	#box(text: string): Locator {
+		return this.#item(text).getByRole("checkbox");
 	}
 
-	private item(text: string): Locator {
+	#item(text: string): Locator {
 		return this.document.getByRole("listitem").filter({ hasText: text });
 	}
 }

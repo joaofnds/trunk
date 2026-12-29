@@ -90,15 +90,15 @@ interface TailnetFiles {
 }
 
 export class Tailnet {
-	private readonly listeners = new Map<string, Promise<Listener>>();
-	private readonly started: ChildProcess[] = [];
-	private readonly sessions: number[] = [];
-	private readonly unanswered: Unanswered[] = [];
-	private readonly sockets = new Set<net.Socket>();
-	private readonly signs = new Map<string, Sign>();
-	private readonly links = new Set<Link>();
-	private readonly held = new Map<string, (() => void)[]>();
-	private said = "";
+	readonly #listeners = new Map<string, Promise<Listener>>();
+	readonly #started: ChildProcess[] = [];
+	readonly #sessions: number[] = [];
+	readonly #unanswered: Unanswered[] = [];
+	readonly #sockets = new Set<net.Socket>();
+	readonly #signs = new Map<string, Sign>();
+	readonly #links = new Set<Link>();
+	readonly #held = new Map<string, (() => void)[]>();
+	#said = "";
 
 	private constructor(
 		private readonly files: TailnetFiles,
@@ -106,7 +106,7 @@ export class Tailnet {
 		private readonly reachedAs: ReachedAs,
 		private readonly serve: net.Server,
 	) {
-		serve.on("connection", (socket) => this.take(socket));
+		serve.on("connection", (socket) => this.#take(socket));
 	}
 
 	static async start(
@@ -130,18 +130,18 @@ export class Tailnet {
 	}
 
 	viewerEnvironment(): NodeJS.ProcessEnv {
-		const own = this.status("here", this.reachedAs);
+		const own = this.#status("here", this.reachedAs);
 
 		return {
 			TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 			TAILSCALE_STAND_IN_STATUS: own,
-			TRUNK_TAILNET_AT: `127.0.0.1:${this.port()}`,
+			TRUNK_TAILNET_AT: `127.0.0.1:${this.#port()}`,
 			TRUNK_TAILNET_ROOT: this.files.certificate.root,
 		};
 	}
 
 	servers(): number[] {
-		return Array.from(this.sessions);
+		return Array.from(this.#sessions);
 	}
 
 	async endServers(): Promise<void> {
@@ -155,34 +155,34 @@ export class Tailnet {
 	}
 
 	sign(machine: string, sign: Sign): void {
-		this.signs.set(machine, sign);
+		this.#signs.set(machine, sign);
 		if (sign !== "quiet") return;
 
-		for (const link of this.links) {
+		for (const link of this.#links) {
 			if (link.machine === machine) link.goQuiet();
 		}
 	}
 
 	answerAgain(machine: string): void {
-		this.signs.delete(machine);
-		const held = this.held.get(machine) ?? [];
-		this.held.delete(machine);
+		this.#signs.delete(machine);
+		const held = this.#held.get(machine) ?? [];
+		this.#held.delete(machine);
 		for (const forward of held) forward();
 	}
 
 	holding(): number {
-		return Array.from(this.held.values()).reduce(
+		return Array.from(this.#held.values()).reduce(
 			(sum, held) => sum + held.length,
 			0,
 		);
 	}
 
 	neverAnswered(): number[] {
-		return this.unanswered.map((_, index) => index + 1);
+		return this.#unanswered.map((_, index) => index + 1);
 	}
 
 	stillWaiting(): number[] {
-		return this.unanswered.flatMap((connection, index) =>
+		return this.#unanswered.flatMap((connection, index) =>
 			connection.open ? [index + 1] : [],
 		);
 	}
@@ -197,13 +197,13 @@ export class Tailnet {
 	}
 
 	stderr(): string {
-		return this.said;
+		return this.#said;
 	}
 
 	async close(): Promise<void> {
-		for (const socket of this.sockets) socket.destroy();
+		for (const socket of this.#sockets) socket.destroy();
 		this.serve.close();
-		const exited = this.started.map(
+		const exited = this.#started.map(
 			(listener) =>
 				new Promise<void>((resolve) => {
 					if (listener.exitCode !== null || listener.signalCode !== null) {
@@ -213,16 +213,16 @@ export class Tailnet {
 					}
 				}),
 		);
-		for (const listener of this.started) requireStream(listener.stdin).end();
+		for (const listener of this.#started) requireStream(listener.stdin).end();
 
 		await Promise.all(exited);
 	}
 
 	kill(): void {
-		for (const listener of this.started) listener.stdin?.destroy();
+		for (const listener of this.#started) listener.stdin?.destroy();
 	}
 
-	private port(): number {
+	#port(): number {
 		const address = this.serve.address();
 		if (address === null || typeof address === "string") {
 			throw new Error("the stand-in for Serve does not listen");
@@ -231,20 +231,20 @@ export class Tailnet {
 		return address.port;
 	}
 
-	private take(socket: net.Socket): void {
-		this.sockets.add(socket);
-		socket.on("close", () => this.sockets.delete(socket));
+	#take(socket: net.Socket): void {
+		this.#sockets.add(socket);
+		socket.on("close", () => this.#sockets.delete(socket));
 		socket.on("error", () => {});
 
 		const secured = new tls.TLSSocket(socket, {
 			isServer: true,
 			SNICallback: (name, greet) => {
 				const machine = machineIn(name);
-				const sign = this.signs.get(machine);
+				const sign = this.#signs.get(machine);
 				if (machine === "unreachable" || sign === "not-answering") {
 					greet(new Error(`${machine} is not answering`));
 				} else if (sign === "connecting") {
-					this.neverAnswers(machine, socket);
+					this.#neverAnswers(machine, socket);
 				} else {
 					greet(null, this.files.certificate.served);
 				}
@@ -252,22 +252,22 @@ export class Tailnet {
 		});
 		secured.on("error", () => {});
 		secured.once("secure", () => {
-			this.forward(machineIn(secured.servername || ""), secured);
+			this.#forward(machineIn(secured.servername || ""), secured);
 		});
 	}
 
-	private forward(machine: string, secured: tls.TLSSocket): void {
-		const sign = this.signs.get(machine);
+	#forward(machine: string, secured: tls.TLSSocket): void {
+		const sign = this.#signs.get(machine);
 		if (sign === "hanging" || sign === "quiet") {
-			this.neverAnswers(machine, secured);
+			this.#neverAnswers(machine, secured);
 			secured.resume();
 			return;
 		}
 
 		if (sign === "late") {
-			const held = this.held.get(machine) ?? [];
-			held.push(() => this.forward(machine, secured));
-			this.held.set(machine, held);
+			const held = this.#held.get(machine) ?? [];
+			held.push(() => this.#forward(machine, secured));
+			this.#held.set(machine, held);
 			return;
 		}
 
@@ -279,8 +279,8 @@ export class Tailnet {
 
 			secured.off("data", reading);
 			secured.pause();
-			const request = this.asServeForwards(head.subarray(0, end).toString());
-			void this.listener(machine).then(({ port }) => {
+			const request = this.#asServeForwards(head.subarray(0, end).toString());
+			void this.#listener(machine).then(({ port }) => {
 				const upstream = net.connect(port, "127.0.0.1", () => {
 					upstream.write(`${request}\r\n\r\n`);
 					upstream.write(head.subarray(end + 4));
@@ -289,12 +289,12 @@ export class Tailnet {
 				});
 
 				const link = new Link({ machine, secured, upstream });
-				this.links.add(link);
+				this.#links.add(link);
 
 				upstream.on("error", () => link.sessionOver());
 				upstream.on("close", () => link.sessionOver());
 				secured.on("close", () => {
-					this.links.delete(link);
+					this.#links.delete(link);
 					upstream.destroy();
 				});
 			});
@@ -302,7 +302,7 @@ export class Tailnet {
 		secured.on("data", reading);
 	}
 
-	private asServeForwards(head: string): string {
+	#asServeForwards(head: string): string {
 		const [requestLine = "", ...headers] = head.split("\r\n");
 		const [method, path, version] = requestLine.split(" ");
 		const forwarded = `${method} /${SECRET}${path} ${version}`;
@@ -320,37 +320,37 @@ export class Tailnet {
 		return lines.join("\r\n");
 	}
 
-	private neverAnswers(machine: string, socket: net.Socket): void {
+	#neverAnswers(machine: string, socket: net.Socket): void {
 		const connection = { machine, open: true };
-		this.unanswered.push(connection);
+		this.#unanswered.push(connection);
 		socket.once("close", () => {
 			connection.open = false;
 		});
 	}
 
-	private listener(machine: string): Promise<Listener> {
-		const known = this.listeners.get(machine);
+	#listener(machine: string): Promise<Listener> {
+		const known = this.#listeners.get(machine);
 		if (known) return known;
 
-		const started = this.listen(machine);
-		this.listeners.set(machine, started);
+		const started = this.#listen(machine);
+		this.#listeners.set(machine, started);
 
 		return started;
 	}
 
-	private listen(machine: string): Promise<Listener> {
+	#listen(machine: string): Promise<Listener> {
 		const listener = spawn(ATTENDED, [cliBinary(), "serve", "--port", "0"], {
 			env: {
 				...this.otherMachine,
 				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
-				TAILSCALE_STAND_IN_STATUS: this.status(machine, "the owner"),
+				TAILSCALE_STAND_IN_STATUS: this.#status(machine, "the owner"),
 				TRUNK_ACCOUNTS: this.files.accounts,
 			},
 			stdio: ["pipe", "pipe", "pipe"],
 		});
-		this.started.push(listener);
+		this.#started.push(listener);
 		listener.stderr?.on("data", (chunk: Buffer) => {
-			this.said += chunk.toString();
+			this.#said += chunk.toString();
 		});
 
 		return new Promise((resolve, reject) => {
@@ -361,19 +361,19 @@ export class Tailnet {
 				if (listening) {
 					resolve({ process: listener, port: Number(listening[1]) });
 				}
-				if (began) this.sessions.push(Number(began[1]));
+				if (began) this.#sessions.push(Number(began[1]));
 			});
 			listener.once("exit", (code, signal) =>
 				reject(
 					new Error(
-						`the Trunk on ${machine} exited with code ${code}, signal ${signal}\n${this.said}`,
+						`the Trunk on ${machine} exited with code ${code}, signal ${signal}\n${this.#said}`,
 					),
 				),
 			);
 		});
 	}
 
-	private status(machine: string, signedIn: ReachedAs): string {
+	#status(machine: string, signedIn: ReachedAs): string {
 		const path = join(this.files.directory, `${machine}.json`);
 		const login = LOGINS[signedIn];
 		const user =
