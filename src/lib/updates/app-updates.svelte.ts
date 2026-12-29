@@ -81,7 +81,8 @@ export class AppUpdates {
 			drained: updates.drained,
 			install: updates.install,
 			abort: (permit) => this.#abort(permit),
-			setFrozen: (frozen) => this.#setFrozen(frozen),
+			freeze: () => this.#freeze(),
+			unfreeze: () => this.#unfreeze(),
 			settle: () => invokesSettled(clock),
 			setWaiting: (waiting) => {
 				this.#waiting = waiting;
@@ -288,13 +289,15 @@ export class AppUpdates {
 		}
 	}
 
-	#setFrozen(frozen: boolean): void {
-		this.#frozen = frozen;
-		setUpdateFrozen(frozen);
-		if (frozen) {
-			this.open = true;
-			return;
-		}
+	#freeze(): void {
+		this.#frozen = true;
+		setUpdateFrozen(true);
+		this.open = true;
+	}
+
+	#unfreeze(): void {
+		this.#frozen = false;
+		setUpdateFrozen(false);
 
 		void updates.resume().catch((error) => {
 			this.#error = failureReport(

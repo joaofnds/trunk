@@ -18,8 +18,11 @@ export class FakeUpdateHost implements PreparationHost {
 	async abort(permit: UpdatePermit) {
 		this.calls.push(`abort:${permit}`);
 	}
-	setFrozen(value: boolean) {
-		this.frozen = value;
+	freeze() {
+		this.frozen = true;
+	}
+	unfreeze() {
+		this.frozen = false;
 	}
 	async settle() {}
 	cancellable = false;

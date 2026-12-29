@@ -29,7 +29,8 @@ describe(UpdatePreparation, () => {
 					installed = true;
 				},
 				abort: async () => {},
-				setFrozen: setUpdateFrozen,
+				freeze: () => setUpdateFrozen(true),
+				unfreeze: () => setUpdateFrozen(false),
 				settle: () => invokesSettled(realScheduler),
 				setWaiting: () => {},
 			});
@@ -62,7 +63,8 @@ describe(UpdatePreparation, () => {
 					calls.push("install");
 				},
 				abort: async () => {},
-				setFrozen: setUpdateFrozen,
+				freeze: () => setUpdateFrozen(true),
+				unfreeze: () => setUpdateFrozen(false),
 				settle: () => invokesSettled(clock),
 				setWaiting: () => {},
 			});

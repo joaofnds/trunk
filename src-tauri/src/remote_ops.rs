@@ -13,6 +13,12 @@ use trunk_git::error::{Code, TrunkError};
 pub(crate) use fetch_held_off::hold_fetch_off;
 pub use reservation::RemoteReservation;
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct OperationId(u64);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct WaiterId(u64);
+
 #[derive(Debug)]
 struct Operation {
     path: RepoPath,
@@ -45,8 +51,8 @@ struct Waiter {
 
 #[derive(Debug, Default)]
 pub struct RemoteOps {
-    operations: HashMap<u64, Operation>,
-    waiters: HashMap<u64, Waiter>,
+    operations: HashMap<OperationId, Operation>,
+    waiters: HashMap<WaiterId, Waiter>,
     fetches_held_off: HashMap<PathBuf, usize>,
     sequence: u64,
     quitting: bool,
@@ -65,7 +71,7 @@ impl RemoteOps {
     pub(crate) fn reserve_background(
         &mut self,
         target: RemoteTarget<'_>,
-    ) -> Result<u64, TrunkError> {
+    ) -> Result<OperationId, TrunkError> {
         if self.quitting {
             return Err(operation_cancelled());
         }
@@ -87,7 +93,10 @@ impl RemoteOps {
     /// # Errors
     /// Returns `op_in_progress` for a shared-repository conflict.
     #[cfg(any(test, feature = "test-util"))]
-    pub fn reserve_foreground(&mut self, target: RemoteTarget<'_>) -> Result<u64, TrunkError> {
+    pub fn reserve_foreground(
+        &mut self,
+        target: RemoteTarget<'_>,
+    ) -> Result<OperationId, TrunkError> {
         self.reserve(target, OperationKind::Foreground)
     }
 
@@ -95,14 +104,15 @@ impl RemoteOps {
         &mut self,
         target: RemoteTarget<'_>,
         kind: OperationKind,
-    ) -> Result<u64, TrunkError> {
+    ) -> Result<OperationId, TrunkError> {
         if self.holder(target).is_some() {
             return Err(operation_in_progress());
         }
 
         self.sequence += 1;
+        let id = OperationId(self.sequence);
         self.operations.insert(
-            self.sequence,
+            id,
             Operation {
                 path: target.path.clone(),
                 common: target.common.to_path_buf(),
@@ -112,7 +122,7 @@ impl RemoteOps {
             },
         );
 
-        Ok(self.sequence)
+        Ok(id)
     }
 
     fn holder(&self, target: RemoteTarget<'_>) -> Option<OperationKind> {
@@ -177,7 +187,7 @@ impl RemoteOps {
         }
     }
 
-    fn complete(&mut self, id: u64) {
+    fn complete(&mut self, id: OperationId) {
         if self.operations.remove(&id).is_some() {
             self.changed.notify_waiters();
         }
@@ -186,7 +196,7 @@ impl RemoteOps {
     fn admit_foreground(
         &mut self,
         target: RemoteTarget<'_>,
-        queued: Option<u64>,
+        queued: Option<WaiterId>,
         still_open: impl Fn() -> bool,
     ) -> Result<Admission, TrunkError> {
         if !still_open() {
@@ -209,10 +219,11 @@ impl RemoteOps {
         }
     }
 
-    fn queue_waiter(&mut self, target: RemoteTarget<'_>) -> u64 {
+    fn queue_waiter(&mut self, target: RemoteTarget<'_>) -> WaiterId {
         self.sequence += 1;
+        let id = WaiterId(self.sequence);
         self.waiters.insert(
-            self.sequence,
+            id,
             Waiter {
                 path: target.path.clone(),
                 common: target.common.to_path_buf(),
@@ -221,10 +232,10 @@ impl RemoteOps {
         );
         self.changed.notify_waiters();
 
-        self.sequence
+        id
     }
 
-    fn stop_waiting(&mut self, id: u64) {
+    fn stop_waiting(&mut self, id: WaiterId) {
         if self.waiters.remove(&id).is_some() {
             self.changed.notify_waiters();
         }
@@ -259,7 +270,7 @@ impl RemoteOps {
         }
     }
 
-    fn is_cancelled(&self, id: u64) -> bool {
+    fn is_cancelled(&self, id: OperationId) -> bool {
         self.operations
             .get(&id)
             .is_none_or(|operation| operation.cancelled)
@@ -267,8 +278,8 @@ impl RemoteOps {
 }
 
 enum Admission {
-    Reserved(u64),
-    Queued(u64),
+    Reserved(OperationId),
+    Queued(WaiterId),
     StillQueued,
 }
 

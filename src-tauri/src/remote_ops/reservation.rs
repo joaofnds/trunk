@@ -3,11 +3,11 @@ use std::sync::Mutex;
 use trunk_git::child::ProcessGroup;
 use trunk_git::error::TrunkError;
 
-use super::{Admission, RemoteOps, RemoteTarget};
+use super::{Admission, OperationId, RemoteOps, RemoteTarget, WaiterId};
 
 struct WaitingForeground<'a> {
     running: &'a Mutex<RemoteOps>,
-    id: u64,
+    id: WaiterId,
 }
 
 impl Drop for WaitingForeground<'_> {
@@ -18,7 +18,7 @@ impl Drop for WaitingForeground<'_> {
 
 pub struct RemoteReservation<'a> {
     running: &'a Mutex<RemoteOps>,
-    id: u64,
+    id: OperationId,
 }
 
 impl<'a> RemoteReservation<'a> {

@@ -104,10 +104,9 @@ fn inset(window: &NSWindow, bar_height: f64) {
     title_bar.setFrame(title_bar_rect);
 
     let space_between = miniaturize.frame().origin.x - close_rect.origin.x;
-    for (index, button) in [close, miniaturize, zoom].into_iter().enumerate() {
+    for (steps, button) in [(0.0, close), (1.0, miniaturize), (2.0, zoom)] {
         let mut origin = button.frame().origin;
-        let index = f64::from(u8::try_from(index).unwrap_or(u8::MAX));
-        origin.x = index.mul_add(space_between, INSET_X);
+        origin.x = f64::mul_add(steps, space_between, INSET_X);
         button.setFrameOrigin(origin);
     }
 }

@@ -16,7 +16,8 @@ export interface PreparationHost {
 	drained(permit: UpdatePermit): Promise<void>;
 	install(version: string, permit: UpdatePermit): Promise<void>;
 	abort(permit: UpdatePermit): Promise<unknown>;
-	setFrozen(frozen: boolean): void;
+	freeze(): void;
+	unfreeze(): void;
 	settle(): Promise<void>;
 	setWaiting(waiting: boolean): void;
 }
@@ -77,14 +78,14 @@ export class UpdatePreparation {
 	}
 
 	private async prepareAndInstall(version: string): Promise<void> {
-		this.host.setFrozen(true);
+		this.host.freeze();
 		let captures: Capture[];
 		let permit: UpdatePermit;
 		try {
 			captures = this.capture();
 			permit = await this.host.prepare(version);
 		} catch (error) {
-			this.host.setFrozen(false);
+			this.host.unfreeze();
 			throw error;
 		}
 
@@ -155,7 +156,7 @@ export class UpdatePreparation {
 		cause: unknown,
 	): Promise<void> {
 		await this.host.abort(permit);
-		this.host.setFrozen(false);
+		this.host.unfreeze();
 
 		const cleanup = await Promise.allSettled(
 			captures.map(({ capture }) =>

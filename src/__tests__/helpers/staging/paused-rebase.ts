@@ -21,7 +21,8 @@ export async function openPausedRebase(
 			installed.push(version);
 		},
 		abort: async () => {},
-		setFrozen: setUpdateFrozen,
+		freeze: () => setUpdateFrozen(true),
+		unfreeze: () => setUpdateFrozen(false),
 		settle: tick,
 		setWaiting: () => {},
 	});

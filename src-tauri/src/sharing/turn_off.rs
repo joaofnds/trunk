@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use super::host::{Host, Places};
 use super::state::{State, read};
-use super::stopping::{stop_job, unmap};
+use super::stopping::{JobEnd, stop_job, unmap};
 use super::system::System;
 use super::waits::Clock;
 use crate::activity::Activity;
@@ -52,14 +52,16 @@ async fn remove_pieces(
     }
 
     match stop_job(system, clock).await {
-        Ok(true) => {
+        Ok(JobEnd::Stopped) => {
             let places = places.clone();
             let kept = activity
                 .run_blocking(move || Ok(remove_files(&places)))
                 .await;
             left.extend(kept.unwrap_or_else(|error| vec![error.message]));
         }
-        Ok(false) => left.push("the listener, which did not stop in time".to_owned()),
+        Ok(JobEnd::StillRunning) => {
+            left.push("the listener, which did not stop in time".to_owned());
+        }
         Err(error) => left.push(format!("the listener's job: {error}")),
     }
 

@@ -11,13 +11,25 @@ pub(super) async fn unmap(system: &impl System) -> Result<(), TrunkError> {
     }
 }
 
-pub(super) async fn stop_job(system: &impl System, clock: &impl Clock) -> Result<bool, TrunkError> {
+pub(super) enum JobEnd {
+    Stopped,
+    StillRunning,
+}
+
+pub(super) async fn stop_job(
+    system: &impl System,
+    clock: &impl Clock,
+) -> Result<JobEnd, TrunkError> {
     if !system.loaded().await? {
-        return Ok(true);
+        return Ok(JobEnd::Stopped);
     }
 
     system.bootout().await?;
     let unloaded = move || async move { Ok(!system.loaded().await?) };
 
-    until(clock, Wait::Stopping, unloaded).await
+    if until(clock, Wait::Stopping, unloaded).await? {
+        Ok(JobEnd::Stopped)
+    } else {
+        Ok(JobEnd::StillRunning)
+    }
 }

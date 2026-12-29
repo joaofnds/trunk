@@ -29,7 +29,8 @@ export class UpdateRepositoryHarness {
 		abort: async (token) => {
 			this.aborted.push(token);
 		},
-		setFrozen: setUpdateFrozen,
+		freeze: () => setUpdateFrozen(true),
+		unfreeze: () => setUpdateFrozen(false),
 		settle: async () => {
 			await tick();
 		},

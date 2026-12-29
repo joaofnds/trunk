@@ -4,7 +4,7 @@ use super::agent::TARGET;
 use super::host::{Host, Places};
 use super::kind::{Kind, ONLY_ON_MACOS};
 use super::state::{State, read};
-use super::stopping::{stop_job, unmap};
+use super::stopping::{JobEnd, stop_job, unmap};
 use super::system::{Listener, System};
 use super::waits::{Clock, Wait, until};
 use crate::activity::Activity;
@@ -54,14 +54,13 @@ fn refused(why: &str) -> TrunkError {
 async fn stop_what_runs(system: &impl System, clock: &impl Clock) -> Result<(), TrunkError> {
     unmap(system).await?;
 
-    if !stop_job(system, clock).await? {
-        return Err(TrunkError::new(
+    match stop_job(system, clock).await? {
+        JobEnd::Stopped => Ok(()),
+        JobEnd::StillRunning => Err(TrunkError::new(
             Code::ListenerNotStopped,
             "The listener that was running did not stop in time",
-        ));
+        )),
     }
-
-    Ok(())
 }
 
 fn write_files(places: &Places, secret: &Secret) -> Result<(), TrunkError> {

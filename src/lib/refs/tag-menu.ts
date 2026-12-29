@@ -1,3 +1,4 @@
+import type { TagName } from "../command-arguments.js";
 import type { RemoteName } from "../command-replies.js";
 import { type MenuOpener, popupMenu } from "../native-menu.js";
 
@@ -13,7 +14,7 @@ interface TagMenuEntry {
 }
 
 export function tagMenuEntriesOf(
-	tag: string,
+	tag: TagName,
 	remotes: readonly RemoteName[],
 	{ remoteBusy }: { readonly remoteBusy: boolean },
 ): TagMenuEntry[][] {

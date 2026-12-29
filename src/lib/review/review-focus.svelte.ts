@@ -38,7 +38,10 @@ export class ReviewFocus {
 			const focusedBefore = document.activeElement;
 			let current = true;
 			void tick().then(() => {
-				if (current && view.visible()) this.#take(focusedBefore, reveals);
+				if (!current || !view.visible()) return;
+
+				const card = this.#restoreFocus(focusedBefore);
+				if (reveals) card?.scrollIntoView({ block: "nearest" });
 			});
 
 			return () => {
@@ -61,7 +64,8 @@ export class ReviewFocus {
 		if (this.view.tabActive()) this.#editor = null;
 	};
 
-	#take(focusedBefore: Element | null, reveals: boolean): void {
+	/** Answers the card where the focus landed there. */
+	#restoreFocus(focusedBefore: Element | null): HTMLElement | null {
 		const editor = this.#editor;
 		const focused = document.activeElement;
 		if (focused !== editor) this.#editor = null;
@@ -69,15 +73,16 @@ export class ReviewFocus {
 		if (focused !== null && focused !== document.body) {
 			const staysOnTab =
 				focused === focusedBefore && focused.matches(SELECTED_TAB);
-			if (!staysOnTab) return;
+			if (!staysOnTab) return null;
 		} else if (editor?.isConnected && !editor.closest("[hidden], [inert]")) {
 			editor.focus({ preventScroll: true });
-			if (document.activeElement === editor) return;
+			if (document.activeElement === editor) return null;
 		}
 
 		this.#editor = null;
 		const card = this.view.cursor.card;
 		(card ?? this.view.panel())?.focus({ preventScroll: true });
-		if (reveals) card?.scrollIntoView({ block: "nearest" });
+
+		return card;
 	}
 }
