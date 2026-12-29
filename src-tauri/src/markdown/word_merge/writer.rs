@@ -35,12 +35,14 @@ impl Writer {
     /// Every open element is closed first, so the mark never straddles one.
     fn mark_words(&mut self, units: &[Unit], mark: Mark) {
         let (tag, class) = mark.word();
+
         move_into(&mut self.html, &mut self.open, &[]);
         let _ = write!(self.html, "<{tag} class=\"{class}\">");
         let mut inside = Vec::new();
         write_units(&mut self.html, &mut inside, units);
         move_into(&mut self.html, &mut inside, &[]);
         let _ = write!(self.html, "</{tag}>");
+
         self.marked = true;
     }
 

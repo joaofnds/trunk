@@ -1,9 +1,11 @@
 mod cases;
 mod crowded;
+mod unbroken;
 
 use crowded::{crowded_in, crowded_in_the_workspace};
+use unbroken::{unbroken_in, unbroken_in_the_workspace};
 
-use cases::finds;
+use cases::{finds, finds_unbroken};
 
 #[test]
 fn an_empty_line_follows_every_early_return_and_stands_over_every_result() {
@@ -15,7 +17,31 @@ fn an_empty_line_follows_every_early_return_and_stands_over_every_result() {
     );
 }
 
+#[test]
+fn an_empty_line_parts_the_values_a_long_body_names_from_what_it_does_with_them() {
+    let unbroken = unbroken_in_the_workspace();
+
+    assert!(
+        unbroken.is_empty(),
+        "each of these bodies names values and acts on them in one block. Part its steps with an \
+         empty line, and where no step ends, find what the function is for: {unbroken:#?}"
+    );
+}
+
 const NONE: [usize; 0] = [];
+
+finds_unbroken! {
+    a_long_body_in_one_block:
+        "let a = b();\nopen(a);\nwrite(a);\nclose(a);\nshut();" gives [2];
+    nothing_where_an_empty_line_parts_it:
+        "let a = b();\n\nopen(a);\nwrite(a);\nclose(a);\nshut();" gives NONE;
+    nothing_where_the_body_is_short:
+        "let a = b();\nopen(a);\nwrite(a);\nclose(a);" gives NONE;
+    nothing_where_the_body_only_acts:
+        "open();\nwrite();\nclose();\nshut();\nleave();" gives NONE;
+    a_long_closure_in_one_block:
+        "save(|| {\nlet a = b();\nopen(a);\nwrite(a);\nclose(a);\nshut();\n});" gives [3];
+}
 
 finds! {
     a_return_with_code_right_under_it:

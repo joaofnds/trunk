@@ -297,6 +297,7 @@ export class StagingActions {
 		change: () => Promise<unknown>,
 	): Promise<void> {
 		this.#busy = new Set([...this.#busy, ...paths]);
+
 		try {
 			await change();
 		} catch (error) {
@@ -307,7 +308,9 @@ export class StagingActions {
 				fallback: failure,
 			});
 		}
+
 		await this.view.tree.refresh();
+
 		const done = new Set(paths);
 		this.#busy = new Set(
 			Array.from(this.#busy).filter((path) => !done.has(path)),

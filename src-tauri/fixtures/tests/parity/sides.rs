@@ -13,6 +13,7 @@ pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &s
     let repo_paths = repositories_of(root, repo_side);
     let expected = fingerprint::fingerprint(root, &borrowed(&git_paths)).unwrap();
     let actual = fingerprint::fingerprint(root, &borrowed(&repo_paths)).unwrap();
+
     let strip = |text: &str| {
         text.lines()
             .filter(|line| !line.starts_with("repo "))
@@ -20,6 +21,7 @@ pub(crate) fn assert_same_fingerprint(root: &Path, git_side: &str, repo_side: &s
             .collect::<Vec<_>>()
     };
     let (expected, actual) = (strip(&expected), strip(&actual));
+
     if expected != actual {
         let mut report = String::from("git and Repo disagree:\n");
         for (want, got) in expected.iter().zip(&actual) {

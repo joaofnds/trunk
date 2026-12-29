@@ -22,6 +22,7 @@ describe(flattenTree, () => {
 				file: makeFile("README.md"),
 			};
 			const result = flattenTree([fileNode], new Set());
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("file");
 			expect(result[0].depth).toBe(0);
@@ -34,6 +35,7 @@ describe(flattenTree, () => {
 		it("returns only the directory row when not in expanded set", () => {
 			const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
 			const result = flattenTree(tree, new Set());
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(false);
@@ -69,6 +71,7 @@ describe(flattenTree, () => {
 		it("returns directory row followed by children at depth+1", () => {
 			const tree = buildTree([makeFile("src/a.ts"), makeFile("src/b.ts")]);
 			const result = flattenTree(tree, new Set([pathKey("src")]));
+
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(true);
@@ -90,6 +93,7 @@ describe(flattenTree, () => {
 				makeFile("src/lib/utils/other.ts"),
 			]);
 			const result = flattenTree(tree, new Set([pathKey("src/lib/utils")]));
+
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -127,6 +131,7 @@ describe(flattenTree, () => {
 				[dirA],
 				new Set([pathKey("a"), pathKey("a/b")]),
 			);
+
 			expect(result).toHaveLength(3);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].depth).toBe(0);
@@ -165,6 +170,7 @@ describe(flattenTree, () => {
 				positions: [],
 			};
 			const result = flattenTree([dirA], new Set([pathKey("a")]));
+
 			expect(result).toHaveLength(2);
 			expect(result[0].type).toBe("directory");
 			expect((result[0] as FlatDirRow).expanded).toBe(true);
@@ -184,6 +190,7 @@ describe(flattenTree, () => {
 				makeFile("src/apple.ts"),
 			]);
 			const result = flattenTree(tree, new Set([pathKey("src")]));
+
 			expect(result).toHaveLength(4);
 			expect(result[0].type).toBe("directory");
 			expect(result[1].type).toBe("directory");

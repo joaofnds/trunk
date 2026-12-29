@@ -95,12 +95,15 @@ describe(App, () => {
 			beforeEach(async () => {
 				await app.prepareNextRepository();
 				await app.prepareNextRepository();
+
 				readsBefore = app.host.count("is_worktree_dirty");
 				const read = app.host.holdNextReply("is_worktree_dirty");
 				finishRead = () => read.release(false);
+
 				await app.host.emitRepoChanged("/first", FILE_CHANGED);
 				app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 				await read.entered;
+
 				app.host.seedResponse("is_worktree_dirty", true);
 			});
 

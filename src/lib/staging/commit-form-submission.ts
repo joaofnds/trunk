@@ -121,6 +121,7 @@ export class CommitFormSubmission {
 		const head = await amend
 			.aimAtHead(this.view.repository())
 			.catch(() => null);
+
 		const next = edited
 			? "Amend again to amend it with this message."
 			: "The form now shows its message.";
@@ -128,6 +129,7 @@ export class CommitFormSubmission {
 			head === null
 				? refusal.message
 				: `${refusal.message}. HEAD is now "${splitMessage(head.message).summary}". ${next}`;
+
 		showFailure(message, refusal);
 	}
 

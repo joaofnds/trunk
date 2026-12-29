@@ -32,6 +32,7 @@ pub(super) fn two_files(repo: &Repository) {
     let (mia, leo) = (by("Mia", 100), by("Leo", 200));
     let first = [("one.ts", Some("a\nb\n")), ("two.ts", Some("c\nd\n"))];
     let second = [("one.ts", Some("a\nB\n")), ("two.ts", Some("c\nD\n"))];
+
     commit_files_as(repo, &first, &mia, "First");
     commit_files_as(repo, &second, &leo, "Second");
 }

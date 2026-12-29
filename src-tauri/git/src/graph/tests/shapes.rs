@@ -95,6 +95,7 @@ impl History {
 
     pub(super) fn track_origin_main(&self) {
         let mut config = self.repo.config().unwrap();
+
         config
             .set_str("remote.origin.url", "file:///nonexistent")
             .unwrap();

@@ -13,6 +13,7 @@ export class HeldTailscale {
 		this.#asked = `${program}.pid`;
 		this.#released = `${program}.released`;
 		this.#finished = `${home}.finished`;
+
 		writeFileSync(
 			program,
 			`#!/bin/sh\necho $$ > "${this.#asked}"\nwhile [ -d "${home}" ] && [ ! -e "${this.#released}" ]; do sleep 0.05; done\n: > "${this.#finished}"\n`,

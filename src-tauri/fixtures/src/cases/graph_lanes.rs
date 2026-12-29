@@ -96,13 +96,16 @@ fn build(out: &Path) {
 fn build_01(out: &Path) {
     let mut lane = init_repo(out, "01-behind-only");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.commit(5, "upstream five");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~3");
     lane.repo.fetch("origin");
 }
@@ -120,40 +123,50 @@ fn init_repo(out: &Path, name: &str) -> Lane {
 
 fn build_02(out: &Path) {
     let mut lane = init_repo(out, "02-local-ahead-no-remote");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.rename_branch("main", "old");
+
     lane.repo.branch("new");
     lane.repo.checkout("new");
     lane.commit(3, "new one");
     lane.commit(4, "new two");
+
     lane.repo.checkout("old");
 }
 
 fn build_03(out: &Path) {
     let mut lane = init_repo(out, "03-detached-old");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.commit(3, "main three");
     lane.commit(4, "main four");
+
     lane.repo.checkout_detached("main~3");
 }
 
 fn build_04(out: &Path) {
     let mut lane = init_repo(out, "04-tiebreak-upstream-vs-topic");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.commit(5, "upstream five");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~3");
+
     lane.repo.branch("topic");
     lane.repo.checkout("topic");
     lane.commit(6, "topic one");
     lane.commit(7, "topic two");
+
     lane.repo.checkout("main");
     lane.repo.fetch("origin");
 }
@@ -161,12 +174,15 @@ fn build_04(out: &Path) {
 fn build_05(out: &Path) {
     let mut lane = init_repo(out, "05-diverged");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~2");
     lane.commit(5, "local five");
     lane.commit(6, "local six");
@@ -175,13 +191,16 @@ fn build_05(out: &Path) {
 
 fn build_06(out: &Path) {
     let mut lane = init_repo(out, "06-tag-only-chain");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
+
     lane.repo.branch("scratch");
     lane.repo.checkout("scratch");
     lane.commit(3, "released one");
     lane.commit(4, "released two");
     lane.repo.tag("v1.0.0", "HEAD");
+
     lane.repo.checkout("main");
     lane.repo.delete_branch("scratch");
 }
@@ -189,13 +208,16 @@ fn build_06(out: &Path) {
 fn build_07(out: &Path) {
     let mut lane = init_repo(out, "07-tag-on-unpulled");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.repo.tag("v2.0.0", "HEAD~1");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }
@@ -203,34 +225,43 @@ fn build_07(out: &Path) {
 fn build_08(out: &Path) {
     let mut lane = init_repo(out, "08-stash-on-tip-behind");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(3, "upstream three");
     lane.commit(4, "upstream four");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~2");
+
     lane.repo
         .write(&format!("{}.txt", slug("base two")), "half-finished\n");
     lane.stash(9, "half-finished work");
+
     lane.repo.fetch("origin");
 }
 
 fn build_09(out: &Path) {
     let mut lane = init_repo(out, "09-branch-point-below-head");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
+
     lane.repo.branch("feature");
     lane.repo.checkout("feature");
     lane.commit(3, "feature one");
     lane.commit(4, "feature two");
     lane.repo.push_tracking("origin", "feature");
+
     lane.repo.checkout("main");
     lane.commit(5, "upstream five");
     lane.commit(6, "upstream six");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }
@@ -239,14 +270,17 @@ fn build_10(out: &Path) {
     let mut lane = init_repo(out, "10-two-remotes");
     lane.add_remote("origin");
     lane.add_remote("upstream");
+
     lane.commit(1, "base one");
     lane.commit(2, "base two");
     lane.repo.push_tracking("origin", "main");
     lane.repo.push("upstream", "main");
+
     lane.commit(3, "shared three");
     lane.commit(4, "shared four");
     lane.repo.push("origin", "main");
     lane.repo.push("upstream", "main");
+
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
     lane.repo.fetch("upstream");
@@ -255,32 +289,42 @@ fn build_10(out: &Path) {
 fn build_11(out: &Path) {
     let mut lane = init_repo(out, "11-merge-in-head-chain");
     lane.add_remote("origin");
+
     lane.commit(1, "base one");
+
     lane.repo.branch("side");
     lane.repo.checkout("side");
     lane.commit(2, "side one");
+
     lane.repo.checkout("main");
     lane.commit(3, "main two");
+
     lane.repo
         .merge(QA_FIXTURE.on_day(4), "merge side into main", &["side"]);
     lane.repo.push_tracking("origin", "main");
+
     lane.commit(5, "upstream five");
     lane.commit(6, "upstream six");
     lane.repo.push("origin", "main");
+
     lane.repo.reset_hard("HEAD~2");
     lane.repo.fetch("origin");
 }
 
 fn build_12(out: &Path) {
     let mut lane = init_repo(out, "12-author-vs-committer");
+
     lane.commit(1, "base one");
+
     lane.repo.branch("alpha");
     lane.repo.checkout("alpha");
     lane.commit_split(30, 2, "alpha tip looks newest");
+
     lane.repo.checkout("main");
     lane.repo.branch("beta");
     lane.repo.checkout("beta");
     lane.commit_split(2, 20, "beta tip is newest");
+
     lane.repo.checkout_detached("main");
 }
 

@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bareFlags } from "./bare-flags.js";
-import { repositoryFiles } from "./repository-files.js";
+import { codeFile } from "./code-files.js";
 
 describe(bareFlags, () => {
 	it.each([
@@ -41,25 +40,27 @@ describe(bareFlags, () => {
 			"page.show(true)",
 		],
 	])("names a call of %s", (_, source, call) => {
-		const found = bareFlags(new Map([["page.ts", source]]));
+		const found = bareFlags([codeFile("page.ts", { source })]);
 
 		expect(found).toEqual([`page.ts:2: ${call}`]);
 	});
 
 	it("names a call beside other values", () => {
-		const sources = new Map([
-			["page.ts", "function show(page: Page, open: boolean) {}"],
-			["window.ts", "show(page, false);"],
-		]);
+		const files = [
+			codeFile("page.ts", {
+				source: "function show(page: Page, open: boolean) {}",
+			}),
+			codeFile("window.ts", { source: "show(page, false);" }),
+		];
 
-		expect(bareFlags(sources)).toEqual(["window.ts:1: show(page, false)"]);
+		expect(bareFlags(files)).toEqual(["window.ts:1: show(page, false)"]);
 	});
 
 	it("names a call of a constructor", () => {
 		const source =
 			"class Page { constructor(open: boolean) {} }\nnew Page(true);";
 
-		expect(bareFlags(new Map([["page.ts", source]]))).toEqual([
+		expect(bareFlags([codeFile("page.ts", { source })])).toEqual([
 			"page.ts:2: new Page(true)",
 		]);
 	});
@@ -72,14 +73,12 @@ describe(bareFlags, () => {
 			2,
 		],
 	])("names one in %s of a component", (_, source, line) => {
-		const sources = new Map([
-			["page.ts", "class Page { show(open: boolean) {} }"],
-			["Page.svelte", source],
-		]);
+		const files = [
+			codeFile("page.ts", { source: "class Page { show(open: boolean) {} }" }),
+			codeFile("Page.svelte", { source: source }),
+		];
 
-		expect(bareFlags(sources)).toEqual([
-			`Page.svelte:${line}: page.show(true)`,
-		]);
+		expect(bareFlags(files)).toEqual([`Page.svelte:${line}: page.show(true)`]);
 	});
 
 	it.each([
@@ -90,34 +89,21 @@ describe(bareFlags, () => {
 	])("passes %s", (_, call) => {
 		const source = `function show(open: boolean) {}\nfunction save(value: unknown) {}\n${call}`;
 
-		expect(bareFlags(new Map([["page.ts", source]]))).toEqual([]);
+		expect(bareFlags([codeFile("page.ts", { source })])).toEqual([]);
 	});
 
 	it("passes the only value of a function that sets it", () => {
 		const source = "function setOpen(open: boolean) {}\nsetOpen(true);";
 
-		expect(bareFlags(new Map([["page.ts", source]]))).toEqual([]);
+		expect(bareFlags([codeFile("page.ts", { source })])).toEqual([]);
 	});
 
 	it("names a flag beside the value that a function sets", () => {
 		const source =
 			"function setOpen(page: Page, open: boolean) {}\nsetOpen(page, true);";
 
-		expect(bareFlags(new Map([["page.ts", source]]))).toEqual([
+		expect(bareFlags([codeFile("page.ts", { source })])).toEqual([
 			"page.ts:2: setOpen(page, true)",
 		]);
-	});
-});
-
-describe("the TypeScript code", () => {
-	it("hands no function of its own a bare true or false", () => {
-		const sources = new Map(
-			repositoryFiles()
-				.filter((path) => /^[^/]*\.ts$|^(src|scripts|tests)\//.test(path))
-				.filter((path) => /\.(ts|svelte)$/.test(path))
-				.map((path) => [path, readFileSync(path, "utf8")]),
-		);
-
-		expect(bareFlags(sources)).toEqual([]);
 	});
 });

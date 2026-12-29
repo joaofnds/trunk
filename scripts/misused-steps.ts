@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { nodesIn, parsedCode, placeOf } from "./parsed-code.js";
+import { type CodeFile, nodesIn, placeOf } from "./code-files.js";
 
 const STEPS = new Set([
 	"every",
@@ -35,10 +35,10 @@ const STEPPING = new Set([
 
 /** A chain transforms values, and a loop takes the effects. An error thrown
  *  to the `catch` of its own `try` is a jump, which an `if` says plainly. */
-export function misusedSteps(sources: ReadonlyMap<string, string>): string[] {
-	return parsedCode(sources).flatMap((file) =>
-		nodesIn(file).flatMap((node) =>
-			misusesOf(node).map((misuse) => `${placeOf(node, file)}: ${misuse}`),
+export function misusedSteps(files: readonly CodeFile[]): string[] {
+	return files.flatMap(({ code, nodes }) =>
+		nodes.flatMap((node) =>
+			misusesOf(node).map((misuse) => `${placeOf(node, code)}: ${misuse}`),
 		),
 	);
 }

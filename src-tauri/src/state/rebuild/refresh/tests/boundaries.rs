@@ -35,6 +35,7 @@ fn commit_behind_a_boundary(repo: &git2::Repository, metadata: &str) {
     let tip = repo
         .commit(Some("HEAD"), &author, &author, "tip", &tree, &[&parent])
         .unwrap();
+
     let boundary = repo.path().join(metadata);
     std::fs::create_dir_all(boundary.parent().unwrap()).unwrap();
     std::fs::write(boundary, format!("{tip}\n")).unwrap();

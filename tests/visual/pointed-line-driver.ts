@@ -127,6 +127,7 @@ export class PointedLine {
 			await gripOf(codeLine(this.viewport, from), this.signal),
 			await gripOf(codeLine(this.viewport, to), this.signal),
 		];
+
 		await this.page.mouse.move(start.x, start.y);
 		await this.page.mouse.down();
 		try {

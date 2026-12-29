@@ -1,20 +1,19 @@
 import ts from "typescript";
+import type { CodeFile } from "./code-files.js";
 
 /** A branch is a second test, a listed row is a case of `it.each`, and any
  *  other is a step for a helper with a name. A counted `for` passes, since it
  *  only repeats a step. */
-export function branchingTests(sources: ReadonlyMap<string, string>): string[] {
-	return Array.from(sources).flatMap(([path, source]) => {
-		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
-
-		return testBodies(file, file)
+export function branchingTests(files: readonly CodeFile[]): string[] {
+	return files.flatMap(({ path, code }) =>
+		testBodies(code, code)
 			.flatMap(branchesIn)
 			.map((branch) => {
-				const lines = branch.getText(file).split("\n");
+				const lines = branch.getText(code).split("\n");
 
 				return `${path}: ${lines[0]}`;
-			});
-	});
+			}),
+	);
 }
 
 function testBodies(node: ts.Node, file: ts.SourceFile): ts.Node[] {

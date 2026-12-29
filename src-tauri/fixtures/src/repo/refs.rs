@@ -42,9 +42,11 @@ impl Repo {
         self.repo
             .set_head(&format!("refs/heads/{name}"))
             .expect("point HEAD at the unborn branch");
+
         let mut index = self.index();
         index.clear().expect("empty the index");
         index.write().expect("write the index");
+
         for entry in std::fs::read_dir(&self.workdir).expect("list the worktree") {
             let path = entry.expect("read a worktree entry").path();
             if path.file_name().is_some_and(|name| name == ".git") {

@@ -38,6 +38,7 @@ export async function commentedDiff(
 			const [{ thread }] = await app.agent.threads();
 			await app.agent.reply(thread, "the guard was already there");
 			await app.events.reviewStoreChanged();
+
 			await app.elapseUntil("the agent's reply under the line", () =>
 				app.diffPane
 					.commentRows()

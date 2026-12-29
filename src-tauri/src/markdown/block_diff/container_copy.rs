@@ -166,6 +166,7 @@ impl LeafCopy<'_> {
 /// note above it.
 fn write_element(out: &mut String, leaf: &Leaf, tint: Option<Mark>, element: &str) {
     let (open, rest) = element.split_at(1 + leaf.tag.len());
+
     out.push_str(open);
     if let Some(mark) = tint {
         let _ = write!(out, " class=\"{}\"", mark.tint());

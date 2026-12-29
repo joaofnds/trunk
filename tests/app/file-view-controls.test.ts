@@ -53,10 +53,12 @@ it("opens the focused rebase tree expanded and supports both file views", async 
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	await pressIconButton("Tree view", document);
+
 	await app.repo.selectCommit("Add value");
 	await app.repo.contextMenu("Add value");
 	app.contextMenu.choose("Interactive Rebase…");
 	await app.rebaseEditor.focus("Update value");
+
 	const rebase = await waitFor("the interactive rebase pane", () =>
 		document.querySelector('section[aria-label="Interactive rebase"]'),
 	);

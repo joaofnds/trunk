@@ -124,9 +124,11 @@ impl Repo {
             index.get_path(Path::new(tracked), 0).is_some(),
             "rm {tracked}: not a tracked path"
         );
+
         let path = self.workdir.join(tracked);
         std::fs::remove_file(&path).expect("remove the file");
         self.remove_emptied_directories(&path);
+
         index
             .remove_path(Path::new(tracked))
             .expect("unstage the removed file");
@@ -139,12 +141,15 @@ impl Repo {
             index.get_path(Path::new(from), 0).is_some(),
             "mv {from}: not a tracked path"
         );
+
         let source = self.workdir.join(from);
         let target = self.workdir.join(to);
+
         std::fs::create_dir_all(target.parent().expect("a file path has a parent"))
             .expect("create the target's parent directories");
         std::fs::rename(&source, target).expect("move the file");
         self.remove_emptied_directories(&source);
+
         index
             .remove_path(Path::new(from))
             .expect("unstage the old path");

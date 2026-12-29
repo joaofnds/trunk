@@ -120,31 +120,39 @@ fn build_04_dirty_staged(out: &Path) {
 
 fn build_05_dirty_conflicted(out: &Path) {
     let mut repo = init_repo(out, "05-dirty-conflicted");
+
     echo(&mut repo, "conflict.txt", "shared line");
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add conflict seed");
+
     repo.branch("other");
     repo.checkout("other");
     echo(&mut repo, "conflict.txt", "their line");
     commit(&mut repo, 2, "Their edit");
+
     repo.checkout("main");
     echo(&mut repo, "conflict.txt", "our line");
     commit(&mut repo, 3, "Our edit");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
+
     repo.merge_stopped(None, "other")
         .expect("05-dirty-conflicted: the merge must stop");
 }
 
 fn build_06_ignored_stays_inline(out: &Path) {
     let mut repo = init_repo(out, "06-ignored-stays-inline");
+
     repo.write(".gitignore", "build/\n");
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes and ignore rules");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
+
     echo(&mut repo, "build/out.o", "object code");
 }
 
@@ -163,30 +171,38 @@ fn build_08_multi_stash_dirty(out: &Path) {
 
 fn build_09_topic_above_parent(out: &Path) {
     let mut repo = init_repo(out, "09-topic-above-parent");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
+
     repo.branch("topic");
     repo.checkout("topic");
     echo(&mut repo, "topic.txt", "topic work");
     commit(&mut repo, 5, "Topic work");
+
     repo.checkout("main");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 3, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
 }
 
 fn build_10_topic_below_parent(out: &Path) {
     let mut repo = init_repo(out, "10-topic-below-parent");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
+
     repo.branch("topic");
     repo.checkout("topic");
     echo(&mut repo, "topic.txt", "topic work");
     commit(&mut repo, 2, "Topic work");
+
     repo.checkout("main");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 3, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
 }
@@ -199,76 +215,97 @@ fn build_11_stash_parent_mid_chain(out: &Path) {
 
 fn build_12_orphan_stash(out: &Path) {
     let mut repo = init_repo(out, "12-orphan-stash");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
+
     repo.reset_hard("HEAD~1");
 }
 
 fn build_13_detached_head(out: &Path) {
     let mut repo = init_repo(out, "13-detached-head");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
     echo(&mut repo, "lib.txt", "lib v1");
     commit(&mut repo, 3, "Add lib");
+
     repo.checkout_detached("HEAD");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
 }
 
 fn build_14_merge_tip(out: &Path) {
     let mut repo = init_repo(out, "14-merge-tip");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
+
     repo.branch("feat");
     repo.checkout("feat");
     echo(&mut repo, "feature.txt", "feature work");
     commit(&mut repo, 2, "Feature work");
+
     repo.checkout("main");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 3, "Add app");
+
     repo.merge(QA_FIXTURE.on_day(4), "Merge branch 'feat'", &["feat"]);
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 10, "half-finished notes");
 }
 
 fn build_15_backdated_stash(out: &Path) {
     let mut repo = init_repo(out, "15-backdated-stash");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 5, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 6, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 1, "stash dated before its parent");
 }
 
 fn build_16_bare_repo(out: &Path) {
     let source = out.join("stash-lanes").join(".16-source");
+
     if source.exists() {
         std::fs::remove_dir_all(&source).expect("remove a previous run's clone source");
     }
+
     let mut repo = Repo::init(&source, "main", QA_FIXTURE);
     repo.config("commit.gpgsign", "false");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
+
     drop(repo);
+
     clone_bare(&source, &out.join("stash-lanes").join("16-bare-repo.git"));
+
     std::fs::remove_dir_all(&source).expect("remove the clone's source");
 }
 
 fn build_17_no_stash_dirty(out: &Path) {
     let mut repo = init_repo(out, "17-no-stash-dirty");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
+
     append(&mut repo, "notes.txt", "notes v2 — uncommitted");
 }
 
@@ -281,47 +318,60 @@ fn many_files(repo: &mut Repo) {
     for i in 1..=3000 {
         echo(repo, &format!("src/file_{i}.txt"), &format!("content {i}"));
     }
+
     commit(repo, 1, "Add 3000 files");
     echo(repo, "notes.txt", "notes v1");
     commit(repo, 2, "Add notes");
+
     echo(repo, "notes.txt", "notes v2 — stashed");
     stash(repo, 10, "half-finished notes");
+
     echo(repo, "src/file_1.txt", "content changed");
 }
 
 fn build_19_two_backdated(out: &Path) {
     let mut repo = init_repo(out, "19-two-backdated");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 5, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 6, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 1, "older, dated before its parent");
+
     echo(&mut repo, "app.txt", "app v2 — also stashed");
     stash(&mut repo, 2, "newer, dated before its parent");
 }
 
 fn build_20_stash_on_stash(out: &Path) {
     let mut repo = init_repo(out, "20-stash-on-stash");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 1, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 2, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stash A");
     stash(&mut repo, 10, "stash A");
+
     repo.checkout_detached("stash@{0}");
+
     echo(&mut repo, "notes.txt", "notes v3 — stash B");
     stash(&mut repo, 8, "stash B");
 }
 
 fn build_21_tagged_stash(out: &Path) {
     let mut repo = init_repo(out, "21-tagged-stash");
+
     echo(&mut repo, "notes.txt", "notes v1");
     commit(&mut repo, 5, "Add notes");
     echo(&mut repo, "app.txt", "app v1");
     commit(&mut repo, 6, "Add app");
+
     echo(&mut repo, "notes.txt", "notes v2 — stashed");
     stash(&mut repo, 1, "stash dated before its parent");
+
     repo.tag("keep", "refs/stash");
 }
 

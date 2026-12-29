@@ -119,12 +119,14 @@ fn emit_diff_heading(out: &mut String, thread: &DocThread, anchor: &Anchor, scop
     let (range, scope) = heading_scope(scope, anchor.lines.span);
     let short = anchor.commit_oid.short();
     let side = side_label(&anchor.lines.side);
+
     emit_heading(
         out,
         "####",
         thread,
         &format!("{file_path}{range} ({scope}{short}, {side})"),
     );
+
     if anchor.lines.side == Side::Old {
         let _ = writeln!(
             out,

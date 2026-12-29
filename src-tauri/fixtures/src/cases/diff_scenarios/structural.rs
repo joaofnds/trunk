@@ -25,6 +25,7 @@ fn add_files(scenarios: &mut Scenarios) {
     );
     scenarios.repo.write_bytes("assets/blob.bin", &blob_bytes());
     scenarios.repo.write_bytes("assets/icon.png", RED_PNG);
+
     let mut generated = String::new();
     for number in 1..=8000 {
         writeln!(
@@ -33,11 +34,13 @@ fn add_files(scenarios: &mut Scenarios) {
         )
         .expect("writing to a String cannot fail");
     }
+
     scenarios.repo.write("code/generated.txt", &generated);
     scenarios.repo.write(
         "docs/endings.txt",
         "alpha line kept clean\nbeta line kept clean\ngamma line kept clean\n",
     );
+
     scenarios.commit(
         "add files for the structural scenarios",
         "Setup only: the scenarios below mutate these files.",
@@ -55,12 +58,14 @@ fn add_files(scenarios: &mut Scenarios) {
 fn move_a_function(scenarios: &mut Scenarios) {
     let stages: Vec<&str> = PIPELINE_STAGES.split("\n\n").collect();
     let stage_parse = format!("{}\n", stages[0]);
+
     scenarios.edit("code/pipeline.go", &format!("{stage_parse}\n"), "");
     scenarios.edit(
         "code/pipeline.go",
         stages[2],
         &format!("{}\n\n{}", stages[2], stage_parse.trim_end_matches('\n')),
     );
+
     scenarios.commit(
         "go: move a function to the bottom of the file, unchanged",
         "Moved-code scenario: stageParse moves verbatim from top to bottom.\nTools with move detection show it as a move; others show a full\ndelete plus a full add.",

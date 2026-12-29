@@ -1,4 +1,5 @@
 import abbreviations from "./abbreviations.json" with { type: "json" };
+import type { CodeFile } from "./code-files.js";
 import { type DeclaredName, declaredNames } from "./declared-names.js";
 
 /** The lines a one-letter name may live, as `i` does in a short loop. */
@@ -12,11 +13,11 @@ const CAUGHT = ["error", "_error"];
 
 const WHOLE_WORDS = new Map(Object.entries(abbreviations));
 
-export function unclearNames(sources: ReadonlyMap<string, string>): string[] {
-	const unclear = Array.from(sources).flatMap(([path, source]) =>
-		declaredNames(path, { source })
+export function unclearNames(files: readonly CodeFile[]): string[] {
+	const unclear = files.flatMap((file) =>
+		declaredNames(file)
 			.flatMap(whyUnclear)
-			.map((why) => `${path}: ${why}`),
+			.map((why) => `${file.path}: ${why}`),
 	);
 
 	return Array.from(new Set(unclear));

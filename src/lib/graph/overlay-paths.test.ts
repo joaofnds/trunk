@@ -197,6 +197,7 @@ describe(buildOverlayPaths, () => {
 				parentY: 5,
 			});
 			const result = buildOverlayPaths(makeGraphData([connection]), ROW);
+
 			expect(result[0].svgPath).toContain("V");
 			expect(result[0].svgPath).toContain("C");
 			expect(result[0].svgPath).toContain("H");
@@ -367,6 +368,7 @@ describe(buildOverlayPaths, () => {
 			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
 			const cornerY = cy(2) + CORNER;
+
 			expect(result[0].svgPath).toContain(`${cx(1)} ${cornerY}`);
 		});
 
@@ -406,6 +408,7 @@ describe(buildOverlayPaths, () => {
 			});
 			const nodes = [makeNode({ x: 0, y: 2, mark: "merge" })];
 			const result = buildOverlayPaths(makeGraphData([connection], nodes), ROW);
+
 			expect(result[0].svgPath).toContain("H");
 			expect(result[0].svgPath).toContain("C");
 			expect(result[0].svgPath).toContain("V");

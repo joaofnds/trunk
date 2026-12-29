@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { crowdedStatements } from "./paragraph-breaks.js";
-import { repositoryFiles } from "./repository-files.js";
+import { codeFile } from "./code-files.js";
+import { crowdedStatements, unbrokenBodies } from "./paragraph-breaks.js";
 
 describe(crowdedStatements, () => {
 	describe("early returns", () => {
@@ -46,8 +45,8 @@ describe(crowdedStatements, () => {
 		])("names %s with code right under it", (_, body, named) => {
 			const source = `function save() {\n${body}\n}`;
 
-			expect(crowdedStatements(new Map([["save.ts", source]]))).toEqual([
-				`save.ts: ${named}`,
+			expect(crowdedStatements([codeFile("save.ts", { source })])).toEqual([
+				expect.stringContaining(`: ${named}`),
 			]);
 		});
 
@@ -65,7 +64,7 @@ describe(crowdedStatements, () => {
 		])("passes one where %s", (_, body) => {
 			const source = `function save() {\n${body}\n}`;
 
-			expect(crowdedStatements(new Map([["save.ts", source]]))).toEqual([]);
+			expect(crowdedStatements([codeFile("save.ts", { source })])).toEqual([]);
 		});
 	});
 
@@ -89,16 +88,16 @@ describe(crowdedStatements, () => {
 		])("names what stands over %s", (_, body, named) => {
 			const source = `function save() {\n${body}\n}`;
 
-			expect(crowdedStatements(new Map([["save.ts", source]]))).toEqual([
-				`save.ts: ${named}`,
+			expect(crowdedStatements([codeFile("save.ts", { source })])).toEqual([
+				expect.stringContaining(`: ${named}`),
 			]);
 		});
 
 		it("names what stands over the result of a callback", () => {
 			const source = "save(() => {\nopen();\nwrite();\nreturn a;\n});";
 
-			expect(crowdedStatements(new Map([["save.ts", source]]))).toEqual([
-				"save.ts: write();",
+			expect(crowdedStatements([codeFile("save.ts", { source })])).toEqual([
+				"save.ts:3: write();",
 			]);
 		});
 
@@ -113,7 +112,7 @@ describe(crowdedStatements, () => {
 		])("passes one where %s", (_, body) => {
 			const source = `function save() {\n${body}\n}`;
 
-			expect(crowdedStatements(new Map([["save.ts", source]]))).toEqual([]);
+			expect(crowdedStatements([codeFile("save.ts", { source })])).toEqual([]);
 		});
 	});
 
@@ -121,21 +120,43 @@ describe(crowdedStatements, () => {
 		const script = "if (!open) return;\nwrite();";
 		const component = `<script lang="ts">\nfunction save() {\n${script}\n}\n</script>\n<p>if</p>`;
 
-		expect(crowdedStatements(new Map([["Save.svelte", component]]))).toEqual([
-			"Save.svelte: if (!open) return;",
-		]);
+		expect(
+			crowdedStatements([codeFile("Save.svelte", { source: component })]),
+		).toEqual(["Save.svelte:3: if (!open) return;"]);
 	});
 });
 
-describe("the TypeScript code", () => {
-	it("breaks after every early return and before every result", () => {
-		const sources = new Map(
-			repositoryFiles()
-				.filter((path) => /^[^/]*\.ts$|^(src|scripts|tests)\//.test(path))
-				.filter((path) => /\.(ts|svelte)$/.test(path))
-				.map((path) => [path, readFileSync(path, "utf8")]),
-		);
+describe(unbrokenBodies, () => {
+	const named = "const a = b();";
+	const acting = "open(a);\nwrite(a);\nclose(a);";
 
-		expect(crowdedStatements(sources)).toEqual([]);
+	it("names a long body whose values and effects stand in one block", () => {
+		const source = `function save() {\n${named}\n${acting}\nshut();\n}`;
+
+		expect(unbrokenBodies([codeFile("save.ts", { source })])).toEqual([
+			"save.ts:1",
+		]);
+	});
+
+	it("names a long callback in one block", () => {
+		const source = `save(\n() => {\n${named}\n${acting}\nshut();\n});`;
+
+		expect(unbrokenBodies([codeFile("save.ts", { source })])).toEqual([
+			"save.ts:2",
+		]);
+	});
+
+	it.each([
+		["an empty line parts it", `${named}\n\n${acting}\nshut();`],
+		["it is short", `${named}\n${acting}`],
+		["it only acts", `${acting}\nshut();\nleave();`],
+		[
+			"it only names values",
+			"const a = 1;\nconst b = 2;\nconst c = 3;\nconst d = 4;\nconst e = 5;",
+		],
+	])("passes a body where %s", (_, body) => {
+		const source = `function save() {\n${body}\n}`;
+
+		expect(unbrokenBodies([codeFile("save.ts", { source })])).toEqual([]);
 	});
 });

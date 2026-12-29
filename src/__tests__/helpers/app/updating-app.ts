@@ -113,8 +113,10 @@ export class UpdatingApp extends StartupHarness {
 		await this.confirmRestart();
 		await this.untilRestartBegins();
 		await drain.entered;
+
 		await this.announce(updateIn("preparing"));
 		await press("Cancel Restart");
+
 		drain.reject({
 			code: "update_cancelled",
 			message: "Preparation was aborted.",

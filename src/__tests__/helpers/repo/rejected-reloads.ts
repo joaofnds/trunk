@@ -73,6 +73,7 @@ export async function reloadCurrentFileRejectedAs(
 	const reload = host.holdNextReply("open_current_file");
 	await host.emitRepoChanged("/repo", { kind: "command", revision: null });
 	await reload.entered;
+
 	reload.reject(rejection);
 	await repliesShown();
 }
@@ -81,8 +82,10 @@ export async function pickCurrentFile(host: RepoViewHost) {
 	host.seedResponse("list_tracked_files", [
 		{ path: "current.txt", changed: false },
 	]);
+
 	const view = await host.openRepository();
 	await view.setReviewing(true);
+
 	await fireEvent.click(await screen.findByText(/Comment on a File/));
 	await fireEvent.click(
 		await screen.findByRole("option", { name: "current.txt" }),

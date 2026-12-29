@@ -115,6 +115,7 @@ const holdViewport: Attachment<HTMLElement> = (element) => {
 		const paddingTop = Number.parseFloat(style.paddingTop) || 0;
 		const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
 		const height = element.clientHeight - paddingTop - paddingBottom;
+
 		// A hidden tab's list measures nothing, and keeps the box it had.
 		if (height > 0) box = { contentHeight: height, paddingTop, paddingBottom };
 	};

@@ -335,6 +335,7 @@ describe(App, () => {
 			const openPicker = await openRecentPicker();
 			await app.host.emit("settings-open", null);
 			await repliesShown();
+
 			expect(screen.getAllByRole("dialog")).toEqual([openPicker]);
 		});
 

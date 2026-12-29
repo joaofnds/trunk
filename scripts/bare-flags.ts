@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { nodesIn, parsedCode, placeOf } from "./parsed-code.js";
+import { type CodeFile, placeOf } from "./code-files.js";
 
 type Call = ts.CallExpression | ts.NewExpression;
 
@@ -13,21 +13,21 @@ const LITERALS = [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword];
 
 /** A bare `true` or `false` tells its reader nothing. A constant, a field or a
  *  function for each choice says what it stands for. */
-export function bareFlags(sources: ReadonlyMap<string, string>): string[] {
-	const files = parsedCode(sources);
+export function bareFlags(files: readonly CodeFile[]): string[] {
 	const flags = flagPlaces(files);
 
-	return files.flatMap((file) =>
-		nodesIn(file)
+	return files.flatMap(({ code, nodes }) =>
+		nodes
 			.filter(isCall)
 			.filter((call) => handsABareFlag(call, flags))
-			.map((call) => `${placeOf(call, file)}: ${call.getText()}`),
+			.map((call) => `${placeOf(call, code)}: ${call.getText()}`),
 	);
 }
 
-function flagPlaces(files: readonly ts.SourceFile[]): FlagPlaces {
+function flagPlaces(files: readonly CodeFile[]): FlagPlaces {
 	const places = new Map<string, Set<number>>();
-	for (const declared of files.flatMap(nodesIn).filter(ts.isParameter)) {
+	const parameters = files.flatMap(({ nodes }) => nodes.filter(ts.isParameter));
+	for (const declared of parameters) {
 		if (!isFlag(declared)) continue;
 
 		const name = nameOf(declared.parent);

@@ -6,8 +6,6 @@ import {
 	emDashesIn,
 	guessedWaitsIn,
 	helpersIn,
-	isSource,
-	isTestCode,
 	joinedAbsencesIn,
 	mockFunctionsIn,
 	moduleMocksIn,
@@ -434,46 +432,6 @@ describe(notOpenErrorsIn, () => {
 
 		expect(notOpenErrorsIn(source)).toBe(0);
 	});
-});
-
-describe(isTestCode, () => {
-	it.each([
-		"src/App.test.ts",
-		"src/__tests__/helpers/factories.ts",
-		"tests/app/harness/index.ts",
-		"scripts/release.test.ts",
-	])("holds %s", (path) => {
-		expect(isTestCode(path)).toBe(true);
-	});
-
-	it.each([
-		"src/lib/invoke.ts",
-		"scripts/release.ts",
-		"src-tauri/tests/suite/remote.rs",
-	])("leaves out %s", (path) => {
-		expect(isTestCode(path)).toBe(false);
-	});
-});
-
-describe(isSource, () => {
-	it.each([
-		"src/App.svelte",
-		"src/app.css",
-		"src/App.test.ts",
-		"src-tauri/git/src/refs.rs",
-		"src-tauri/tests/suite/remote.rs",
-		"tests/app/harness/index.ts",
-		"scripts/contrast/contrast.ts",
-	])("holds %s", (path) => {
-		expect(isSource(path)).toBe(true);
-	});
-
-	it.each(["docs/release.md", "scripts/ratchet.json"])(
-		"leaves out %s",
-		(path) => {
-			expect(isSource(path)).toBe(false);
-		},
-	);
 });
 
 describe(breaches, () => {

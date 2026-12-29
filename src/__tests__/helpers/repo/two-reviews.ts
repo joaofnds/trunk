@@ -33,8 +33,10 @@ export class TwoReviews {
 			})
 				.onLines({ commit_oid: "first", file_path: "first.txt", start_line: 1 })
 				.build();
+
 		host.seedCommit("first");
 		host.seedResponse("diff_commit_file", fileDiff("first"));
+
 		const reviewed = (
 			which: typeof ACTIVE,
 			review: Partial<Review> = {},
@@ -49,6 +51,7 @@ export class TwoReviews {
 			threads: [thread(which)],
 			commits: [aReviewCommit({ oid: "first" })],
 		});
+
 		new StoredReviews(host).seed(
 			"/repo",
 			reviewed(ACTIVE),

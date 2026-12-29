@@ -10,11 +10,13 @@ use regions::{
 fn text_files_show_the_changed_values_without_a_syntax_grammar() {
     let old = ["  accent: \"cyan\",", "  fontSize: 15,"];
     let new = ["  accent: \"amber\",", "  fontSize: 12,"];
+
     let MergePresentation {
         ours_spans: ours,
         theirs_spans: theirs,
         ..
     } = highlighted("theme.unknown", &[replacements(&old, &new)]);
+
     assert_eq!(emphasis(&ours, 1, old[0]), ["cyan"]);
     assert_eq!(emphasis(&theirs, 1, new[0]), ["amber"]);
     assert_eq!(emphasis(&ours, 2, old[1]), ["15"]);
@@ -49,11 +51,13 @@ fn separate_parsers_follow_each_side_across_conflict_boundaries() {
             merged_lines: vec![tail.into()],
         },
     ];
+
     let MergePresentation {
         ours_spans: ours,
         theirs_spans: theirs,
         ..
     } = highlighted("file.ts", &regions);
+
     assert!(
         ours[&2]
             .iter()

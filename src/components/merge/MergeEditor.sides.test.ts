@@ -254,7 +254,9 @@ describe(MergeEditor, () => {
 				"a.ts": sidesOf(mergedRegion("short", `${long}a`)),
 				"b.ts": sidesOf(mergedRegion("short", `${long}b`)),
 			});
+
 			await host.open({ filePath: pathKey("a.ts") });
+
 			scrollerOf("current").scrollLeft = 120;
 			await fireEvent.scroll(scrollerOf("current"));
 		});

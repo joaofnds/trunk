@@ -19,6 +19,7 @@ pub(super) fn assert_changed_once(
         !after.same_capture_as(before),
         "a changed remote must replace the cached capture"
     );
+
     let graph = harness.graph(path);
     let changes = harness.changes();
     assert_eq!(
@@ -31,6 +32,7 @@ pub(super) fn assert_changed_once(
             },
         }]
     );
+
     assert!(
         harness.reconcile(path).is_none(),
         "a later duplicate ref report must not rebuild the graph"

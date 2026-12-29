@@ -442,11 +442,13 @@ export class HostClient {
 			this.child.on("exit", (code, signal) => {
 				clearTimeout(startup);
 				this.exited = `the host exited with code ${code}, signal ${signal}\n${this.stderr}`;
+
 				const failure = new Error(this.exited);
 				for (const [, waiter] of this.pending) {
 					clearTimeout(waiter.stallTimer);
 					if (!this.closing) waiter.refuse(failure);
 				}
+
 				this.pending.clear();
 				reject(failure);
 			});

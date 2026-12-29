@@ -108,11 +108,13 @@ function activationLog(
 		const child = spawn(path, [], { stdio: ["ignore", "pipe", "inherit"] });
 		const lines: string[] = [];
 		let pending = "";
+
 		child.on("error", reject);
 		child.stdout.on("data", (chunk) => {
 			pending += chunk.toString("utf8");
 			const complete = pending.split("\n");
 			pending = complete.pop() ?? "";
+
 			lines.push(...complete);
 			if (lines.length === complete.length && lines.length > 0) {
 				resolve({ process: child, lines });

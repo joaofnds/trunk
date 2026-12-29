@@ -102,6 +102,7 @@ export class DiffListPlace {
 			? active?.closest<HTMLElement>(MEASURED_ROW)
 			: null;
 		const index = row ? this.heights.indexOf(row) : undefined;
+
 		if (index !== undefined && (index < shown.start || index >= shown.end)) {
 			element?.focus({ preventScroll: true });
 		}

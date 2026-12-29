@@ -74,8 +74,8 @@ honest.
 | 9 | placement/lanes.rs | Lanes::recolor_head_lane | `self.colors.insert(0, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(0, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |
 | 11 | placement.rs | can_inline off-chain disjunct | `\|p\| !head_chain.contains(&p) \|\| input.head_tip == Some(p)` → `\|p\| head_chain.contains(&p) \|\| input.head_tip == Some(p)` | killed | 2026-12-23 |
 | 17 | placement.rs | place/is_branch_tip | `is_root_commit \|\| self.lanes.is_free(col);` → `is_root_commit && self.lanes.is_free(col);` | killed | 2026-12-23 |
-| 18 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col == col {` | killed | 2026-12-24 |
-| 19 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col <= col {` | SURVIVES | 2026-12-24 |
+| 18 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col == col {` | killed | 2026-12-29 |
+| 19 | placement/lanes.rs | Lanes::edges_beside | `let edge_type = if other_col < col {` → `let edge_type = if other_col <= col {` | SURVIVES | 2026-12-29 |
 | 20 | placement.rs | continue_lane same column | `if existing_col == col =>` → `if existing_col != col =>` | killed | 2026-12-23 |
 | 24 | placement.rs | min_col | `usize::from(!self.head_chain.is_empty())` → `usize::from(self.head_chain.is_empty())` | killed | 2026-12-23 |
 | 25 | placement/lanes.rs | Lanes::open_lane | `self.colors.insert(col, self.next_color);⏎        self.next_color += 1;` → `self.colors.insert(col, self.next_color);⏎        self.next_color *= 1;` | killed | 2026-12-23 |

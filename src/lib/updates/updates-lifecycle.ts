@@ -156,6 +156,7 @@ export class UpdatePreparation {
 	): Promise<void> {
 		await this.host.abort(permit);
 		this.host.setFrozen(false);
+
 		const cleanup = await Promise.allSettled(
 			captures.map(({ capture }) =>
 				Promise.resolve().then(() => capture.discard?.()),
@@ -164,6 +165,7 @@ export class UpdatePreparation {
 		const failures = cleanup.flatMap((result) =>
 			result.status === "rejected" ? [result.reason] : [],
 		);
+
 		if (failures.length > 0) {
 			throw new AggregateError(
 				cause === null ? failures : [cause, ...failures],

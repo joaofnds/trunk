@@ -107,6 +107,7 @@ pub fn clone_bare(from: &Path, to: &Path) {
         head.is_branch(),
         "clone_bare: the source HEAD is not on a branch"
     );
+
     let branch = head.shorthand().expect("a branch name is utf-8");
     let url = from.to_str().expect("a fixture path is utf-8");
     let clone = init_bare(to, Some(branch));
@@ -115,6 +116,7 @@ pub fn clone_bare(from: &Path, to: &Path) {
         .expect("open the clone's config")
         .set_str("remote.origin.url", url)
         .expect("record the clone's origin");
+
     let mirror = "+refs/heads/*:refs/heads/*";
     let mut origin = clone.remote_anonymous(url).expect("address the source");
     let mut options = git2::FetchOptions::new();

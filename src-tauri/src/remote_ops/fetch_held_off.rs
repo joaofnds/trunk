@@ -11,7 +11,10 @@ pub(crate) struct FetchHeldOff<'a> {
 impl Drop for FetchHeldOff<'_> {
     fn drop(&mut self) {
         let mut running = self.running.lock().unwrap();
-        let holders = running.fetches_held_off.get_mut(&self.common).unwrap();
+        let holders = running
+            .fetches_held_off
+            .get_mut(&self.common)
+            .expect("the count stays until its last holder drops");
         *holders -= 1;
         if *holders == 0 {
             running.fetches_held_off.remove(&self.common);

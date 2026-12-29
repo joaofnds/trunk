@@ -124,18 +124,21 @@ impl Chains {
     fn check(&mut self, step: &str, closure: &ExprClosure) {
         let line = closure.span().start().line;
         let body = Body::of(closure);
+
         if step == "filter" && matches!(closure.inputs.first(), Some(Pat::Wild(_))) {
             self.found.push(Misuse {
                 line,
                 said: format!("{step} ignores its value"),
             });
         }
+
         if body.chooses {
             self.found.push(Misuse {
                 line,
                 said: format!("{step} chooses"),
             });
         }
+
         if let Some(changed) = body.changed {
             self.found.push(Misuse {
                 line,

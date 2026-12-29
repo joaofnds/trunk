@@ -24,6 +24,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 			app.staging.addedLines().includes("fresh paragraph"),
 		);
 		await app.settled();
+
 		expect(app.diffPane.verticalScrollersAbove(DIFF_LINE)).toHaveLength(1);
 	});
 
@@ -34,6 +35,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 			document.querySelector(SPLIT_HALF),
 		);
 		await app.settled();
+
 		expect(app.diffPane.verticalScrollersAbove(DIFF_LINE)).toHaveLength(1);
 	});
 
@@ -45,6 +47,7 @@ describe("the diff pane has exactly one vertical scroll container above its cont
 			() => app.diffPane.renderedAdded().length > 0,
 		);
 		await app.settled();
+
 		expect(app.diffPane.verticalScrollersAbove(RENDERED_BLOCK)).toHaveLength(1);
 	});
 });

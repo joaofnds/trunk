@@ -35,12 +35,14 @@ export async function focus() {
 async function close() {
 	query = "";
 	open = false;
+
 	await tick();
 	const target =
 		opener?.isConnected && opener !== document.body
 			? opener
 			: host?.querySelector("button");
 	target?.focus({ preventScroll: true });
+
 	opener = null;
 }
 

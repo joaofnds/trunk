@@ -181,6 +181,7 @@ fn worktree_aliases_share_exclusion_and_old_completion_cannot_release_a_new_owne
     let first = operations
         .reserve_background(worktree(&"worktree-a".into(), "canonical-common"))
         .unwrap();
+
     assert!(
         operations
             .reserve_foreground(worktree(&"worktree-b".into(), "canonical-common"))
@@ -191,12 +192,15 @@ fn worktree_aliases_share_exclusion_and_old_completion_cannot_release_a_new_owne
             .reserve_background(worktree(&"another-repo".into(), "another-common"))
             .is_err()
     );
+
     operations.complete(first);
     let second = operations
         .reserve_foreground(worktree(&"worktree-b".into(), "canonical-common"))
         .unwrap();
+
     operations.complete(first);
     assert!(operations.busy(&"worktree-b".into()));
+
     operations.complete(second);
     assert!(!operations.busy(&"worktree-b".into()));
 }

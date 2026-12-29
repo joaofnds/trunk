@@ -79,9 +79,11 @@ export class UpdateRepositoryHarness {
 			screen.getByRole("textbox", { name: "Description" }),
 			{ target: { value: "latest commit body" } },
 		);
+
 		await fireEvent.click(await screen.findByText("draft.txt"));
 		await screen.findByText("review this line");
 		await fireEvent.click(screen.getByRole("button", { name: "Comment file" }));
+
 		const composer = await screen.findByRole("textbox", {
 			name: "Comment",
 		});

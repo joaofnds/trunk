@@ -19,8 +19,10 @@ impl Sink {
     fn commit(&mut self, file: &str, content: &str, message: &str) {
         self.repo.write(file, &format!("{content}\n"));
         self.repo.add(&[file]);
+
         let when = self.now();
         self.repo.commit(when, message);
+
         self.day += 1;
     }
 

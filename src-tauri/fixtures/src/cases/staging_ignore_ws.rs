@@ -123,13 +123,16 @@ impl Scenario {
     fn build(&self, out: &Path) {
         let mut repo = Repo::init(&out.join(self.repo), "main", FIXTURE);
         repo.config("commit.gpgsign", "false");
+
         repo.write("notes.txt", &base());
         repo.add(&["notes.txt"]);
         repo.commit(FIXTURE.on_day(0), "add notes.txt");
+
         repo.write("notes.txt", &edits());
         repo.write("SCENARIO.md", &format!("{}\n", self.document));
         repo.add(&["SCENARIO.md"]);
         repo.commit(FIXTURE.on_day(1), "add scenario notes");
+
         if self.notes == Notes::Staged {
             repo.add(&["notes.txt"]);
         }

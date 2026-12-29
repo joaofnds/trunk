@@ -98,6 +98,7 @@ export async function openDiffOf(file: string): Promise<void> {
 	const rows = await screen.findAllByTestId("commit-row");
 	await fireEvent.click(inShownTab(rows));
 	await fireEvent.click(await screen.findByText(file));
+
 	await vi.dynamicImportSettled();
 	await repliesShown();
 }

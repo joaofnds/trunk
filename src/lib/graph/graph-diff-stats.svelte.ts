@@ -46,6 +46,7 @@ export class GraphDiffStats {
 			void this.#rendered;
 			void view.pages.commits.length;
 			void view.pages.wipLeads;
+
 			untrack(() => this.#follow(shown));
 		});
 		onDestroy(() => {

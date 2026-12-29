@@ -17,11 +17,13 @@ describe(DiffPanel, () => {
 			DraftHost.untilTestEnds();
 			const clock = new FakeScheduler();
 			const view = await showCommitDiff({}, clock);
+
 			await press("Comment hunk");
 			await repliesShown();
 			await fireEvent.input(screen.getByRole("textbox"), {
 				target: { value: "half a thought" },
 			});
+
 			clock.flush();
 			await repliesShown();
 			view.unmount();

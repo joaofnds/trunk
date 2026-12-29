@@ -13,9 +13,11 @@ export async function openCreditsBetweenHalves(host: RepositoryReadHost) {
 	host.answers("line_credits", (args) =>
 		creditsReply(args, authorAt(args.side)),
 	);
+
 	const diffPreferences = new DiffPreferences();
 	diffPreferences.layoutMode.choose("split");
 	renderCreditedCommit({ diffPreferences });
+
 	await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 	await screen.findAllByRole("button", { name: ANY_RUN });
 }

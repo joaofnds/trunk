@@ -13,6 +13,7 @@ describe(buildGraphData, () => {
 		it("produces one node for a single commit with no parents", () => {
 			const commits = [makeCommit({ oid: "abc", column: 0, color_index: 1 })];
 			const result = buildGraphData(commits);
+
 			expect(result.nodes).toHaveLength(1);
 			expect(result.nodes[0]).toEqual({
 				x: 0,
@@ -33,6 +34,7 @@ describe(buildGraphData, () => {
 				makeCommit({ oid: "c", column: 0, color_index: 0 }),
 			];
 			const result = buildGraphData(commits);
+
 			expect(result.nodes).toHaveLength(3);
 			expect(result.nodes[0]).toMatchObject({
 				x: 2,

@@ -16,6 +16,7 @@ export async function submitComposer(note: string) {
 	const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
 	await fireEvent.input(textarea, { target: { value: note } });
 	await tick();
+
 	await fireEvent.click(screen.getByRole("button", { name: "Add Comment" }));
 	await flushPrefs();
 }

@@ -145,8 +145,10 @@ describe(CommitGraph, () => {
 			beforeEach(async () => {
 				observeListAt(1608);
 				const wide = await openReadGraph();
+
 				fits = sizedTotal(wide.container);
 				wide.unmount();
+
 				observeListAt(fits + 2 * TABLE_INSET_X + MESSAGE_FIT - SHORT_BY);
 			});
 

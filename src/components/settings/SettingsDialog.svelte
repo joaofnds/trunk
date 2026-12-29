@@ -75,6 +75,7 @@ onMount(() => void sharing.take("read"));
 	{onclose}
 	onkeydown={(event) => {
 		if (event.defaultPrevented || keyChord(event) !== "Meta+w") return;
+
 		event.preventDefault();
 		onclose();
 	}}

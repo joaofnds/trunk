@@ -165,12 +165,16 @@ rust: guards fmt clippy clippy-shipped crates-alone clippy-linux clippy-windows 
 check: guards fmt biome svelte-check clippy clippy-shipped crates-alone clippy-linux clippy-windows cargo-test vitest app-test visual
 
 # The checks that only read the repository's files, every scripts/test_*.py among them (~3s)
-guards: contrast ratchet graph-sweep-check
+guards: contrast ratchet code-rules graph-sweep-check
     cd scripts && python3 -m unittest
 
-# No file gains a mocked module or callback, a wait of a guessed length, a lookup by class name, a helper declared among tests, an error of its own for a repository that is not open, or a comment citing a card, a numbered document, a scratch path or a line number; scripts/ratchet.json holds what is left (milliseconds)
+# No file gains a mocked module or callback, a wait of a guessed length, a lookup by class name, a helper declared among tests, an error of its own for a repository that is not open, a comment citing a card, a numbered document, a scratch path or a line number, or 50 more lines past its first 300; scripts/ratchet.json holds what is left (milliseconds)
 ratchet:
     bun scripts/ratchet.ts
+
+# The style of the code that Biome and clippy cannot check: its names, flags, chains, empty lines, tests and comments (~2s)
+code-rules:
+    bun scripts/code-rules.ts
 
 # Every audited text/background pair in src/tokens.css still clears its WCAG target; `just contrast --all` lists each ratio (milliseconds)
 contrast *flags:

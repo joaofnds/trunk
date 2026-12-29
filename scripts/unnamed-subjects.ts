@@ -1,5 +1,6 @@
 import { basename, dirname, join } from "node:path";
 import ts from "typescript";
+import type { CodeFile } from "./code-files.js";
 
 /**
  * Each outermost statement of a test file that leaves out what it tests: a test in no
@@ -8,16 +9,15 @@ import ts from "typescript";
  * along and the report opens on what broke.
  */
 export function unnamedSubjects(
-	sources: ReadonlyMap<string, string>,
+	files: readonly CodeFile[],
 	components: ReadonlySet<string>,
 ): string[] {
-	return Array.from(sources).flatMap(([path, source]) => {
-		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
+	return files.flatMap(({ path, code }) => {
 		const component = componentBeside(path, components);
 
-		return outermostCalls(file)
-			.filter((call) => leavesOutSubject(call, component, file))
-			.map((call) => `${path}: ${call.getText(file).split("\n").at(0)}`);
+		return outermostCalls(code)
+			.filter((call) => leavesOutSubject(call, component, code))
+			.map((call) => `${path}: ${call.getText(code).split("\n").at(0)}`);
 	});
 }
 

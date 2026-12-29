@@ -289,6 +289,7 @@ pub fn stage(repo: &Repository, files: &[(&str, &str)]) {
 pub fn stage_move(repo: &Repository, from: &str, to: &str) {
     let workdir = repo.workdir().unwrap();
     fs::rename(workdir.join(from), workdir.join(to)).unwrap();
+
     let mut index = repo.index().unwrap();
     index.remove_path(Path::new(from)).unwrap();
     index.add_path(Path::new(to)).unwrap();
@@ -326,6 +327,7 @@ pub fn leave_out(repo: &Repository, name: &str) {
 pub fn mark_intent_to_add(repo: &Repository, name: &str) {
     let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
     entry.flags_extended |= IndexEntryExtendedFlag::INTENT_TO_ADD.bits();
+
     let mut index = repo.index().unwrap();
     index.add(&entry).unwrap();
     index.write().unwrap();
@@ -334,6 +336,7 @@ pub fn mark_intent_to_add(repo: &Repository, name: &str) {
 fn rewrite_entry(repo: &Repository, name: &str, change: impl FnOnce(&mut IndexEntry)) {
     let mut index = repo.index().unwrap();
     let mut entry = index.get_path(Path::new(name), 0).unwrap();
+
     change(&mut entry);
     index.add(&entry).unwrap();
     index.write().unwrap();

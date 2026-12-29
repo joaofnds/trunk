@@ -1,39 +1,55 @@
 import ts from "typescript";
-import { codeOf } from "./frontend-sources.js";
+import { type CodeFile, placeOf } from "./code-files.js";
 
+const LONGEST_PARAGRAPH = 4;
+const EMPTY_LINE = /\n[^\S\n]*\r?\n/;
 const EMPTY_LINE_NEXT = /^.*\r?\n[^\S\n]*\r?\n/;
 
-export function crowdedStatements(
-	sources: ReadonlyMap<string, string>,
-): string[] {
-	return Array.from(sources).flatMap(([path, source]) => {
-		const file = ts.createSourceFile(
-			path,
-			codeOf(path, { source }),
-			ts.ScriptTarget.Latest,
-			true,
-		);
+export function crowdedStatements(files: readonly CodeFile[]): string[] {
+	return files.flatMap(({ code, nodes }) =>
+		nodes
+			.flatMap((node) => crowdedIn(node, code))
+			.map((statement) => {
+				const lines = statement.getText(code).split("\n");
 
-		return crowdedIn(file, file).map((statement) => {
-			const lines = statement.getText(file).split("\n");
+				return `${placeOf(statement, code)}: ${lines[0]}`;
+			}),
+	);
+}
 
-			return `${path}: ${lines[0]}`;
-		});
-	});
+/** Where each long body starts that names a value and acts on one with no
+ *  empty line anywhere in it. */
+export function unbrokenBodies(files: readonly CodeFile[]): string[] {
+	return files.flatMap(({ code, nodes }) =>
+		nodes
+			.filter(ts.isBlock)
+			.filter((body) => ts.isFunctionLike(body.parent))
+			.filter((body) => isUnbroken(body.statements, code))
+			.map((body) => placeOf(body, code)),
+	);
+}
+
+function isUnbroken(
+	statements: readonly ts.Statement[],
+	file: ts.SourceFile,
+): boolean {
+	const first = statements[0];
+	const last = statements.at(-1);
+	if (!first || !last || statements.length <= LONGEST_PARAGRAPH) return false;
+
+	const names = statements.filter(ts.isVariableStatement).length;
+	const text = file.text.slice(first.getStart(file), last.getStart(file));
+
+	return names > 0 && names < statements.length && !EMPTY_LINE.test(text);
 }
 
 function crowdedIn(node: ts.Node, file: ts.SourceFile): ts.Statement[] {
 	const aboveResult = statementAboveResult(node);
-	const crowded = statementsOf(node)
+
+	return statementsOf(node)
 		.slice(0, -1)
 		.filter((statement) => statement === aboveResult || leavesEarly(statement))
 		.filter(({ end }) => !EMPTY_LINE_NEXT.test(file.text.slice(end)));
-
-	ts.forEachChild(node, (child) => {
-		crowded.push(...crowdedIn(child, file));
-	});
-
-	return crowded;
 }
 
 function statementsOf(node: ts.Node): readonly ts.Statement[] {

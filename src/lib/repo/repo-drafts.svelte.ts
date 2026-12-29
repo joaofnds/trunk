@@ -26,6 +26,7 @@ export class RepoDrafts {
 			repository: () => view.repoPath,
 			form: this.form,
 		});
+
 		const comment = new ReviewDraftRecovery({
 			repository: view.repository,
 			comments,
@@ -39,11 +40,13 @@ export class RepoDrafts {
 				);
 			},
 		});
+
 		void Promise.all([this.commit.restored, comment.finished]).then(() => {
 			if (view.repository() !== null) {
 				view.onrecovered(this.commit.error ?? comment.error);
 			}
 		});
+
 		keepDraftsThroughUpdate({
 			repository: () => view.repoPath,
 			form: this.form,

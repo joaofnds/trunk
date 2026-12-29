@@ -161,6 +161,7 @@ impl Build for GitCli {
         let bare = remote_path(&self.dir, name);
         std::fs::create_dir_all(&bare).unwrap();
         let bare = bare.to_str().unwrap().to_owned();
+
         self.git(&["init", "-q", "--bare", &bare], None);
         self.git(&["remote", "add", name, &bare], None);
     }
@@ -193,6 +194,7 @@ impl Build for GitCli {
             args.extend(["--no-ff", "-m", message]);
         }
         args.push(branch);
+
         let status = self.git_status(&args);
         assert!(!status.success(), "git merge {branch} did not stop");
     }

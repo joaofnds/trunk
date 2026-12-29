@@ -287,8 +287,10 @@ export class Tailnet {
 					secured.pipe(upstream);
 					upstream.pipe(secured);
 				});
+
 				const link = new Link({ machine, secured, upstream });
 				this.links.add(link);
+
 				upstream.on("error", () => link.sessionOver());
 				upstream.on("close", () => link.sessionOver());
 				secured.on("close", () => {

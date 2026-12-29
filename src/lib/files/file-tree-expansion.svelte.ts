@@ -78,15 +78,18 @@ export class FileTreeExpansion {
 	setDirectory(node: DirectoryNode, expanded: boolean) {
 		const current = this.#current;
 		const exceptions = new Set(current.exceptions);
+
 		// Opening a compressed row reveals the chain. Closing it folds its
 		// own directory, so siblings below its ancestors stay visible.
 		const paths = expanded
 			? [...node.compressedParents, node.path]
 			: [node.path];
+
 		for (const path of paths) {
 			if (expanded === current.expanded) exceptions.delete(path);
 			else exceptions.add(path);
 		}
+
 		this.#replace({ expanded: current.expanded, exceptions });
 	}
 

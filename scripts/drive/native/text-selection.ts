@@ -19,6 +19,7 @@ const ZOOM_BACK = "Meta+0";
 export function writeSelectedRows(repository: string): void {
 	const path = join(repository, FILE);
 	const lines = Array.from({ length: ROWS }, (_, row) => `        row ${row};`);
+
 	writeFileSync(path, lines.join("\n"));
 	git(repository, "add", FILE);
 	git(
@@ -30,6 +31,7 @@ export function writeSelectedRows(repository: string): void {
 		"-m",
 		FILE,
 	);
+
 	writeFileSync(path, [...lines, "end"].join("\n"));
 }
 

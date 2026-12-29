@@ -37,6 +37,7 @@ describe(ReviewButtons, () => {
 		review.join(new FakeTabReview("diff"));
 		showReviewButtons(review);
 		const button = screen.getByRole("button", { name: /Review/ });
+
 		expect(button).toHaveAttribute("aria-pressed", "false");
 	});
 
@@ -111,6 +112,7 @@ describe(ReviewButtons, () => {
 			name: "Hide review threads",
 		});
 		const reviewButton = screen.getByRole("button", { name: /Review/ });
+
 		expect(within(threadsButton).getByRole("img")).toHaveTextContent(/^2$/);
 		expect(within(reviewButton).getByRole("img")).toHaveTextContent(/^4$/);
 	});

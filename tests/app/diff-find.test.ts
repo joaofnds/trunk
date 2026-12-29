@@ -33,6 +33,7 @@ describe("find in a diff", () => {
 		await app.commitDetail.readBody();
 		await app.events.searchToggle();
 		await app.search.query("this change");
+
 		await expect(
 			waitFor("the exact marked passage", () =>
 				app.commitDetail.markedPassage(),

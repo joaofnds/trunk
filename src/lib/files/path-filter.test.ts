@@ -201,6 +201,7 @@ describe(createPathFilter, () => {
 			{ path: "a\tb" },
 			{ path: "x" },
 		]);
+
 		expect(find("\u00a0").map((row) => row.path)).toEqual(["a\u00a0"]);
 		expect(find("a\u00a0").map((row) => row.path)).toEqual(["a\u00a0"]);
 		expect(find("\t").map((row) => row.path)).toEqual(["a b"]);

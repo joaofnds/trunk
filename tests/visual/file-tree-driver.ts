@@ -43,10 +43,12 @@ class FileTreeDriver {
 			}),
 			mode: page.getByRole("switch", { name: "Tree view" }),
 		};
+
 		this.expand = page.getByRole("button", { name: "Expand all directories" });
 		this.collapse = page.getByRole("button", {
 			name: "Collapse all directories",
 		});
+
 		this.unstaged = page.getByTestId("staging-unstaged-section");
 		this.staged = page.getByTestId("staging-staged-section");
 		this.detail = page.getByTestId("commit-detail");

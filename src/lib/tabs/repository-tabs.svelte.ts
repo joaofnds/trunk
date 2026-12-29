@@ -130,6 +130,7 @@ export class RepositoryTabs {
 			opening = new SharedOpen(path, this.lifecycle.open(path));
 			this.requestedOpens.set(key, opening);
 		}
+
 		opening.join();
 		try {
 			await opening.ready;
@@ -157,12 +158,14 @@ export class RepositoryTabs {
 			if (shown) session.reachable = shown.machineConnected;
 			else this.sessions.delete(id);
 		}
+
 		this.activeId = activeId;
 		const active = this.sessions.get(activeId);
 		if (active) {
 			if (active.reached("open")) active.reach("visited");
 			void this.prepare(active);
 		}
+
 		this.armBackground();
 	}
 

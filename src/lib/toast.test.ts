@@ -11,7 +11,9 @@ describe("toast store", () => {
 	it("showToast adds an item with message and kind=success", () => {
 		showToast("hello", "success");
 		const items = toasts.items;
+
 		expect(items.length).toBeGreaterThanOrEqual(1);
+
 		const found = items.find(
 			(t) => t.message === "hello" && t.kind === "success",
 		);
@@ -24,6 +26,7 @@ describe("toast store", () => {
 		const items = toasts.items;
 		const ids = items.map((t) => t.id);
 		const uniqueIds = new Set(ids);
+
 		expect(uniqueIds.size).toBe(ids.length);
 	});
 

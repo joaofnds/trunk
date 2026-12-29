@@ -42,6 +42,7 @@ describe("the merge editor", () => {
 		const app = await openConflict();
 		await app.mergeEditor.fileContextMenu("g.txt");
 		app.contextMenu.choose("Copy Absolute Path");
+
 		expect(app.clipboard.text).toBe(`${app.repo.path}/g.txt`);
 		await app.mergeEditor.toggleWordWrap();
 		await expect.poll(() => app.mergeEditor.wrapsOutput()).toBe(true);

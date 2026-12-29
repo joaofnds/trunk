@@ -470,11 +470,13 @@ export class WindowTabs {
 
 	#replace(tab: TabInfo, { path, name }: ShownRepository): void {
 		const opened = { id: tab.id, repoPath: path };
+
 		this.states.drop(tab);
 		this.states.create(opened);
 		this.repositories.opened(opened);
 		this.#arrangement.replace({ ...opened, repoName: name });
 		this.#arrangement.place(opened);
+
 		if (tab.repoPath) void this.repositories.closeUnused(tab.repoPath);
 	}
 

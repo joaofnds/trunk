@@ -182,7 +182,9 @@ class InlineReviewDriver {
 		const options = { signal: this.signal };
 		const card = this.rangeCard(scope);
 		await card.getByRole("button", { name: "Edit comment" }).click(options);
+
 		const editor = card.getByRole("textbox", { name: "Edit comment" });
+
 		await this.page.getByTestId("diff-path").hover(options);
 		await editor.press("Escape", options);
 		await editor.waitFor({ ...options, state: "hidden" });
@@ -319,6 +321,7 @@ class InlineReviewDriver {
 				contentType: "image/svg+xml",
 				body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="160"/>',
 			});
+
 			await this.page.waitForFunction(
 				(src) =>
 					Array.from(document.images).some(

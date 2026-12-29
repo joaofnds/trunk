@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { codeFile } from "./code-files.js";
 import { misusedSteps } from "./misused-steps.js";
-import { repositoryFiles } from "./repository-files.js";
 
 describe(misusedSteps, () => {
 	it.each([
@@ -16,7 +15,7 @@ describe(misusedSteps, () => {
 		],
 		["an entry outside", "pages.map((page) => { kept[0] = page; });", "kept"],
 	])("names a step that changes %s", (_, source, changed) => {
-		expect(misusedSteps(new Map([["page.ts", source]]))).toEqual([
+		expect(misusedSteps([codeFile("page.ts", { source })])).toEqual([
 			`page.ts:1: map changes ${changed}`,
 		]);
 	});
@@ -24,7 +23,7 @@ describe(misusedSteps, () => {
 	it("names a step that is a loop", () => {
 		const source = "pages.forEach((page, at) => show(page, at));";
 
-		expect(misusedSteps(new Map([["page.ts", source]]))).toEqual([
+		expect(misusedSteps([codeFile("page.ts", { source })])).toEqual([
 			"page.ts:1: forEach is a loop",
 		]);
 	});
@@ -33,7 +32,7 @@ describe(misusedSteps, () => {
 		const source =
 			"try {\nif (gone) throw new Error();\n} catch (error) {\nshow(error);\n}";
 
-		expect(misusedSteps(new Map([["page.ts", source]]))).toEqual([
+		expect(misusedSteps([codeFile("page.ts", { source })])).toEqual([
 			"page.ts:1: throws to its own catch",
 		]);
 	});
@@ -42,7 +41,7 @@ describe(misusedSteps, () => {
 		const source =
 			'<p>a</p>\n<script lang="ts">\npages.map(() => seen++);\n</script>';
 
-		expect(misusedSteps(new Map([["Page.svelte", source]]))).toEqual([
+		expect(misusedSteps([codeFile("Page.svelte", { source })])).toEqual([
 			"Page.svelte:3: map changes seen",
 		]);
 	});
@@ -68,19 +67,6 @@ describe(misusedSteps, () => {
 			"try { read(() => { throw new Error(); }); } catch { show(); }",
 		],
 	])("passes %s", (_, source) => {
-		expect(misusedSteps(new Map([["page.ts", source]]))).toEqual([]);
-	});
-});
-
-describe("the TypeScript code", () => {
-	it("transforms values in chains and leaves the effects to loops", () => {
-		const sources = new Map(
-			repositoryFiles()
-				.filter((path) => /^[^/]*\.ts$|^(src|scripts|tests)\//.test(path))
-				.filter((path) => /\.(ts|svelte)$/.test(path))
-				.map((path) => [path, readFileSync(path, "utf8")]),
-		);
-
-		expect(misusedSteps(sources)).toEqual([]);
+		expect(misusedSteps([codeFile("page.ts", { source })])).toEqual([]);
 	});
 });

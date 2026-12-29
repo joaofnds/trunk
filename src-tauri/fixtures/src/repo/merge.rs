@@ -62,12 +62,14 @@ impl Repo {
         let current = head.name().expect("a reference name is utf-8").to_owned();
         let ours = head.target().expect("HEAD points at a commit");
         let target = self.resolve(branch).id();
+
         assert!(
             self.repo
                 .graph_descendant_of(target, ours)
                 .expect("compare the two tips"),
             "{branch} does not descend from HEAD; the fixture asked for a fast-forward"
         );
+
         self.repo
             .reference(
                 &current,
@@ -209,9 +211,11 @@ impl Repo {
         self.repo
             .checkout_index(None, Some(&mut checkout))
             .expect("re-check out the conflicted file");
+
         let mut index = self.index();
         index.add_path(Path::new(path)).expect("stage the file");
         index.write().expect("write the index");
+
         let head = self.head_commit().expect("a merge in progress has a HEAD");
         self.repo
             .reset_default(Some(head.as_object()), std::iter::once(path))

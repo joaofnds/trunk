@@ -3,6 +3,8 @@
  *  a new case, and one that fell has to be recorded or the next case would fit. */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isShippedCode, isSource, isTestCode } from "./file-kinds.js";
+import { fiftiesPastLimit } from "./long-files.js";
 import { repositoryFiles } from "./repository-files.js";
 import { blanked, commentsIn } from "./source-text.js";
 
@@ -79,6 +81,12 @@ const RULES: readonly Rule[] = [
 		covers: (path) =>
 			/^src-tauri\/.*\.rs$/.test(path) && path !== "src-tauri/src/repo_path.rs",
 		count: notOpenErrorsIn,
+	},
+	{
+		name: "long-files",
+		why: "A file holds one concept, and past 300 lines it usually holds a second. Each 50 lines more count as one. Move the second concept to a file named after it. Raise the count only when the file has no second concept, and say so in the commit.",
+		covers: isShippedCode,
+		count: fiftiesPastLimit,
 	},
 ];
 
@@ -196,16 +204,6 @@ function openingOf(before: string, depth: number): string {
 
 export function notOpenErrorsIn(source: string): number {
 	return source.match(NOT_OPEN_ERROR)?.length ?? 0;
-}
-
-export function isTestCode(path: string): boolean {
-	return /^(?:(?:src|scripts)\/.*\.test\.ts$|src\/.*__tests__\/.*\.ts$|tests\/.*\.ts$)/.test(
-		path,
-	);
-}
-
-export function isSource(path: string): boolean {
-	return /\.(?:rs|ts|js|mjs|svelte|css)$/.test(path);
 }
 
 export function breaches(held: Counts, recorded: Counts): string[] {

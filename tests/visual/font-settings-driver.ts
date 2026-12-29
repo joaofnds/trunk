@@ -22,20 +22,24 @@ class FontSettingsDriver {
 
 	async choose(role: string, family: string): Promise<void> {
 		const options = { signal: this.signal };
+
 		await this.page.keyboard.press("Meta+,");
 		const settings = this.page.getByRole("dialog", { name: "Settings" });
+
 		await settings
 			.getByRole("option", { name: "Fonts", exact: true })
 			.click(options);
 		await settings
 			.getByRole("button", { name: `${role} font: Default`, exact: true })
 			.click(options);
+
 		await this.page
 			.getByRole("combobox", { name: "Find a font" })
 			.fill(family, options);
 		await this.page
 			.getByRole("option", { name: family, exact: true })
 			.click(options);
+
 		await settings.getByRole("button", { name: "Close" }).click(options);
 	}
 

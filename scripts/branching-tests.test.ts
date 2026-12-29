@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { branchingTests } from "./branching-tests.js";
-import { repositoryFiles } from "./repository-files.js";
+import { codeFile } from "./code-files.js";
 
 describe(branchingTests, () => {
 	it.each([
@@ -16,7 +15,7 @@ describe(branchingTests, () => {
 	])("names %s in the body of a test", (branch) => {
 		const source = `it("saves", async () => {\n\t${branch}\n});`;
 
-		expect(branchingTests(new Map([["a.test.ts", source]]))).toEqual([
+		expect(branchingTests([codeFile("a.test.ts", { source })])).toEqual([
 			`a.test.ts: ${branch}`,
 		]);
 	});
@@ -36,7 +35,7 @@ describe(branchingTests, () => {
 	])("names a branch in the body of %s", (_, opening, closing) => {
 		const source = `${opening}\n\t\tif (key) press(key);\n\t${closing}`;
 
-		expect(branchingTests(new Map([["a.test.ts", source]]))).toEqual([
+		expect(branchingTests([codeFile("a.test.ts", { source })])).toEqual([
 			"a.test.ts: if (key) press(key);",
 		]);
 	});
@@ -52,18 +51,6 @@ describe(branchingTests, () => {
 		],
 		["a branch in a helper", "function press(key) {\n\tif (key) fire(key);\n}"],
 	])("passes %s", (_, source) => {
-		expect(branchingTests(new Map([["a.test.ts", source]]))).toEqual([]);
-	});
-});
-
-describe("the tests", () => {
-	it("hold no branch and no loop over rows", () => {
-		const sources = new Map(
-			repositoryFiles()
-				.filter((path) => path.endsWith(".test.ts"))
-				.map((path) => [path, readFileSync(path, "utf8")]),
-		);
-
-		expect(branchingTests(sources)).toEqual([]);
+		expect(branchingTests([codeFile("a.test.ts", { source })])).toEqual([]);
 	});
 });

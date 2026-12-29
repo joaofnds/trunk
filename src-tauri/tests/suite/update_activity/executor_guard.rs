@@ -60,6 +60,7 @@ impl<'ast> Visit<'ast> for ExecutorGuard {
                 .rev()
                 .nth(1)
                 .is_some_and(|part| part.ident == "thread");
+
         if blocking || thread {
             self.violations.push(
                 segments
@@ -69,6 +70,7 @@ impl<'ast> Visit<'ast> for ExecutorGuard {
                     .join("::"),
             );
         }
+
         visit::visit_expr_path(self, expression);
     }
 

@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { codeFile } from "./code-files.js";
 import { quotedSubjects } from "./quoted-subjects.js";
-import { repositoryFiles } from "./repository-files.js";
 
 describe(quotedSubjects, () => {
 	it.each([
@@ -19,9 +18,11 @@ describe(quotedSubjects, () => {
 	])(
 		"names a group titled with the name of what it imports: %s %s",
 		(imported, group) => {
-			const sources = new Map([["save.test.ts", `${imported}\n${group}`]]);
+			const source = `${imported}\n${group}`;
 
-			expect(quotedSubjects(sources)).toEqual(["save.test.ts: save"]);
+			expect(quotedSubjects([codeFile("save.test.ts", { source })])).toEqual([
+				"save.test.ts: save",
+			]);
 		},
 	);
 
@@ -37,7 +38,7 @@ describe(quotedSubjects, () => {
 		(_, path, imported) => {
 			const source = `${imported}describe("SaveBar on closing", () => {});`;
 
-			expect(quotedSubjects(new Map([[path, source]]))).toEqual([
+			expect(quotedSubjects([codeFile(path, { source })])).toEqual([
 				`${path}: SaveBar on closing`,
 			]);
 		},
@@ -65,18 +66,6 @@ describe(quotedSubjects, () => {
 			'import { save, type Save } from "./save.js";\ndescribe("Save", () => {});',
 		],
 	])("passes a group that %s", (_, source) => {
-		expect(quotedSubjects(new Map([["save.test.ts", source]]))).toEqual([]);
-	});
-});
-
-describe("the tests", () => {
-	it("title no group with the quoted name of what it tests", () => {
-		const sources = new Map(
-			repositoryFiles()
-				.filter((path) => path.endsWith(".test.ts"))
-				.map((path) => [path, readFileSync(path, "utf8")]),
-		);
-
-		expect(quotedSubjects(sources)).toEqual([]);
+		expect(quotedSubjects([codeFile("save.test.ts", { source })])).toEqual([]);
 	});
 });

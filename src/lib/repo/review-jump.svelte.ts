@@ -51,6 +51,7 @@ export class ReviewJumps {
 
 	async toCommit(oid: string) {
 		const { navigation, commit } = this.view.files;
+
 		navigation.cancelPress();
 		commit.expect(oid);
 		this.view.leaveReview();

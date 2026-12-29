@@ -78,8 +78,10 @@ export class UpdateCheckScheduler {
 		if (this.regularAt <= this.now()) {
 			this.regularAt = this.now() + REGULAR_INTERVAL;
 		}
+
 		this.retryAt = null;
 		this.running = true;
+
 		try {
 			await this.checks.check();
 			if (epoch === this.epoch) this.retries = 0;

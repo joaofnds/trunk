@@ -45,6 +45,7 @@ class StagingPanelDriver {
 		private readonly signal: AbortSignal,
 	) {
 		const { page } = app;
+
 		this.modes = page.getByRole("tablist", { name: "Commit mode" });
 		this.submit = page.getByTestId("commit-form-submit");
 		this.staged = page.getByTestId("staging-staged-section");

@@ -127,6 +127,7 @@ describe(CommitGraph, () => {
 		beforeEach(() => {
 			scheduler = new FakeScheduler();
 			selection = FakeGraphSelection.of(SELECTED);
+
 			const cached = [
 				commitAt(0, {
 					in_head_chain: true,
@@ -135,6 +136,7 @@ describe(CommitGraph, () => {
 				...pageFrom(0).slice(1),
 				...pageFrom(PAGE),
 			];
+
 			host.answers("get_commit_graph", ({ offset }) =>
 				graphOf(pageFrom(offset)),
 			);

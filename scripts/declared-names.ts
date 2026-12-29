@@ -4,7 +4,7 @@ import {
 	isNode,
 	type Node,
 } from "../src/__tests__/helpers/markup-guards/markup-tree.js";
-import { codeOf, templateOf } from "./frontend-sources.js";
+import { type CodeFile, nodesIn } from "./code-files.js";
 
 export interface DeclaredName {
 	readonly name: string;
@@ -13,42 +13,19 @@ export interface DeclaredName {
 	readonly isCaught: boolean;
 }
 
-export function declaredNames(
-	path: string,
-	{ source }: { readonly source: string },
-): DeclaredName[] {
-	return [
-		...namesInCode(codeOf(path, { source })),
-		...namesInTemplate(path, { source }),
-	];
+export function declaredNames(file: CodeFile): DeclaredName[] {
+	return [...namesAmong(file.nodes), ...namesInTemplate(file)];
 }
 
-function namesInCode(code: string): DeclaredName[] {
-	const file = ts.createSourceFile(
-		"names.ts",
-		code,
-		ts.ScriptTarget.Latest,
-		true,
-	);
-
-	return namesIn(file, file);
-}
-
-function namesIn(node: ts.Node, file: ts.SourceFile): DeclaredName[] {
-	const names: DeclaredName[] = [];
-	if (isDeclaration(node) && ts.isIdentifier(node.name)) {
-		names.push({
-			name: node.name.text,
-			lines: linesOf(node, file),
+function namesAmong(nodes: readonly ts.Node[]): DeclaredName[] {
+	return nodes
+		.filter(isDeclaration)
+		.filter(({ name }) => ts.isIdentifier(name))
+		.map((node) => ({
+			name: node.name.getText(),
+			lines: linesOf(node, node.getSourceFile()),
 			isCaught: ts.isCatchClause(node.parent),
-		});
-	}
-
-	ts.forEachChild(node, (child) => {
-		names.push(...namesIn(child, file));
-	});
-
-	return names;
+		}));
 }
 
 type Local =
@@ -111,11 +88,9 @@ function scopeOf(declaration: ts.Node): ts.Node {
 	return isScope ? parent : scopeOf(parent);
 }
 
-function namesInTemplate(
-	path: string,
-	{ source }: { readonly source: string },
-): DeclaredName[] {
-	const template = templateOf(path, { source });
+/** What a list, a snippet and a constant of the template bind, which no script
+ *  and no handler declares. */
+function namesInTemplate({ source, template }: CodeFile): DeclaredName[] {
 	const textOf = ({ start, end }: Node) =>
 		source.slice(Number(start), Number(end));
 	const lists = descendants(template, "EachBlock").map((block) => ({
@@ -126,9 +101,6 @@ function namesInTemplate(
 		block,
 		bound: [block.parameters].flat().filter(isNode).map(textOf),
 	}));
-	const code = ["ArrowFunctionExpression", "ConstTag"]
-		.flatMap((type) => descendants(template, type))
-		.map((node) => textOf(node).replace(/^\{@(.*)\}$/s, "$1"));
 
 	const inBlocks = [...lists, ...snippets].flatMap(({ block, bound }) => {
 		const lines = textOf(block).split("\n").length;
@@ -138,8 +110,19 @@ function namesInTemplate(
 			lines,
 		}));
 	});
+	const constants = descendants(template, "ConstTag")
+		.map((tag) => textOf(tag).replace(/^\{@(.*)\}$/s, "$1"))
+		.flatMap(namesInCode);
 
-	return [...inBlocks, ...code.flatMap(namesInCode)];
+	return [...inBlocks, ...constants];
+}
+
+function namesInCode(code: string): DeclaredName[] {
+	return namesAmong(
+		nodesIn(
+			ts.createSourceFile("names.ts", code, ts.ScriptTarget.Latest, true),
+		),
+	);
 }
 
 function indexOf(block: Node): string[] {

@@ -33,6 +33,7 @@ pub(super) fn stage_as_executable(repo: &Repository, path: &str) {
     let mut index = repo.index().unwrap();
     let mut entry = index.get_path(Path::new(path), 0).unwrap();
     entry.mode = 0o100_755;
+
     index.add(&entry).unwrap();
     index.write().unwrap();
 }

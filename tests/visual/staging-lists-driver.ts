@@ -47,13 +47,16 @@ class StagingListsDriver {
 	async stageLastThree(): Promise<void> {
 		const { page } = this.app;
 		const filter = page.getByRole("textbox", { name: "Filter files" });
+
 		await page
 			.getByRole("button", { name: "Filter files" })
 			.click({ signal: this.signal });
 		await filter.fill("37.ts$ | 38.ts$ | 39.ts$", { signal: this.signal });
+
 		await page
 			.getByRole("button", { name: "Stage 3 Matches", exact: true })
 			.click({ signal: this.signal });
+
 		await filter.fill("", { signal: this.signal });
 		await this.untilStaged(3);
 	}
@@ -88,12 +91,15 @@ class StagingListsDriver {
 	async visitReviews(): Promise<void> {
 		const { page } = this.app;
 		const reviews = page.getByRole("button", { name: "Review", exact: true });
+
 		await reviews.click({ signal: this.signal });
 		await this.unstaged.waitFor({ state: "hidden", signal: this.signal });
+
 		await reviews.click({ signal: this.signal });
 		await this.unstaged
 			.getByText("Unstaged files")
 			.waitFor({ signal: this.signal });
+
 		await this.app.idle(this.signal);
 	}
 

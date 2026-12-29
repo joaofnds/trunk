@@ -36,6 +36,7 @@ describe(CommitGraph, () => {
 			layOutWindow();
 			clock = new FakeScheduler();
 			host = GraphHost.untilTestEnds();
+
 			const rows = historyOf(1);
 			host.seedCommits(rows);
 			host.seedResponse("get_commit_stats", statsOf(rows));
@@ -82,8 +83,10 @@ describe(CommitGraph, () => {
 				onTestFinished(() => {
 					console.error = native;
 				});
+
 				logged.length = 0;
 				console.error = (...args) => logged.push(args);
+
 				host.refusesNext("get_commit_stats", UNAVAILABLE);
 			});
 

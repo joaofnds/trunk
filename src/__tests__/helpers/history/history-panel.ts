@@ -47,6 +47,7 @@ export async function openLineHistory(
 ): Promise<void> {
 	const scope = { ...RETRY, lines };
 	histories.seed(scope, changes);
+
 	const visit = visitFrom(histories, "diff");
 	await visit.press(pressTo(histories, scope));
 	showHistory(visit);

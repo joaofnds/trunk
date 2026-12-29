@@ -20,6 +20,7 @@ describe(buildTree, () => {
 	describe("single file at root", () => {
 		it("returns a single file node for root-level file", () => {
 			const result = buildTree([makeFile("README.md")]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("file");
 			expect(result[0].name).toBe("README.md");
@@ -31,9 +32,11 @@ describe(buildTree, () => {
 	describe("single file in directory (no compression when single child is file)", () => {
 		it("wraps file in directory node without compression", () => {
 			const result = buildTree([makeFile("src/index.ts")]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].name).toBe("src");
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(1);
 			expect(dir.children[0].type).toBe("file");
@@ -54,10 +57,12 @@ describe(buildTree, () => {
 	describe("path compression", () => {
 		it("compresses single-child directory chains", () => {
 			const result = buildTree([makeFile("src/lib/utils/helper.ts")]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].name).toBe("src/lib/utils");
 			expect((result[0] as DirectoryNode).path).toBe("src/lib/utils");
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(1);
 			expect(dir.children[0].type).toBe("file");
@@ -76,9 +81,11 @@ describe(buildTree, () => {
 				makeFile("src/lib/a.ts"),
 				makeFile("src/lib/b.ts"),
 			]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].name).toBe("src/lib");
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
 			expect(namesOf(dir.children)).toEqual(["a.ts", "b.ts"]);
@@ -89,8 +96,10 @@ describe(buildTree, () => {
 				makeFile("src/lib/utils/a.ts"),
 				makeFile("src/lib/index.ts"),
 			]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].name).toBe("src/lib");
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
 			expect(typesOf(dir.children)).toEqual(["directory", "file"]);
@@ -102,6 +111,7 @@ describe(buildTree, () => {
 	describe("sorting", () => {
 		it("sorts directories before files", () => {
 			const result = buildTree([makeFile("zebra.ts"), makeFile("src/app.ts")]);
+
 			expect(result[0].type).toBe("directory");
 			expect(result[0].name).toBe("src");
 			expect(result[1].type).toBe("file");
@@ -129,6 +139,7 @@ describe(buildTree, () => {
 				makeFile("src/apple.ts"),
 			]);
 			const src = result[0] as DirectoryNode;
+
 			expect(typesOf(src.children)).toEqual(["directory", "file", "file"]);
 			expect(src.children[1].name).toBe("apple.ts");
 			expect(src.children[2].name).toBe("zebra.ts");
@@ -154,7 +165,9 @@ describe(buildTree, () => {
 		it("file node carries original FileStatus", () => {
 			const file = makeFile("test.txt", "New");
 			const result = buildTree([file]);
+
 			expect(result).toHaveLength(1);
+
 			const node = result[0] as FileNode;
 			expect(node.type).toBe("file");
 			expect(node.file).toBe(file);
@@ -169,8 +182,10 @@ describe(buildTree, () => {
 				makeFile("src/a.ts"),
 				makeFile("src/b.ts"),
 			]);
+
 			expect(result).toHaveLength(1);
 			expect(result[0].name).toBe("src");
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(3);
 			expect(namesOf(dir.children)).toEqual(["a.ts", "b.ts", "c.ts"]);
@@ -184,6 +199,7 @@ describe(buildTree, () => {
 				makeFile("src/lib/utils.ts"),
 				makeFile("package.json"),
 			]);
+
 			expect(typesOf(result)).toEqual(["directory", "file", "file"]);
 			expect(result[0].name).toBe("src/lib");
 			expect(result[1].name).toBe("package.json");
@@ -197,9 +213,12 @@ describe(buildTree, () => {
 				makeFile("docs/日本語.md"),
 				makeFile("docs/résumé.txt"),
 			]);
+
 			expect(result).toHaveLength(1);
+
 			const dir = result[0] as DirectoryNode;
 			expect(dir.children).toHaveLength(2);
+
 			const names = namesOf(dir.children);
 			expect(names).toContain("日本語.md");
 			expect(names).toContain("résumé.txt");
@@ -218,6 +237,7 @@ describe(buildTree, () => {
 				makeFile("b.ts", "Modified"),
 				makeFile("c.ts", "Deleted"),
 			]);
+
 			expect(result).toHaveLength(3);
 			expect((result[0] as FileNode).file.status).toBe("New");
 			expect((result[1] as FileNode).file.status).toBe("Modified");
@@ -320,6 +340,7 @@ describe(collectFilePaths, () => {
 			makeFile("package.json"),
 		]);
 		const paths = collectFilePaths(tree);
+
 		expect(paths).toHaveLength(3);
 		expect(paths).toContain("src/a.ts");
 		expect(paths).toContain("README.md");

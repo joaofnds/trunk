@@ -1,15 +1,15 @@
 import { basename } from "node:path";
 import ts from "typescript";
+import type { CodeFile } from "./code-files.js";
 
 /** Vitest takes the thing itself as the title, which a rename then carries
  *  along, and what the group says about it belongs in a group inside. */
-export function quotedSubjects(sources: ReadonlyMap<string, string>): string[] {
-	return Array.from(sources).flatMap(([path, source]) => {
-		const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);
-		const imported = importedValues(file);
+export function quotedSubjects(files: readonly CodeFile[]): string[] {
+	return files.flatMap(({ path, code, nodes }) => {
+		const imported = importedValues(code);
 		const tested = new Set([...imported, stemOf(path)]);
 
-		return groupTitles(file, file)
+		return groupTitles(nodes)
 			.filter((title) => imported.has(title) || opensOn(title, tested))
 			.map((title) => `${path}: ${title}`);
 	});
@@ -47,24 +47,11 @@ function valuesOf({ name, namedBindings }: ts.ImportClause): string[] {
 	);
 }
 
-function groupTitles(node: ts.Node, file: ts.SourceFile): string[] {
-	const titles: string[] = [];
-
-	if (ts.isCallExpression(node)) {
-		const title = node.arguments[0];
-
-		if (
-			title &&
-			ts.isStringLiteralLike(title) &&
-			/^describe\b/.test(node.expression.getText(file))
-		) {
-			titles.push(title.text);
-		}
-	}
-
-	ts.forEachChild(node, (child) => {
-		titles.push(...groupTitles(child, file));
-	});
-
-	return titles;
+function groupTitles(nodes: readonly ts.Node[]): string[] {
+	return nodes
+		.filter(ts.isCallExpression)
+		.filter(({ expression }) => /^describe\b/.test(expression.getText()))
+		.flatMap((group) => group.arguments.slice(0, 1))
+		.filter(ts.isStringLiteralLike)
+		.map(({ text }) => text);
 }

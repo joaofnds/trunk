@@ -75,6 +75,7 @@ export class MergeEditorHost extends RepositoryReadHost {
 	async scrollTo(side: Side, line: number): Promise<void> {
 		const scroller = scrollerOf(side);
 		scroller.scrollTop = line * MERGE_LINE_HEIGHT;
+
 		await fireEvent.scroll(scroller);
 		this.scheduler.drawFrame();
 		await repliesShown();

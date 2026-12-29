@@ -50,11 +50,14 @@ fn quitting_while_preparation_waits_on_earlier_work_exits() {
 fn preparation_checks_the_exact_downloaded_version() {
     let app = prepared_app();
     let activity = app.state::<crate::activity::ActivityState>();
+
     assert!(prepare(app.handle(), "3.0.0").is_err());
+
     let permit = prepare(app.handle(), "2.0.0").unwrap();
     assert!(activity.acquire().is_err());
     assert!(!allow_exit(app.handle()));
     assert!(abort(app.handle(), &UpdatePermit::from("stale")).is_err());
+
     abort(app.handle(), &permit).unwrap();
     assert!(activity.acquire().is_ok());
 }

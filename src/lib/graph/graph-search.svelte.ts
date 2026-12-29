@@ -118,6 +118,7 @@ export class GraphSearch implements Finder {
 		this.#text = text;
 		this.#answer = undefined;
 		this.#index = 0;
+
 		const trimmed = text.trim();
 		this.#query = trimmed
 			? {

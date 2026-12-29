@@ -52,6 +52,7 @@ pub(super) fn track(dir: &TempDir, relative: &str) {
     let repo = Repository::open(dir.path()).unwrap();
     fs::create_dir_all(dir.path().join(relative).parent().unwrap()).unwrap();
     fs::write(dir.path().join(relative), "output\n").unwrap();
+
     let mut index = repo.index().unwrap();
     index.add_path(Path::new(relative)).unwrap();
     index.write().unwrap();

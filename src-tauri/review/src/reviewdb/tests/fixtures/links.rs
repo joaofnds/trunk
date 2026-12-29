@@ -17,6 +17,7 @@ pub(crate) fn repo_tracking_a_file_in_a_folder(contents: &str) -> ReviewRepo {
 /// holds a `private` of its own.
 pub(crate) fn link_the_folder_into_git(repo: &ReviewRepo, private: &str) {
     let root = repo.context.repo_path();
+
     fs::remove_file(root.join("alias/private")).unwrap();
     fs::remove_dir(root.join("alias")).unwrap();
     fs::write(root.join(".git/private"), private).unwrap();

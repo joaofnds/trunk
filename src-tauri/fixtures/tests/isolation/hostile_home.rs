@@ -11,9 +11,11 @@ use super::common::fixtures_command;
 /// The hook, the signing and the identity never reach libgit2.
 pub(crate) fn hostile_home(home: &Path) {
     std::fs::write(home.join("ignore"), "src/wip3.ts\n").unwrap();
+
     let hooks = home.join("hooks");
     std::fs::create_dir(&hooks).unwrap();
     let hook = hooks.join("pre-commit");
+
     std::fs::write(
         &hook,
         "#!/bin/sh\necho hooked > hooked.txt\ngit add hooked.txt\n",
@@ -29,6 +31,7 @@ pub(crate) fn hostile_home(home: &Path) {
         ),
     )
     .unwrap();
+
     let xdg = home.join(".config/git");
     std::fs::create_dir_all(&xdg).unwrap();
     std::fs::write(xdg.join("config"), "[init]\n\tdefaultBranch = trunk\n").unwrap();

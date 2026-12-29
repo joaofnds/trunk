@@ -86,6 +86,7 @@ class RowsBeingBuilt {
 		const file = this.file;
 		const { path, hunks } = file;
 		const threads = indexFileThreads(comments, hunks);
+
 		this.#rows.push(
 			...rowsAboveFile(file, threads.wholeFile, this.options.composer),
 		);

@@ -46,6 +46,7 @@ export class AutofetchScheduler {
 		for (const path of this.dueAt.keys()) {
 			if (!paths.has(path)) this.close(path);
 		}
+
 		const added = Array.from(paths).filter((path) => !this.dueAt.has(path));
 		const started = this.scheduler.currentTimeMs();
 		for (const [index, path] of added.entries()) {
@@ -54,6 +55,7 @@ export class AutofetchScheduler {
 				started + ((index + 1) * this.interval) / added.length,
 			);
 		}
+
 		this.activePath = repositories.activePath;
 		this.focused = repositories.focused;
 		this.manualBusy = repositories.manualBusy;
