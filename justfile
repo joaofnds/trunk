@@ -331,14 +331,9 @@ measure: target-sweep
 # Scan dependencies for known advisories
 audit: cargo-audit bun-audit
 
-# RUSTSEC-2026-0724 is ignored because no version Trunk can use fixes it. The fix is in zbus 6.9.0, and
-# tauri-plugin-single-instance and tauri-plugin-opener require zbus 5. Only Linux builds have it. There
-# another program in the user's session can cut Trunk off from D-Bus, and then opening Trunk again no
-# longer brings the open window forward. Take the ignore out once both plugins accept zbus 6.
-
 # Scan the Rust dependencies for known advisories (needs: cargo install cargo-audit)
 cargo-audit:
-    cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2026-0724
+    cargo audit --file src-tauri/Cargo.lock
 
 # Scan the JavaScript dependencies for known advisories
 bun-audit:
