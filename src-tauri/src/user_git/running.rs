@@ -37,6 +37,7 @@ impl RunningGit {
                 process.kill();
                 wait.await?;
             }
+            process.stop_late_children();
         }
 
         Err(io::Error::new(

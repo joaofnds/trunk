@@ -12,6 +12,7 @@ use crate::remote_ops::{self, RemoteReservation};
 /// Whoever cancels `reservation` stops this git.
 pub(crate) struct ReservedGit<'a> {
     running: RunningGit,
+    process: Option<ProcessGroup>,
     reservation: &'a RemoteReservation<'a>,
 }
 
@@ -21,26 +22,41 @@ impl<'a> ReservedGit<'a> {
         reservation: &'a RemoteReservation<'a>,
     ) -> Result<Self, TrunkError> {
         let running = git.spawn().map_err(unfinished)?;
-        if let Some(pid) = running.id() {
-            reservation.attach(ProcessGroup { pid });
+        let process = running.id().map(|pid| ProcessGroup { pid });
+        if let Some(process) = process {
+            reservation.attach(process);
         }
 
         Ok(Self {
             running,
+            process,
             reservation,
         })
     }
 
     pub(crate) async fn finish(self) -> Result<Output, TrunkError> {
         let ended = self.running.wait().await;
+        stop_late_children_if_cancelled(self.reservation, self.process);
 
         answer(self.reservation, ended)
     }
 
     pub(crate) async fn finish_within(self, deadline: Duration) -> Result<(), TrunkError> {
         let ended = self.running.wait_bounded(deadline).await;
+        stop_late_children_if_cancelled(self.reservation, self.process);
 
         answer(self.reservation, ended).map(drop)
+    }
+}
+
+fn stop_late_children_if_cancelled(
+    reservation: &RemoteReservation<'_>,
+    process: Option<ProcessGroup>,
+) {
+    if let Some(process) = process
+        && reservation.cancelled()
+    {
+        process.stop_late_children();
     }
 }
 

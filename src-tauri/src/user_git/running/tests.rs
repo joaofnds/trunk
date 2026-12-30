@@ -5,6 +5,7 @@ use std::process::Command;
 
 use super::*;
 use crate::user_git::UserGit;
+use crate::user_git::tests::late_child::starting_a_late_child;
 
 #[tokio::test(start_paused = true)]
 async fn a_blocked_git_process_is_reaped_at_its_deadline() {
@@ -66,4 +67,16 @@ async fn a_git_that_will_not_stop_at_its_deadline_is_killed() {
         .unwrap_err();
 
     assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+}
+
+#[tokio::test]
+async fn a_child_git_starts_as_it_is_stopped_ends_with_it() {
+    let (git, mut held_open) = starting_a_late_child();
+    let child = git.spawn().unwrap();
+    held_open.wait_until_running();
+
+    let error = child.wait_bounded(Duration::ZERO).await.unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    held_open.wait_until_all_ended();
 }

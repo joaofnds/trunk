@@ -15,6 +15,17 @@ impl ProcessGroup {
         self.kill();
     }
 
+    /// For a stopped git that has exited. Git holds signals back while it forks, so a child
+    /// it was starting as it was stopped never heard of it.
+    #[cfg(unix)]
+    pub fn stop_late_children(self) {
+        self.stop();
+    }
+
+    /// Windows has no signal to hold back, and the exited git's id may name another process.
+    #[cfg(windows)]
+    pub const fn stop_late_children(self) {}
+
     /// Git leaves its lock files behind, and then refuses to write what they lock.
     #[cfg(unix)]
     pub fn kill(self) {

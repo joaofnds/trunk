@@ -1,3 +1,4 @@
+pub(super) mod late_child;
 mod top_levels;
 
 use super::*;
