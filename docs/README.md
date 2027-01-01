@@ -86,7 +86,7 @@ color token.
 |-----|-----------------|
 | [decisions/2026-08-31-test-only-api-on-production-types.md](decisions/2026-08-31-test-only-api-on-production-types.md) | How a test waits on async code without a deadline, to read before you add a method only tests call. |
 | [decisions/2026-09-02-ring-tells-a-busy-subscriber-from-a-dead-one.md](decisions/2026-09-02-ring-tells-a-busy-subscriber-from-a-dead-one.md) | How the review store tells a busy listener from a dead one before it removes its socket. |
-| [application-harness.md](application-harness.md) | How `just app-test` drives the real app and what it fakes, to read before you add a test under `tests/app/`. |
+| [application-harness.md](application-harness.md) | How `just app-test` drives the real app and what it fakes, to read before you add a test under `tests/app/`. Also how `just bombadil` uses the app at random. |
 | [commit-graph-mutation-ledger.md](commit-graph-mutation-ledger.md) | Which mutations of the commit graph its tests miss, and why each survivor cannot be killed. |
 | [commit-graph-changelog.md](commit-graph-changelog.md) | Which graph golden changes were accepted and why, written only by `just graph-accept "<reason>"` because a red golden is a suspected defect. |
 | [visual-regression.md](visual-regression.md) | How to run `just visual`, read a difference and accept a change, to read before you touch `tests/visual/`. |

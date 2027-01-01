@@ -28,5 +28,8 @@ tests/visual/differences/
 # The measurement bridge writes its per-run token here (just measure)
 scripts/measure/.bridge-token.txt
 
+# Bombadil writes the states of its last run here (just bombadil)
+tests/bombadil/last-run.trace
+
 # Python bytecode from the scripts under scripts/
 __pycache__/

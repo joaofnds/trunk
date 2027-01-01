@@ -4,7 +4,7 @@ import { needlessExports } from "./needless-exports.js";
 import { repositoryFiles } from "./repository-files.js";
 
 const NOT_WRITTEN_TO_BE_IMPORTED =
-	/^src\/lib\/(?:command-arguments|command-replies|event-payloads)\.ts |__fixtures__|^src-tauri\/fixtures\/content\/|^[\w.]+\.config\.ts /;
+	/^src\/lib\/(?:command-arguments|command-replies|event-payloads)\.ts |__fixtures__|^src-tauri\/fixtures\/content\/|^[\w.]+\.config\.ts |^tests\/bombadil\/specification\.ts /;
 
 describe(needlessExports, () => {
 	it.each([

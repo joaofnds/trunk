@@ -315,6 +315,23 @@ measure: target-sweep
     echo "open http://localhost:1420/scripts/measure/index.html"
     wait
 
+# Chrome's full build leaves a folder in the user's temporary directory on every run and rewrites a preference, so the run takes the headless shell.
+# Bombadil leaves the browser's profile in TMPDIR when it finds a violation, so the run has a temporary folder of its own.
+# Use the real app at random in headless Chromium and report what breaks (not part of `check`; needs: bunx playwright install --only-shell chromium; docs/application-harness.md)
+bombadil limit="60s": target-sweep
+    #!/usr/bin/env bash
+    set -euo pipefail
+    chromium=$(bunx playwright install --dry-run --only-shell chromium | awk '/Install location:/ && !seen++ { sub(/^ *Install location: */, ""); print }')
+    CHROME=$(find "$chromium" -type f -name chrome-headless-shell -print -quit 2> /dev/null || true)
+    [ -n "$CHROME" ] || { echo "Playwright's headless Chromium is not installed. Install it once with: mise exec -- bunx playwright install --only-shell chromium" >&2; exit 1; }
+    cargo build {{workspace}} --example app_host
+    TMPDIR=$(mktemp -d)
+    export CHROME TMPDIR
+    source scripts/measure/serve.sh
+    trap 'stop_serving; rm -rf "$TMPDIR"' EXIT
+    serve_app "{{target}}/debug/examples/app_host"
+    bunx bombadil browser test --chrome-variant headless-shell --width 1280 --height 800 --time-limit {{quote(limit)}} --output-path tests/bombadil/last-run.trace --output-path-overwrite http://localhost:1420/scripts/measure/index.html tests/bombadil/specification.ts
+
 # ── Audits (not part of `check`) ─────────────────────
 
 # Scan dependencies for known advisories

@@ -1,4 +1,4 @@
-# Sourced by the measure recipe.
+# Sourced by the measure and bombadil recipes.
 
 serve_app() {
 	local app_host="$1"

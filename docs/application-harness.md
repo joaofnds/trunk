@@ -543,3 +543,48 @@ through Vite's `/bridge` proxy, so it is same-origin and there are no CORS heade
 request handling lives in `scripts/measure/router.ts`, apart from the socket, so
 `router.test.ts` can drive it directly — that is where to add a route, and where the
 rejection cases are pinned.
+
+## Using the application at random
+
+The tests above each follow one path someone thought of.
+[Bombadil](https://github.com/antithesishq/bombadil) takes the paths nobody did: it clicks,
+types, scrolls and hovers wherever the page lets it, and checks after every step that nothing
+was thrown, rejected or logged as an error.
+
+```bash
+just bombadil       # one minute
+just bombadil 5m    # as long as you say
+```
+
+The recipe serves the measurement page above on a fresh host and hands it to Bombadil in
+headless Chromium, at the size the application's window opens with. Install that browser once
+with `mise exec -- bunx playwright install --only-shell chromium`. A run that finds a violation
+exits with status 2 and names the property and the step. Every run's states are kept, with a
+screenshot each, in `tests/bombadil/last-run.trace` until the next run replaces them:
+
+```bash
+mise exec -- bunx bombadil browser inspect tests/bombadil/last-run.trace
+```
+
+It is not part of `just check`, because every run takes different steps, so one that fails
+tells you about a defect and one that passes tells you little. The run prints each step as it
+takes it, and Vite prints what the page logs between them, so send the output to a file when
+an agent runs it.
+
+`tests/bombadil/specification.ts` holds what Bombadil is told. Beside its own four properties
+about errors, the run has to show the repository within thirty seconds and never leave it.
+Leaving is a dead end here: the folder dialog is a stand-in that answers nothing, so a closed
+repository cannot be opened again, and the run never clicks New tab or Close tab.
+
+What a run cannot reach is the same as for the measurement page, and it is most of what is
+destructive. A native menu is a stand-in that draws nothing, so no context menu opens, and a
+native question is dismissed, so nothing behind a confirmation runs. Chromium is not the
+webview the application ships in, so a run says nothing about WebKit either.
+
+A run cannot be replayed yet. Bombadil's `--reproduce` gave up at the first step of the one
+replay tried, where the page offered other actions than it had in the recorded run. Two things
+differ from one host to the next: how far the page has mounted when Bombadil first looks, and
+the random name the repository is seeded under, which the page shows.
+
+The page and its bridge use fixed ports, so a run started beside `just measure` or another run
+refuses to start.
