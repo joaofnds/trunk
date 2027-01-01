@@ -3,6 +3,12 @@
 serve_app() {
 	local app_host="$1"
 
+	# Starting beside a running bridge removes the token that one serves with.
+	if curl --silent --output /dev/null --max-time 2 http://127.0.0.1:8732; then
+		echo "the measurement page is already being served, and a second run cannot share its ports" >&2
+		return 1
+	fi
+
 	# The bridge seeds a repository before it writes the token, so vite can be
 	# ready first. The page imports the token with ?raw at module load and vite
 	# caches that, so a browser opening early binds a missing or stale token and
