@@ -8,16 +8,10 @@ import { startAppServices } from "../../../src/lib/app-services.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
 import { setPageFonts } from "../../../src/lib/settings/page-fonts.svelte.js";
 import { AppDriver } from "../drivers/index.js";
-import { FakeClipboard } from "../fakes/clipboard.js";
-import { FakeDialog } from "../fakes/dialog.js";
-import { FakeMenu } from "../fakes/menu.js";
-import { FakeOpener } from "../fakes/opener.js";
-import { FakePath } from "../fakes/path.js";
 import { FakeScheduler } from "../fakes/scheduler.js";
-import { FakeWebview } from "../fakes/webview.js";
-import { FakeWindow } from "../fakes/window.js";
 import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
+import { routeFakes } from "./routed-fakes.js";
 import type { ReachedAs } from "./tailnet.js";
 import {
 	abandonWaits,
@@ -72,7 +66,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 
 	const repoPath = await arrange(host, options);
 	const internals = new TauriInternals(host);
-	const fakes = fakesOf(host, internals);
+	const fakes = routeFakes(internals, host.home);
 	driveWaitsWith((elapsedMs) => scheduler.advanceForegroundBy(elapsedMs));
 	undo.defer(() => driveWaitsWith(null));
 
@@ -118,21 +112,6 @@ async function arrange(
 	await offerInRecents(host, repoPath);
 
 	return repoPath;
-}
-
-function fakesOf(host: HostClient, internals: TauriInternals) {
-	const fakes = {
-		window: new FakeWindow(),
-		webview: new FakeWebview(),
-		path: new FakePath(host.home),
-		menu: new FakeMenu(internals),
-		dialog: new FakeDialog(),
-		clipboard: new FakeClipboard(),
-		opener: new FakeOpener(),
-	};
-	internals.route([...Object.values(fakes), fakes.menu.resourceHandles]);
-
-	return fakes;
 }
 
 export async function remount(): Promise<void> {

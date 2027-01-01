@@ -32,6 +32,7 @@ tests/app/*.test.ts          the tests
        │    ├─ stalled-host.ts     the record of a host that stopped answering
        │    └─ cli-runs.ts         the `trunk` runs a test starts
        ├─ harness/internals.ts     window.__TAURI_INTERNALS__, the invoke router
+       ├─ harness/routed-fakes.ts  the fakes a page is given, here and on the measurement page
        ├─ fakes/                   menu, dialog, clipboard, opener, window, webview, path,
        │                           scheduler, host channel
        └─ drivers/                 repo, branches, staging, remote, review, comment composer,

@@ -1,17 +1,11 @@
 import { startAppServices } from "../../src/lib/app-services.js";
 import { realScheduler } from "../../src/lib/scheduler.js";
 import { mountApp } from "../../src/mount-app.js";
-import { FakeClipboard } from "../../tests/app/fakes/clipboard.js";
-import { FakeDialog } from "../../tests/app/fakes/dialog.js";
-import { FakeMenu } from "../../tests/app/fakes/menu.js";
-import { FakeOpener } from "../../tests/app/fakes/opener.js";
-import { FakePath } from "../../tests/app/fakes/path.js";
-import { FakeWebview } from "../../tests/app/fakes/webview.js";
-import { FakeWindow } from "../../tests/app/fakes/window.js";
 import {
 	type HostChannel,
 	TauriInternals,
 } from "../../tests/app/harness/internals.js";
+import { routeFakes } from "../../tests/app/harness/routed-fakes.js";
 import rawToken from "./.bridge-token.txt?raw";
 import type { BridgeContext, BridgeEvent } from "./router.js";
 
@@ -91,15 +85,7 @@ const context: BridgeContext = await fetch(`${BRIDGE}/home`, {
 
 const host = new BridgeHost(runToken);
 const internals = new TauriInternals(host);
-internals.route([
-	new FakeWindow(),
-	new FakeWebview(),
-	new FakePath(context.home),
-	new FakeMenu(internals),
-	new FakeDialog(),
-	new FakeClipboard(),
-	new FakeOpener(),
-]);
+routeFakes(internals, context.home);
 internals.install();
 
 startAppServices();
