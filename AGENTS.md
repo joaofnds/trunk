@@ -22,6 +22,7 @@ just rust         # The Rust side of just check
 just check        # Run every check a commit needs, which leaves the file-watch tests to just file-events and CI
 just audit        # Dependency advisories (cargo-audit + bun audit)
 just mutants      # Which mutations the Rust tests miss (slow, opt-in)
+just bombadil     # Use the real app at random in headless Chromium and report what breaks (opt-in, docs/application-harness.md)
 just fixtures     # Build the fixture corpus into repos/ (`just fixtures nested` for one case)
 just fixtures-list # The cases and what each proves (docs/fixtures.md)
 ```
@@ -30,9 +31,10 @@ While working, run the narrowest tier that covers what you touched — `quick` f
 a static sweep, `front` or `rust` for one side of the app. Run the full `just
 check` before every commit and push.
 
-`audit` and `mutants` are not part of `check`: advisories need the network and
-mutation runs take minutes. CI runs every recipe of `check`, and `just guards`
-fails when one is missing.
+`audit`, `mutants` and `bombadil` are not part of `check`, because advisories need
+the network, mutation runs take minutes, and a passing Bombadil run proves little,
+since every run takes different steps. CI runs every recipe of `check`, and `just
+guards` fails when one is missing.
 
 ## Stack
 
