@@ -15,10 +15,10 @@ export class BridgedHost {
 		context: { home: "/tmp/home", repoPath: "/tmp/home/repo" },
 		events: this.events,
 	});
-	readonly #failure: string | undefined;
+	readonly #refusal: unknown;
 
-	constructor(failure?: string) {
-		this.#failure = failure;
+	constructor(refusal?: unknown) {
+		this.#refusal = refusal;
 	}
 
 	get(url: string, { token }: Caller = {}): Promise<Reply> {
@@ -30,7 +30,7 @@ export class BridgedHost {
 	}
 
 	async #answer(command: string): Promise<null> {
-		if (this.#failure !== undefined) throw new Error(this.#failure);
+		if (this.#refusal !== undefined) throw this.#refusal;
 
 		this.commands.push(command);
 

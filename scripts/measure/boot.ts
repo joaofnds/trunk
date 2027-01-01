@@ -16,7 +16,7 @@ type EventHandler = (event: string, payload: unknown) => void;
 
 type InvokeReply<Value> =
 	| { readonly ok: true; readonly value: Value }
-	| { readonly ok: false; readonly error: string };
+	| { readonly ok: false; readonly error: unknown };
 
 class BridgeHost implements HostChannel {
 	readonly #handlers: EventHandler[] = [];
@@ -39,7 +39,7 @@ class BridgeHost implements HostChannel {
 			body: JSON.stringify({ cmd, args }),
 		});
 		const body: InvokeReply<T> = await response.json();
-		if (!body.ok) throw new Error(body.error);
+		if (!body.ok) throw body.error;
 
 		onReply?.(body.value);
 

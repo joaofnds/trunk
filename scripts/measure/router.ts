@@ -114,6 +114,10 @@ async function answer(
 		const value = await invoke(call.cmd, call.args);
 		return json(200, { ok: true, value: value ?? null });
 	} catch (error) {
-		return json(200, { ok: false, error: String(error) });
+		return json(200, { ok: false, error: refusalOf(error) });
 	}
+}
+
+function refusalOf(error: unknown): unknown {
+	return error instanceof Error ? String(error) : error;
 }

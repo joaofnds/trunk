@@ -67,14 +67,28 @@ describe("measurement bridge router", () => {
 	});
 
 	it("reports a host failure as a handled result, not a transport error", async () => {
-		const host = new BridgedHost("no such repo");
+		const host = new BridgedHost(new Error("no such repo"));
 
 		const reply = await host.invoke('{"cmd":"open_repo","args":{}}', {
 			token: TOKEN,
 		});
 
 		expect(reply.status).toBe(200);
-		expect(JSON.parse(reply.body)).toMatchObject({ ok: false });
+		expect(JSON.parse(reply.body)).toEqual({
+			ok: false,
+			error: "Error: no such repo",
+		});
+	});
+
+	it("hands the page the error a command failed with", async () => {
+		const refusal = { code: "graph_changed", message: "the graph changed" };
+		const host = new BridgedHost(refusal);
+
+		const reply = await host.invoke('{"cmd":"get_commit_stats","args":{}}', {
+			token: TOKEN,
+		});
+
+		expect(JSON.parse(reply.body)).toEqual({ ok: false, error: refusal });
 	});
 
 	it("has no route for anything else", async () => {
