@@ -2,7 +2,6 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { CliRuns } from "./cli-runs.js";
 import type { HeardEvents } from "./heard-events.js";
 import {
@@ -16,6 +15,7 @@ import { endGroupOf, killGroupOf } from "./processes.js";
 import { StalledHostSampler } from "./stalled-host.js";
 import { isStarved, starve } from "./starved-commands.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
+import { readWholeLines } from "./whole-lines.js";
 
 export const HOME_PREFIX = "TRUNK_APP_HOME_PREFIX";
 
@@ -434,10 +434,9 @@ export class HostClient {
 			this.#stderr += chunk.toString();
 		});
 
-		const lines = createInterface({ input: requireStream(this.#child.stdout) });
 		const startup = this.#sampler.watch("startup, before its ready line");
 		const ready = new Promise<void>((resolve, reject) => {
-			lines.on("line", (line) => {
+			readWholeLines(requireStream(this.#child.stdout), (line) => {
 				if (this.#dispatch(JSON.parse(line))) {
 					clearTimeout(startup);
 					resolve();

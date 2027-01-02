@@ -14,6 +14,8 @@ import { isRunning } from "./harness/processes.js";
 import { settles, turnOfTheEventLoop } from "./harness/settling.js";
 import { waitFor } from "./harness/wait.js";
 
+const LONGER_THAN_ONE_READ = 200_000;
+
 describe("host client", () => {
 	const oneCommit: RepoSpec = {
 		steps: [
@@ -72,6 +74,32 @@ describe("host client", () => {
 		await answered.then(() => order.push("promise"));
 
 		expect(order).toEqual(["hook", "promise"]);
+	});
+
+	it.each([
+		["line", "\u2028"],
+		["paragraph", "\u2029"],
+	])(
+		"answers with text that holds a Unicode %s separator",
+		async (_, separator) => {
+			host = await HostClient.spawn();
+			const text = `before${separator}after`;
+			await host.invoke("prefs_set", { key: "note", value: text });
+
+			const answered = await host.invoke("prefs_get", { key: "note" });
+
+			expect(answered).toBe(text);
+		},
+	);
+
+	it("answers with text that takes more than one read of the pipe", async () => {
+		host = await HostClient.spawn();
+		const text = "a".repeat(LONGER_THAN_ONE_READ);
+		await host.invoke("prefs_set", { key: "note", value: text });
+
+		const answered = await host.invoke("prefs_get", { key: "note" });
+
+		expect(answered).toBe(text);
 	});
 
 	it("answers a command while one sent before it waits for a machine", async () => {
