@@ -558,9 +558,10 @@ just bombadil 5m    # as long as you say
 
 The recipe serves the measurement page above on a fresh host and hands it to Bombadil in
 headless Chromium, at the size the application's window opens with. Install that browser once
-with `mise exec -- bunx playwright install --only-shell chromium`. A run that finds a violation
-exits with status 2 and names the property and the step. Every run's states are kept, with a
-screenshot each, in `tests/bombadil/last-run.trace` until the next run replaces them:
+with `mise exec -- bunx playwright install --only-shell chromium`. A run stops at the first
+violation it finds, exits with status 2 and names the property and the step. Every run's states
+are kept, with a screenshot each, in `tests/bombadil/last-run.trace` until the next run replaces
+them:
 
 ```bash
 mise exec -- bunx bombadil browser inspect tests/bombadil/last-run.trace

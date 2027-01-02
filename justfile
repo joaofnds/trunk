@@ -317,6 +317,7 @@ measure: target-sweep
 
 # Chrome's full build leaves a folder in the user's temporary directory on every run and rewrites a preference, so the run takes the headless shell.
 # Bombadil leaves the browser's profile in TMPDIR when it finds a violation, so the run has a temporary folder of its own.
+# A page that stops working shows Vite's error overlay, and a click on one of its links opens a file in the editor Vite finds running, so the run names `true` as the editor and stops at the first violation.
 # Use the real app at random in headless Chromium and report what breaks (not part of `check`; needs: bunx playwright install --only-shell chromium; docs/application-harness.md)
 bombadil limit="60s": target-sweep
     #!/usr/bin/env bash
@@ -326,11 +327,11 @@ bombadil limit="60s": target-sweep
     [ -n "$CHROME" ] || { echo "Playwright's headless Chromium is not installed. Install it once with: mise exec -- bunx playwright install --only-shell chromium" >&2; exit 1; }
     cargo build {{workspace}} --example app_host
     TMPDIR=$(mktemp -d)
-    export CHROME TMPDIR
+    export CHROME TMPDIR LAUNCH_EDITOR=true
     source scripts/measure/serve.sh
     trap 'stop_serving; rm -rf "$TMPDIR"' EXIT
     serve_app "{{target}}/debug/examples/app_host"
-    bunx bombadil browser test --chrome-variant headless-shell --width 1280 --height 800 --time-limit {{quote(limit)}} --output-path tests/bombadil/last-run.trace --output-path-overwrite http://localhost:1420/scripts/measure/index.html tests/bombadil/specification.ts
+    bunx bombadil browser test --chrome-variant headless-shell --width 1280 --height 800 --time-limit {{quote(limit)}} --exit-on-violation --output-path tests/bombadil/last-run.trace --output-path-overwrite http://localhost:1420/scripts/measure/index.html tests/bombadil/specification.ts
 
 # ── Audits (not part of `check`) ─────────────────────
 

@@ -27,6 +27,9 @@ serve_app() {
 	}
 }
 
+# Vite writes Node's compile cache into TMPDIR as it exits, so whoever removes that
+# folder next has to find both servers gone.
 stop_serving() {
 	kill $(jobs -p) 2> /dev/null || true
+	wait
 }
